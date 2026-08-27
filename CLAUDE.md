@@ -35,6 +35,7 @@ Fortuitous promises *same seed + same content + same algorithm version → same 
 - `src/Fortuitous` (`netstandard2.1`) — domain model, builders, pack engine, PRNG.
 - `src/Fortuitous.Testing` (`netstandard2.1`) — scripted randomness and provenance assertions.
 - `tests/Fortuitous.Tests` (`net10.0`) — xUnit.
+- `examples/Fortuitous.Example.Console` (`net10.0`) — interactive console app; `dotnet run --project examples/Fortuitous.Example.Console`.
 
 `netstandard2.1` is deliberate: Unity and Godot are primary integration targets and cannot consume `net10.0` (ARCHITECTURE §9). It also forgoes `Guid.CreateVersion7()`, `Random.Shared`, and generic math. `LangVersion` must stay at 9+ — `netstandard2.1` defaults to C# 8, which breaks the `System.Text.Json` source generator that `Fortuitous.Json` will need.
 

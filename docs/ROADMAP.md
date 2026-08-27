@@ -49,6 +49,7 @@ Companion to [ARCHITECTURE.md](ARCHITECTURE.md). Milestones are ordered by depen
 - [ ] `OpeningContext`: pity counters, bad-luck protection, duplicate-protection policies.
 - [ ] Collection read abstraction — **bulk-shaped** (ARCHITECTURE §6).
 - [ ] Slot filters over the rarity ladder — comparison ("rare or better") and explicit tier naming.
+- [ ] **Set-scoped pool filters.** `PackDefinitionBuilder.PoolByRarity` currently matches rarity across the *entire catalogue*, so with more than one set loaded a pack draws cards from every set. Invisible with the single-set test content; surfaced immediately by the console example, which builds its pools by hand to work around it. A pack belongs to a product, so pools should be scopeable to a set.
 
 **Exit criteria:** a realistic booster pack (rare-or-mythic slot, pity rule, duplicate protection) is expressible and tested.
 

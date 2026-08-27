@@ -36,6 +36,16 @@ foreach (var card in result.Cards)
 }
 ```
 
+## Try it
+
+An interactive console example lives in [`examples/`](examples/):
+
+```
+dotnet run --project examples/Fortuitous.Example.Console
+```
+
+Then `open emberfall`, or `open emberfall 12345` twice to watch the same seed reproduce the same pack exactly. `collection` shows what you own.
+
 ## Design
 
 Three decisions shape everything else:
