@@ -1,0 +1,16 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- TargetFramework is set per-project: core and Testing target netstandard2.1
+         for Unity/Godot reach (ARCHITECTURE.md §9); test projects target current .NET. -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <Authors>Daniel Cooper</Authors>
+    <Copyright>Copyright (c) 2026 Daniel Cooper</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+</Project>

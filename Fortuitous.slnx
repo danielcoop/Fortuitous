@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Fortuitous.Testing/Fortuitous.Testing.csproj" />
+    <Project Path="src/Fortuitous/Fortuitous.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Fortuitous.Tests/Fortuitous.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,168 @@
+namespace Fortuitous.Tests;
+
+/// <summary>
+/// Load-time validation and alias resolution (ARCHITECTURE §3.4, §7.1).
+/// </summary>
+public class CatalogueTests
+{
+    [Fact]
+    public void Cards_are_exposed_in_authoring_order()
+    {
+        var catalogue = TestContent.Catalogue();
+
+        // Authoring order feeds pool order, which the determinism contract depends on (§5.3).
+        Assert.Equal(
+            new[] { "bulbasaur", "charmander", "squirtle", "pikachu", "machop", "charizard", "blastoise", "mewtwo" },
+            catalogue.Cards.Select(c => c.Id.Value));
+    }
+
+    [Fact]
+    public void Duplicate_card_ids_are_rejected()
+    {
+        var builder = new CatalogueBuilder()
+            .AddSet("s", "Set", set => set
+                .AddCard("dup", "First", "common")
+                .AddCard("dup", "Second", "common"));
+
+        var error = Assert.Throws<CatalogueValidationException>(() => builder.Build());
+        Assert.Contains("Duplicate card id", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_retired_id_resolves_to_the_current_card()
+    {
+        var catalogue = new CatalogueBuilder()
+            .AddSet("s", "Set", set => set
+                .AddCard("charizard-base", "Charizard", "rare", previousIds: new[] { "charizard" }))
+            .Build();
+
+        // A persisted collection holding the old id keeps working after a rename.
+        Assert.True(catalogue.TryGetCard(new CardId("charizard"), out var card));
+        Assert.Equal("charizard-base", card.Id.Value);
+    }
+
+    [Fact]
+    public void Explicit_resolution_reports_redirection()
+    {
+        var catalogue = new CatalogueBuilder()
+            .AddSet("s", "Set", set => set
+                .AddCard("charizard-base", "Charizard", "rare", previousIds: new[] { "charizard" }))
+            .Build();
+
+        var redirected = catalogue.Resolve(new CardId("charizard"));
+        Assert.True(redirected.Found);
+        Assert.True(redirected.WasRedirected);
+        Assert.Equal("charizard-base", redirected.CanonicalId.Value);
+
+        var direct = catalogue.Resolve(new CardId("charizard-base"));
+        Assert.True(direct.Found);
+        Assert.False(direct.WasRedirected);
+    }
+
+    [Fact]
+    public void An_unknown_id_resolves_to_not_found()
+    {
+        var catalogue = TestContent.Catalogue();
+
+        Assert.False(catalogue.TryGetCard(new CardId("nope"), out _));
+        Assert.False(catalogue.Resolve(new CardId("nope")).Found);
+    }
+
+    [Fact]
+    public void An_alias_colliding_with_a_live_id_is_rejected()
+    {
+        // This is the silent failure: 'charizard' retired, then reused for a different card.
+        // Without this check, persisted collections would quietly hold the wrong card (§3.4).
+        var builder = new CatalogueBuilder()
+            .AddSet("s", "Set", set => set
+                .AddCard("charizard", "Some Other Card", "common")
+                .AddCard("charizard-base", "Charizard", "rare", previousIds: new[] { "charizard" }));
+
+        var error = Assert.Throws<CatalogueValidationException>(() => builder.Build());
+        Assert.Contains("never be reused", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_alias_claimed_by_two_cards_is_rejected()
+    {
+        var builder = new CatalogueBuilder()
+            .AddSet("s", "Set", set => set
+                .AddCard("a", "A", "common", previousIds: new[] { "old" })
+                .AddCard("b", "B", "common", previousIds: new[] { "old" }));
+
+        var error = Assert.Throws<CatalogueValidationException>(() => builder.Build());
+        Assert.Contains("claimed by both", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Case_only_id_collisions_are_reported_as_a_diagnostic_not_an_error()
+    {
+        // Ordinal comparison makes these different cards, which a human reader would not expect.
+        var catalogue = new CatalogueBuilder()
+            .AddSet("s", "Set", set => set
+                .AddCard("charizard", "Charizard", "rare")
+                .AddCard("Charizard", "Charizard Alt", "rare"))
+            .Build();
+
+        var diagnostic = Assert.Single(catalogue.Diagnostics);
+        Assert.Equal("CaseOnlyIdCollision", diagnostic.Code);
+    }
+
+    [Fact]
+    public void Clean_content_produces_no_diagnostics()
+    {
+        Assert.Empty(TestContent.Catalogue().Diagnostics);
+    }
+
+    [Fact]
+    public void Malformed_ids_are_rejected()
+    {
+        Assert.Throws<ArgumentException>(() => new CardId(""));
+        Assert.Throws<ArgumentException>(() => new CardId(" leading"));
+        Assert.Throws<ArgumentException>(() => new CardId("trailing "));
+        Assert.Throws<ArgumentNullException>(() => new CardId(null!));
+    }
+
+    [Fact]
+    public void Ids_compare_ordinally()
+    {
+        // Culture-sensitive comparison would order pools differently by locale, breaking
+        // reproducibility (§3.1, §5.3).
+        Assert.NotEqual(new CardId("charizard"), new CardId("Charizard"));
+        Assert.Equal(new CardId("charizard"), new CardId("charizard"));
+        Assert.True(string.CompareOrdinal("Z", "a") < 0);
+        Assert.True(new CardId("Z").CompareTo(new CardId("a")) < 0);
+    }
+
+    [Fact]
+    public void Optional_card_fields_default_to_empty_rather_than_null()
+    {
+        var card = TestContent.Catalogue().Cards[0];
+
+        Assert.Null(card.Variant);
+        Assert.Null(card.AbstractCard);
+        Assert.Empty(card.Tags);
+        Assert.Empty(card.PreviousIds);
+    }
+
+    [Fact]
+    public void Variants_are_separate_printings_linked_by_abstract_card_id()
+    {
+        // Variants are separate definitions, not an orthogonal axis (§2.2), grouped by a flat
+        // abstract-card link shared with reprints (§2.3).
+        var catalogue = new CatalogueBuilder()
+            .AddSet("s", "Set", set => set
+                .AddCard("charizard", "Charizard", "rare", abstractCard: "charizard")
+                .AddCard("charizard-foil", "Charizard", "mythic", variant: "foil", abstractCard: "charizard"))
+            .Build();
+
+        var group = catalogue.Cards
+            .Where(c => c.AbstractCard == new AbstractCardId("charizard"))
+            .ToList();
+
+        Assert.Equal(2, group.Count);
+        Assert.Null(group[0].Variant);
+        Assert.Equal("foil", group[1].Variant!.Value.Value);
+        Assert.NotEqual(group[0].Rarity, group[1].Rarity);
+    }
+}
