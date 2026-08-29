@@ -62,7 +62,7 @@ public class WeightedSelectionTests
     {
         var catalogue = TestContent.Catalogue();
         var builder = new PackDefinitionBuilder(catalogue, "Commons");
-        var pack = builder.AddSlot("common", builder.PoolByRarity("common")).Build();
+        var pack = builder.AddSlot("common", builder.Pool("common", CardFilter.Any.Rarity("common"))).Build();
 
         var seen = Enumerable.Range(0, 200)
             .Select(seed => PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar((ulong)seed)))

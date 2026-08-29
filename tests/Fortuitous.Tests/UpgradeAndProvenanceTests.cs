@@ -111,8 +111,8 @@ public class UpgradeAndProvenanceTests
     {
         var catalogue = TestContent.Catalogue();
         var builder = new PackDefinitionBuilder(catalogue, "Guaranteed");
-        var rares = builder.PoolByRarity("rare");
-        var mythics = builder.PoolByRarity("mythic");
+        var rares = builder.Pool("rare", CardFilter.Any.Rarity("rare"));
+        var mythics = builder.Pool("mythic", CardFilter.Any.Rarity("mythic"));
         var pack = builder.AddSlot("rare", rares, new SlotUpgrade(8, 8, mythics)).Build();
 
         // 8 in 8: every roll is below the numerator, so the upgrade fires for any seed.
@@ -128,7 +128,7 @@ public class UpgradeAndProvenanceTests
     {
         var catalogue = TestContent.Catalogue();
         var builder = new PackDefinitionBuilder(catalogue, "Impossible");
-        var mythics = builder.PoolByRarity("mythic");
+        var mythics = builder.Pool("mythic", CardFilter.Any.Rarity("mythic"));
 
         Assert.Throws<ArgumentOutOfRangeException>(() => new SlotUpgrade(0, 8, mythics));
     }

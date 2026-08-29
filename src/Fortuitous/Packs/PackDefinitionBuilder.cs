@@ -7,8 +7,14 @@ namespace Fortuitous
     /// Code-first authoring for packs and their pools (ARCHITECTURE.md §4.1).
     /// </summary>
     /// <remarks>
-    /// Pools are built from a catalogue by filtering on rarity, so pool membership is resolved
-    /// once here rather than during opening.
+    /// Pools are built from a catalogue by filtering, so pool membership is resolved once here
+    /// rather than during opening.
+    /// <para>
+    /// <b>Scope pools to a set.</b> A pack belongs to a product, and a catalogue holds every
+    /// set a game has ever shipped. A filter with no <see cref="CardFilter.FromSet"/> matches
+    /// across all of them, which is invisible while only one set is loaded and wrong the moment
+    /// a second arrives.
+    /// </para>
     /// </remarks>
     public sealed class PackDefinitionBuilder
     {
@@ -16,6 +22,10 @@ namespace Fortuitous
         private readonly Catalogue _catalogue;
         private readonly string _name;
 
+        /// <summary>Starts a pack over a validated catalogue.</summary>
+        /// <param name="catalogue">The catalogue pools are built from.</param>
+        /// <param name="name">The pack's name.</param>
+        /// <exception cref="ArgumentNullException">Either argument is null.</exception>
         public PackDefinitionBuilder(Catalogue catalogue, string name)
         {
             _catalogue = catalogue ?? throw new ArgumentNullException(nameof(catalogue));
@@ -23,33 +33,17 @@ namespace Fortuitous
         }
 
         /// <summary>
-        /// Builds an equal-weight pool of every printing carrying the given rarity label.
+        /// Builds an equal-weight pool of every printing the filter matches, in catalogue
+        /// authoring order.
         /// </summary>
-        /// <remarks>
-        /// Rarity is a label, so this filter is exact-match. Comparison filters over the rarity
-        /// ladder arrive with M2.
-        /// </remarks>
-        public CardPool PoolByRarity(string rarity, uint weight = 1)
+        public CardPool Pool(string name, CardFilter filter, uint weight = 1)
         {
-            var label = new Rarity(rarity);
-            var cards = _catalogue.Cards;
-            var entries = new List<PoolEntry>();
-
-            // Iterate the catalogue's authoring-ordered card list, never a dictionary (§5.3).
-            for (var i = 0; i < cards.Count; i++)
+            if (filter is null)
             {
-                if (cards[i].Rarity == label)
-                {
-                    entries.Add(new PoolEntry(cards[i], weight));
-                }
+                throw new ArgumentNullException(nameof(filter));
             }
 
-            if (entries.Count == 0)
-            {
-                throw new ArgumentException($"No cards in the catalogue have rarity '{rarity}'.", nameof(rarity));
-            }
-
-            return new CardPool(rarity, entries);
+            return new CardPoolBuilder(_catalogue, name).AddAll(filter, weight).Build();
         }
 
         /// <summary>Builds a pool from explicitly named printings and weights.</summary>
@@ -60,23 +54,27 @@ namespace Fortuitous
                 throw new ArgumentException($"Pool '{name}' must contain at least one entry.", nameof(entries));
             }
 
-            var built = new List<PoolEntry>(entries.Length);
+            var builder = new CardPoolBuilder(_catalogue, name);
 
             for (var i = 0; i < entries.Length; i++)
             {
-                var id = new CardId(entries[i].CardId);
-
-                if (!_catalogue.TryGetCard(id, out var card))
-                {
-                    throw new ArgumentException($"Pool '{name}' references unknown card '{id}'.", nameof(entries));
-                }
-
-                built.Add(new PoolEntry(card, entries[i].Weight));
+                builder.Add(entries[i].CardId, entries[i].Weight);
             }
 
-            return new CardPool(name, built);
+            return builder.Build();
         }
 
+        /// <summary>
+        /// Starts a pool authored entry by entry — mixed weights, or <c>1 in N</c> odds with a
+        /// remainder (ARCHITECTURE.md §4.4).
+        /// </summary>
+        public CardPoolBuilder PoolBuilder(string name) => new CardPoolBuilder(_catalogue, name);
+
+        /// <summary>Appends one slot to the pack.</summary>
+        /// <param name="name">The slot's name, as it appears in provenance.</param>
+        /// <param name="pool">The pool the slot draws from when no upgrade fires.</param>
+        /// <param name="upgrade">The optional upgrade rule.</param>
+        /// <returns>This builder, for chaining.</returns>
         public PackDefinitionBuilder AddSlot(string name, CardPool pool, SlotUpgrade? upgrade = null)
         {
             _slots.Add(new PackSlot(name, pool, upgrade));
@@ -99,6 +97,9 @@ namespace Fortuitous
             return this;
         }
 
+        /// <summary>Produces the pack from the slots added so far.</summary>
+        /// <returns>The finished <see cref="PackDefinition"/>.</returns>
+        /// <exception cref="ArgumentException">No slots have been added.</exception>
         public PackDefinition Build() => new PackDefinition(_name, _slots);
     }
 }

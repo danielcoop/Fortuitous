@@ -1,0 +1,70 @@
+name: CI
+
+# The determinism contract (ARCHITECTURE §5.1) promises the same result "across processes,
+# platforms, and machines". That claim is only worth making if something checks it, and no
+# amount of testing on one architecture can: the failures it guards against — FMA contraction,
+# vectorisation choices, differing intrinsics — are precisely the ones that agree with
+# themselves on the machine that introduced them.
+#
+# So the suite runs on x64 and ARM64, and the golden files are the shared expectation both
+# must meet. A golden file that passes on x64 and fails on ARM is the exact bug this exists
+# to find.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # Never cancel a sibling: when a determinism bug shows up, which platforms disagreed is
+      # the finding. A cancelled ARM job would leave that unanswered.
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x64
+            os: ubuntu-latest
+          - name: linux-arm64
+            os: ubuntu-24.04-arm
+          - name: windows-x64
+            os: windows-latest
+          - name: macos-arm64
+            os: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Report architecture
+        # Printed so a failing run says which architecture produced it without needing the
+        # matrix label decoded. `dotnet --info` reports the RID and architecture and runs
+        # identically on every runner, so this step needs no shell-specific syntax.
+        run: dotnet --info
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        # Directory.Build.props sets TreatWarningsAsErrors and EnforceCodeStyleInBuild, so this
+        # is also the lint step.
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Test
+        # Includes the golden files, which is what makes this job a cross-platform determinism
+        # check rather than four copies of the same unit-test run.
+        run: dotnet test --no-build --configuration Release --verbosity normal
+        env:
+          # Regeneration must never happen in CI: it would rewrite every expectation to match
+          # whatever the code currently does and report success. Pinned explicitly rather than
+          # left to chance, since the variable is the one thing that could turn this whole job
+          # into a no-op. Both files work this way, for the same reason.
+          FORTUITOUS_REGENERATE_GOLDEN: '0'
+          FORTUITOUS_REGENERATE_PUBLIC_API: '0'
+

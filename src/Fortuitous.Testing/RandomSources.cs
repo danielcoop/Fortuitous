@@ -33,6 +33,10 @@ namespace Fortuitous.Testing
                 _lowest = lowest;
             }
 
+            // Stamped onto every result these produce, so an opening forced to an extreme is
+            // never mistaken for one that could be replayed from a seed (§5.4).
+            public string AlgorithmId => _lowest ? "always-lowest/1" : "always-highest/1";
+
             public ulong NextBounded(ulong exclusiveUpperBound)
             {
                 if (exclusiveUpperBound == 0)
@@ -42,8 +46,6 @@ namespace Fortuitous.Testing
 
                 return _lowest ? 0UL : exclusiveUpperBound - 1;
             }
-
-            public ulong Next() => _lowest ? ulong.MinValue : ulong.MaxValue;
         }
     }
 }

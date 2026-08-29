@@ -56,6 +56,14 @@ namespace Fortuitous
         /// <summary>Ranked tiers, least to most rare. Ordering is stable.</summary>
         public IReadOnlyList<Rarity> Ranked => _ranked;
 
+        /// <summary>Whether a tier appears on the ladder at all.</summary>
+        /// <remarks>
+        /// An unranked tier is legitimate content — a promo, a basic land — and is deliberately
+        /// unreachable by <see cref="IsAtLeast"/>, so it can never leak into a comparison filter
+        /// that did not name it (ARCHITECTURE.md §2.5).
+        /// </remarks>
+        /// <param name="rarity">The tier to check.</param>
+        /// <returns>True when the tier has a ladder position.</returns>
         public bool IsRanked(Rarity rarity) => _ranks.ContainsKey(rarity);
 
         /// <summary>Returns the ladder position of a ranked rarity; false for unranked tiers.</summary>

@@ -1,0 +1,42 @@
+# Public API of Fortuitous.Testing
+#
+# Everything listed here is a permanent v1 commitment. A line removed or
+# changed is a breaking change; a line added is a new commitment.
+# Regenerate with FORTUITOUS_REGENERATE_PUBLIC_API=1 once the change is intended.
+
+sealed class Fortuitous.Testing.OpeningAssertionException : Exception
+    .ctor(string message)
+
+sealed class Fortuitous.Testing.RecordingCardCollection : Fortuitous.ICardCollection
+    .ctor(params string[] ownedCardIds)
+    Fortuitous.OwnedCards GetOwned(IReadOnlyList<Fortuitous.CardId> ids)
+    Fortuitous.Testing.RecordingCardCollection Add(string cardId, int count = default)
+    Fortuitous.Testing.RecordingCardCollection AddOpening(Fortuitous.OpeningResult result)
+    property IReadOnlyList<int> BatchSizes { get; }
+    property int Calls { get; }
+    string ToString()
+    void ResetCalls()
+
+sealed class Fortuitous.Testing.ScriptedRandomSource : Fortuitous.IRandomSource
+    .ctor(params ulong[] values)
+    property int Consumed { get; }
+    property string AlgorithmId { get; }
+    ulong NextBounded(ulong exclusiveUpperBound)
+
+static class Fortuitous.Testing.OpeningResultAssert
+    static Fortuitous.OpenedCard FromSlot(Fortuitous.OpeningResult result, int slotIndex)
+    static IReadOnlyDictionary<string, int> CountByCardId(IEnumerable<Fortuitous.OpeningResult> results)
+    static void CardCount(Fortuitous.OpeningResult result, int expected)
+    static void CardIdsInSlotOrder(Fortuitous.OpeningResult result, params string[] expected)
+    static void DuplicateProtection(Fortuitous.OpeningResult result, int slotIndex, Fortuitous.DuplicateProtectionOutcome expected)
+    static void Matches(Fortuitous.OpeningResult first, Fortuitous.OpeningResult second)
+    static void NoDuplicatesOf(Fortuitous.OpeningResult result, params string[] ownedCardIds)
+    static void NotUpgraded(Fortuitous.OpeningResult result, int slotIndex)
+    static void PityMisses(Fortuitous.OpeningResult result, string counterKey, uint expected)
+    static void Provenance(Fortuitous.OpeningResult result, int slotIndex, string slotName, string poolName)
+    static void Upgraded(Fortuitous.OpeningResult result, int slotIndex)
+    static void UpgradedByPity(Fortuitous.OpeningResult result, int slotIndex)
+
+static class Fortuitous.Testing.RandomSources
+    property Fortuitous.IRandomSource AlwaysHighest { get; } (static)
+    property Fortuitous.IRandomSource AlwaysLowest { get; } (static)

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <!-- On for the shipped packages only. It publishes the XML docs alongside the assembly,
+         and — the reason it was turned on in M6 — makes the compiler validate every
+         <see cref> target. This codebase leans hard on its XML docs, and an unvalidated cref
+         rots silently the first time something is renamed. It also makes CS1591 an error under
+         TreatWarningsAsErrors, so the whole public surface stays documented. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>JSON content schema, source-generated converters, and loader for Fortuitous.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fortuitous\Fortuitous.csproj" />
+  </ItemGroup>
+
+</Project>

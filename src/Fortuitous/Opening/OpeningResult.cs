@@ -14,7 +14,14 @@ namespace Fortuitous
     {
         private readonly OpenedCard[] _cards;
 
-        public OpeningResult(PackDefinition pack, IReadOnlyList<OpenedCard> cards)
+        /// <remarks>
+        /// <b>Internal</b>, for the same reason <see cref="OpenedCard"/>'s is — see there.
+        /// </remarks>
+        internal OpeningResult(
+            PackDefinition pack,
+            IReadOnlyList<OpenedCard> cards,
+            PityCounters? updatedPityCounters = null,
+            OpeningReplayRecord? replayRecord = null)
         {
             Pack = pack ?? throw new ArgumentNullException(nameof(pack));
 
@@ -28,13 +35,39 @@ namespace Fortuitous
             {
                 _cards[i] = cards[i];
             }
+
+            UpdatedPityCounters = updatedPityCounters ?? PityCounters.None;
+            ReplayRecord = replayRecord;
         }
 
+        /// <summary>The pack that was opened.</summary>
         public PackDefinition Pack { get; }
 
         /// <summary>The cards drawn, in slot order.</summary>
         public IReadOnlyList<OpenedCard> Cards => _cards;
 
+        /// <summary>
+        /// The pity counters as they stand after this opening — incremented where an upgrade
+        /// missed, reset where one fired.
+        /// </summary>
+        /// <remarks>
+        /// The engine holds no state between openings, so this is how a pity rule advances:
+        /// persist these and pass them in on the next <see cref="OpeningContext"/>. Ignoring
+        /// them leaves the counter frozen and the guarantee never arrives.
+        /// </remarks>
+        public PityCounters UpdatedPityCounters { get; }
+
+        /// <summary>
+        /// What this opening read, so it can be produced again (ARCHITECTURE.md §5.4).
+        /// </summary>
+        /// <remarks>
+        /// Null only for a result constructed by hand rather than by
+        /// <see cref="PackOpener.Open"/> — the engine always supplies one.
+        /// </remarks>
+        public OpeningReplayRecord? ReplayRecord { get; }
+
+        /// <summary>Summarises the opening for diagnostics.</summary>
+        /// <returns>Text such as <c>Booster: 11 cards</c>.</returns>
         public override string ToString() => $"{Pack.Name}: {_cards.Length} cards";
     }
 }

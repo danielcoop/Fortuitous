@@ -1,0 +1,182 @@
+# Fortuitous golden file
+# scenario:  odds-chase
+# algorithm: xoshiro256**/1
+#
+# One slot over a pool authored as odds rather than weights: 1 in 4 the mythic, the
+# rest shared by rare-or-better. Pins the integer weights the lowest-common-denominator
+# conversion produced, so a change to that arithmetic cannot pass as a rounding detail.
+#
+# A diff here means an opening that already existed now produces something
+# different. Unless the algorithm line above changed too, that is a determinism
+# break: every seed a consumer persisted would replay to different cards.
+#
+# Content is frozen in GoldenContent.cs. Regenerate with
+# FORTUITOUS_REGENERATE_GOLDEN=1 (the run then fails on purpose).
+
+seed 0
+  [0] slot=chase          pool=alpha:chase        card=alpha-r1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 1
+  [0] slot=chase          pool=alpha:chase        card=alpha-r2       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 2
+  [0] slot=chase          pool=alpha:chase        card=alpha-r2       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 3
+  [0] slot=chase          pool=alpha:chase        card=alpha-m1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 4
+  [0] slot=chase          pool=alpha:chase        card=alpha-r1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 5
+  [0] slot=chase          pool=alpha:chase        card=alpha-m1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 6
+  [0] slot=chase          pool=alpha:chase        card=alpha-r2       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 7
+  [0] slot=chase          pool=alpha:chase        card=alpha-r1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 8
+  [0] slot=chase          pool=alpha:chase        card=alpha-r2       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 9
+  [0] slot=chase          pool=alpha:chase        card=alpha-m1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 10
+  [0] slot=chase          pool=alpha:chase        card=alpha-r2       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 11
+  [0] slot=chase          pool=alpha:chase        card=alpha-r2       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 12
+  [0] slot=chase          pool=alpha:chase        card=alpha-m1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 13
+  [0] slot=chase          pool=alpha:chase        card=alpha-r1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 14
+  [0] slot=chase          pool=alpha:chase        card=alpha-r2       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 15
+  [0] slot=chase          pool=alpha:chase        card=alpha-r1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 16
+  [0] slot=chase          pool=alpha:chase        card=alpha-r1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 17
+  [0] slot=chase          pool=alpha:chase        card=alpha-r1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 18
+  [0] slot=chase          pool=alpha:chase        card=alpha-m1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 19
+  [0] slot=chase          pool=alpha:chase        card=alpha-r1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 20
+  [0] slot=chase          pool=alpha:chase        card=alpha-r1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 21
+  [0] slot=chase          pool=alpha:chase        card=alpha-m1       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 22
+  [0] slot=chase          pool=alpha:chase        card=alpha-r2       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)
+
+seed 23
+  [0] slot=chase          pool=alpha:chase        card=alpha-r2       upgrade=None    dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: (no collection reads)

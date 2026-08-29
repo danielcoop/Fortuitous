@@ -6,7 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `docs/ARCHITECTURE.md` records every design decision, its rationale, and its cost. `docs/ROADMAP.md` sequences the work. **Read both before changing anything structural**, and treat them as authoritative over inference from the code. If an implementation exposes a contradiction in them, raise it rather than quietly working around it.
 
-Several things are **excluded with rationale** rather than merely missing — cross-slot pack constraints, reveal ordering, serial numbering, trading, gameplay, consumer data on `CardDefinition`. Re-adding one is a design decision, not an implementation detail.
+Several things are **excluded with rationale** rather than merely missing — cross-slot pack constraints, reveal ordering, serial numbering, trading, gameplay, consumer data on `CardDefinition`, and (as of 2026-08-29) **individually identifiable instances**: v1 is fungible-only, a collection is a count per printing. Re-adding one is a design decision, not an implementation detail.
+
+ARCHITECTURE §13 is the decision log — reversals are recorded there and in place, never silently rewritten. Questions parked in §12 carry **written triggers**; don't settle one on intuition, check its trigger. Two remain open and both block a 1.0 tag: `AbstractCardId` stability rules, and a per-slot duplicate-protection opt-out (whose trigger needs evidence from a *digital* product — a physical booster can never supply it).
 
 ## Commands
 
@@ -14,13 +16,21 @@ Several things are **excluded with rationale** rather than merely missing — cr
 dotnet build
 dotnet test
 dotnet test --filter "FullyQualifiedName~Fortuitous.Tests.DeterminismTests"
+
+# Both rewrite a checked-in expectation from current behaviour, and both then fail on
+# purpose — review the diff, commit, re-run without the variable.
+FORTUITOUS_REGENERATE_GOLDEN=1 dotnet test
+FORTUITOUS_REGENERATE_PUBLIC_API=1 dotnet test
+
+# Performance baseline. Never run in CI: the machine is part of the measurement.
+dotnet run -c Release --project benchmarks/Fortuitous.Benchmarks
 ```
 
-No separate lint step: `Directory.Build.props` sets `TreatWarningsAsErrors` and `EnforceCodeStyleInBuild`, so `dotnet build` enforces `.editorconfig` style rules.
+No separate lint step: `Directory.Build.props` sets `TreatWarningsAsErrors` and `EnforceCodeStyleInBuild`, and the three shipped projects set `GenerateDocumentationFile` — so `dotnet build` enforces `.editorconfig` style rules, validates every `<see cref>`, and fails on an undocumented public member (CS1591).
 
 ## Determinism discipline
 
-Fortuitous promises *same seed + same content + same algorithm version → same result* across processes, platforms, and machines. The rules protecting that promise are in `CONTRIBUTING.md` and are **not** style preferences — violating them breaks the contract silently and passes every local test:
+Fortuitous promises *same seed + same content + same algorithm version + same context → same result* across processes, platforms, and machines. **The context counts**: duplicate protection reshapes a pool before the selection roll, so the same seed under a different collection is legitimately a different opening (ARCHITECTURE §5.1). The rules protecting that promise are in `CONTRIBUTING.md` and are **not** style preferences — violating them breaks the contract silently and passes every local test:
 
 - Integer arithmetic only in the selection path (no `float`/`double`/`Math.*`).
 - No unordered iteration (`Dictionary`/`HashSet`) feeding pools or content order — dictionaries are for lookup only; ordered arrays are what selection walks.
@@ -28,25 +38,41 @@ Fortuitous promises *same seed + same content + same algorithm version → same 
 - Draw order is contractual: per slot, upgrade roll then selection roll.
 - `Xoshiro256StarStar` output and `RandomSource.NextBounded`'s rejection behaviour are public API; changing either requires bumping `AlgorithmId`.
 
-`DeterminismTests.Generator_is_pinned_to_the_reference_sequence` guards the PRNG against an independently computed reference sequence.
+`DeterminismTests.Generator_is_pinned_to_the_reference_sequence` guards the PRNG against an independently computed reference sequence. `GoldenFileTests` pins whole pack outcomes — everything between a draw and a card — against checked-in files under a **non-empty context**; a failure there is a determinism break, not a test to regenerate. `SelectionPathAuditTests` reads the core source on every build and enforces the rules above directly: no floating point, ordinal comparison only, and every `foreach` in core justified in an allowlist.
+
+Every result carries an `OpeningReplayRecord` (§5.4): the algorithm id, the ownership it read, and the pity counters as read. `PackDefinition.PityCounterKeys` lets a consumer validate counter keys against their storage.
+
+## The public API is frozen
+
+`tests/Fortuitous.Tests/PublicApi/*.approved.txt` pins the surface of each shipped assembly, diffed on every run like the golden files. A failure there is a design decision, not a broken test: something removed breaks every consumer, something added can never be withdrawn. **Default to `internal`** — engine outputs (`OpeningResult`, `OpenedCard`, `CardPool`, `PoolEntry`) and the JSON schema DTOs all have internal construction for this reason.
+
+The `netstandard2.1` promise is checked rather than assumed: `tests/Fortuitous.Consumer.NetStandard21` compiles against the whole public API at `LangVersion 8.0` on every test run, and `PlatformConsumptionTests` asserts target frameworks, the dependency closure, and that serialization resolves through the source-generated context. That last one caught a live regression — **never build a `JsonSerializerOptions` in `Fortuitous.Json`**; settings go on `[JsonSourceGenerationOptions]` and calls name a generated `JsonTypeInfo`. See `docs/PLATFORMS.md`.
 
 ## Architecture
 
 - `src/Fortuitous` (`netstandard2.1`) — domain model, builders, pack engine, PRNG.
 - `src/Fortuitous.Testing` (`netstandard2.1`) — scripted randomness and provenance assertions.
+- `src/Fortuitous.Json` (`netstandard2.1`) — versioned content schema, source-generated converters, loader/writer.
 - `tests/Fortuitous.Tests` (`net10.0`) — xUnit.
+- `tests/Fortuitous.Consumer.NetStandard21` (`netstandard2.1`, C# 8) — compiles against the public API; asserts nothing, exists to fail to build.
+- `benchmarks/Fortuitous.Benchmarks` (`net10.0`) — BenchmarkDotNet; baseline in `docs/BENCHMARKS.md`.
 - `examples/Fortuitous.Example.Console` (`net10.0`) — interactive console app; `dotnet run --project examples/Fortuitous.Example.Console`.
 
-`netstandard2.1` is deliberate: Unity and Godot are primary integration targets and cannot consume `net10.0` (ARCHITECTURE §9). It also forgoes `Guid.CreateVersion7()`, `Random.Shared`, and generic math. `LangVersion` must stay at 9+ — `netstandard2.1` defaults to C# 8, which breaks the `System.Text.Json` source generator that `Fortuitous.Json` will need.
+`netstandard2.1` is deliberate: Unity and Godot are primary integration targets and cannot consume `net10.0` (ARCHITECTURE §9). It also forgoes `Guid.CreateVersion7()`, `Random.Shared`, and generic math. **`LangVersion` must stay at 9+** — `netstandard2.1` defaults to C# 8, under which the `System.Text.Json` source generator fails with `SYSLIB1221` and `Fortuitous.Json` silently loses its only AOT-safe serialization path.
 
 Key shapes:
 
 - **A card is a *printing*** — 1:1 with a set. Variants (foil, alt-art) are *separate* `CardDefinition`s linked by an optional `AbstractCardId`, not an orthogonal axis.
-- **Rarity is a label, not a probability.** Pull odds live in pack slots. Ordering comes from the catalogue's `RarityLadder`; tiers off the ladder are unranked and never satisfy a comparison filter.
-- **Opening is a pure function** — `PackOpener.Open(pack, context, rng)`. State arrives as an explicit `OpeningContext` input.
+- **Rarity is a label, not a probability.** Pull odds live in pack slots. Ordering comes from the catalogue's `RarityLadder`; tiers off the ladder are unranked and never satisfy a comparison filter. `CardFilter` selects pool membership — every method adds an *alternative* within its axis (set, rarity, variant, tag), and the four axes are ANDed. **A generated foil inherits its base card's rarity**, so a rarity-only filter reaches the foils too; `WithoutVariant()` is what a base-printing pool needs.
+- **Pools store integer weights; `Odds` is authoring sugar.** `CardPoolBuilder` converts `1 in N` shares exactly via a common denominator, and `CardPool.TryGetOdds` round-trips them back. A pool is authored in weights *or* odds, never both.
+- **Opening is a pure function** — `PackOpener.Open(pack, context, rng)`. State arrives as an explicit `OpeningContext` input (collection, pity counters, duplicate-protection policy) and updated counters leave on `OpeningResult.UpdatedPityCounters`. The context feeds selection, so the same seed under a different collection is a different opening.
+- **Pity and duplicate protection consume no random draws.** Pity overrides an already-consumed upgrade roll; duplicate protection reshapes the pool before the single selection roll, never rejecting and redrawing. This is what kept the M1 draw order intact.
+- **`ICardCollection` is bulk-shaped** — `GetOwned` is asked once per pool per opening, outside the selection loop (ARCHITECTURE §6).
 - **`Catalogue` construction is load-time validation.** Errors throw `CatalogueValidationException`; suspicions surface on `Diagnostics`. Alias collisions are id-reuse detection — the one failure mode that otherwise corrupts persisted collections silently.
 - **Core carries no consumer data.** Art, stats, and game-specific fields belong in consumer side tables keyed by `CardId`.
+- **JSON owns the schema; core owns the rules.** `JsonContentException` means the *document* is wrong (unknown version, missing field, dangling pool reference) and always names the failing path. `CatalogueValidationException` means the *content* is wrong, and is raised by the same code that raises it for code-first content — the loader never re-implements a domain rule. Unknown properties are rejected, not ignored. Writing **normalises** pools to explicit entries: round-tripping preserves behaviour, not authoring shape.
+- **Variants are generated at authoring time**, expanding into separate printings right after their base card. They inherit name, rarity, tags and abstract card — and never `previousIds`, which would make several printings claim one retired id.
 
 ## Testing
 
-Use `Fortuitous.Testing` rather than seed-hunting. `ScriptedRandomSource` scripts bounded draws directly; `RandomSources.AlwaysLowest`/`AlwaysHighest` force a mechanic to fire or not. Both exhaustion and out-of-range scripted values throw, so a drifting script fails loudly.
+Use `Fortuitous.Testing` rather than seed-hunting. `ScriptedRandomSource` scripts bounded draws directly; `RandomSources.AlwaysLowest`/`AlwaysHighest` force a mechanic to fire or not. Both exhaustion and out-of-range scripted values throw, so a drifting script fails loudly. `RecordingCardCollection` counts the engine's bulk collection reads, which is the only way to see an N+1 regression.

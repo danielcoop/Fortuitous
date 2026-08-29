@@ -23,6 +23,7 @@ namespace Fortuitous
         /// <summary>True when the requested id was a retired alias rather than the canonical id.</summary>
         public bool WasRedirected { get; }
 
+        /// <summary>True when the id resolved to a printing, directly or through an alias.</summary>
         public bool Found => Card is not null;
 
         /// <summary>The current canonical id. Only meaningful when <see cref="Found"/>.</summary>

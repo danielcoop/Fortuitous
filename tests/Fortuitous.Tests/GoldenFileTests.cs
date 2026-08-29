@@ -1,0 +1,164 @@
+using Fortuitous.Tests.Golden;
+
+namespace Fortuitous.Tests;
+
+/// <summary>
+/// Pack outcomes pinned against checked-in files (ROADMAP M3).
+/// </summary>
+/// <remarks>
+/// <see cref="DeterminismTests"/> pins the PRNG's raw sequence, which catches a change to the
+/// generator and nothing else. Everything between a draw and a card — filter ordering, weight
+/// assignment, odds conversion, pool reshaping, the order draws are consumed in — could change
+/// silently, and every seed a consumer had persisted would quietly replay to different cards.
+/// These files are what stands in the way.
+/// <para>
+/// Each scenario runs against frozen content (<see cref="GoldenContent"/>) so that editing the
+/// ordinary test content does not rewrite every expectation in the repository.
+/// </para>
+/// <para>
+/// <b>A non-empty context is the point.</b> Files pinned over <see cref="OpeningContext.Empty"/>
+/// would not have caught anything M2 introduced: duplicate protection only alters a draw when
+/// the player owns something, and a pity rule only fires once a counter has advanced.
+/// </para>
+/// </remarks>
+public class GoldenFileTests
+{
+    private const int Seeds = 8;
+
+    [Fact]
+    public void A_fresh_player_opening_boosters_is_pinned()
+    {
+        GoldenFile.Verify("booster-fresh", FreshBoosterText(GoldenContent.Booster(GoldenContent.Catalogue())));
+    }
+
+    /// <summary>
+    /// Renders the baseline scenario for a given pack.
+    /// </summary>
+    /// <remarks>
+    /// Shared with <c>JsonContentTests</c>, which renders the same scenario from a pack loaded
+    /// out of a JSON document and verifies it against this same file. That is the M4 exit
+    /// criterion in its strongest form: not "the cards agree" but "the JSON-authored pack
+    /// reproduces, byte for byte, a file written from code-first content".
+    /// </remarks>
+    internal static string FreshBoosterText(PackDefinition pack)
+    {
+        var writer = Writer(
+            "booster-fresh",
+            "A player who owns nothing, with no policies in force. The baseline: this is what\n" +
+            "the pack engine does when no M2 mechanic is engaged.");
+
+        for (ulong seed = 0; seed < Seeds; seed++)
+        {
+            writer.Write($"seed {seed}", PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(seed)));
+        }
+
+        return writer.ToText();
+    }
+
+    [Fact]
+    public void Excluding_owned_cards_is_pinned()
+    {
+        var catalogue = GoldenContent.Catalogue();
+        var pack = GoldenContent.Booster(catalogue);
+
+        var context = new OpeningContext(
+            CardCollections.Owning("alpha-c1", "alpha-c2", "alpha-u1", "alpha-r1"),
+            PityCounters.From((GoldenContent.MythicCounter, 2u)),
+            DuplicateProtection.ExcludeOwned);
+
+        var writer = Writer(
+            "booster-exclude-owned",
+            "A partially built collection with owned cards excluded, and two misses already\n" +
+            "standing against the pity counter. Pins the reshaped pools, the ownership snapshot\n" +
+            "the opening read, and the counter arithmetic.");
+
+        for (ulong seed = 0; seed < Seeds; seed++)
+        {
+            writer.Write($"seed {seed}", PackOpener.Open(pack, context, new Xoshiro256StarStar(seed)));
+        }
+
+        GoldenFile.Verify("booster-exclude-owned", writer.ToText());
+    }
+
+    [Fact]
+    public void Preferring_new_cards_is_pinned()
+    {
+        var catalogue = GoldenContent.Catalogue();
+        var pack = GoldenContent.Booster(catalogue);
+
+        var context = new OpeningContext(
+            CardCollections.Owning("alpha-c1", "alpha-c3", "alpha-r2"),
+            PityCounters.None,
+            DuplicateProtection.PreferNew(4));
+
+        var writer = Writer(
+            "booster-prefer-new",
+            "Unowned cards weighted four times up. This scenario matters more than it looks:\n" +
+            "reweighting changes a pool's total weight, which changes the bound handed to the\n" +
+            "generator, which changes how many raw draws its rejection loop consumes. It is the\n" +
+            "scenario most sensitive to a change in NextBounded.");
+
+        for (ulong seed = 0; seed < Seeds; seed++)
+        {
+            writer.Write($"seed {seed}", PackOpener.Open(pack, context, new Xoshiro256StarStar(seed)));
+        }
+
+        GoldenFile.Verify("booster-prefer-new", writer.ToText());
+    }
+
+    [Fact]
+    public void The_odds_authored_chase_pool_is_pinned()
+    {
+        var catalogue = GoldenContent.Catalogue();
+        var pack = GoldenContent.ChasePack(catalogue);
+
+        var writer = Writer(
+            "odds-chase",
+            "One slot over a pool authored as odds rather than weights: 1 in 4 the mythic, the\n" +
+            "rest shared by rare-or-better. Pins the integer weights the lowest-common-denominator\n" +
+            "conversion produced, so a change to that arithmetic cannot pass as a rounding detail.");
+
+        for (ulong seed = 0; seed < 24; seed++)
+        {
+            writer.Write($"seed {seed}", PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(seed)));
+        }
+
+        GoldenFile.Verify("odds-chase", writer.ToText());
+    }
+
+    [Fact]
+    public void A_box_of_packs_carrying_state_forward_is_pinned()
+    {
+        var catalogue = GoldenContent.Catalogue();
+        var pack = GoldenContent.Booster(catalogue);
+
+        // One generator across twenty packs, not twenty seeded generators: this pins the draw
+        // sequence continuing across openings, which is how a real session consumes it.
+        var random = new Xoshiro256StarStar(seed: 20260829);
+        var collection = new Testing.RecordingCardCollection();
+        var counters = PityCounters.None;
+
+        var writer = Writer(
+            "box-of-packs",
+            "Twenty packs from one generator, carrying the collection and the pity counters\n" +
+            "forward exactly as a product would. The integration pin: counters advancing and\n" +
+            "resetting, protection tightening as the collection fills, and the draw sequence\n" +
+            "running continuously rather than restarting per pack.");
+
+        for (var i = 0; i < 20; i++)
+        {
+            var context = new OpeningContext(collection, counters, DuplicateProtection.ExcludeOwned);
+            var result = PackOpener.Open(pack, context, random);
+
+            counters = result.UpdatedPityCounters;
+            collection.AddOpening(result);
+
+            writer.Write($"pack {i}", result);
+        }
+
+        GoldenFile.Verify("box-of-packs", writer.ToText());
+    }
+
+    internal static GoldenWriter Writer(string scenario, string description) =>
+        new GoldenWriter(scenario, new Xoshiro256StarStar(0).AlgorithmId, description);
+}

@@ -98,6 +98,76 @@ namespace Fortuitous.Testing
             }
         }
 
+        /// <summary>Asserts a slot's upgrade came from bad-luck protection rather than the roll.</summary>
+        public static void UpgradedByPity(OpeningResult result, int slotIndex)
+        {
+            var card = FromSlot(result, slotIndex);
+
+            if (card.UpgradeSource != UpgradeSource.Pity)
+            {
+                throw new OpeningAssertionException(
+                    $"Expected slot {slotIndex} ('{card.SlotName}') to upgrade by pity, but its upgrade source " +
+                    $"was {card.UpgradeSource}.");
+            }
+        }
+
+        /// <summary>Asserts what duplicate protection did to a slot's draw.</summary>
+        public static void DuplicateProtection(
+            OpeningResult result,
+            int slotIndex,
+            DuplicateProtectionOutcome expected)
+        {
+            var card = FromSlot(result, slotIndex);
+
+            if (card.DuplicateProtection != expected)
+            {
+                throw new OpeningAssertionException(
+                    $"Expected duplicate protection at slot {slotIndex} ('{card.SlotName}') to be {expected}, " +
+                    $"but it was {card.DuplicateProtection} — it drew '{card.Card.Id}' from pool '{card.PoolName}'.");
+            }
+        }
+
+        /// <summary>Asserts the misses standing against a pity counter after an opening.</summary>
+        public static void PityMisses(OpeningResult result, string counterKey, uint expected)
+        {
+            Require(result);
+
+            var actual = result.UpdatedPityCounters.MissesFor(counterKey);
+
+            if (actual != expected)
+            {
+                throw new OpeningAssertionException(
+                    $"Expected pity counter '{counterKey}' to stand at {expected} miss(es) after the opening, " +
+                    $"but it stands at {actual}.");
+            }
+        }
+
+        /// <summary>Asserts no card in the opening is one the collection already held.</summary>
+        public static void NoDuplicatesOf(OpeningResult result, params string[] ownedCardIds)
+        {
+            Require(result);
+
+            if (ownedCardIds is null)
+            {
+                throw new ArgumentNullException(nameof(ownedCardIds));
+            }
+
+            for (var i = 0; i < result.Cards.Count; i++)
+            {
+                var id = result.Cards[i].Card.Id.Value;
+
+                for (var j = 0; j < ownedCardIds.Length; j++)
+                {
+                    if (string.Equals(id, ownedCardIds[j], StringComparison.Ordinal))
+                    {
+                        throw new OpeningAssertionException(
+                            $"Slot {i} ('{result.Cards[i].SlotName}') produced '{id}', which was already owned. " +
+                            $"Duplicate protection reported {result.Cards[i].DuplicateProtection}.");
+                    }
+                }
+            }
+        }
+
         /// <summary>Asserts the slot name and pool name recorded against a result position.</summary>
         public static void Provenance(OpeningResult result, int slotIndex, string slotName, string poolName)
         {
@@ -143,10 +213,17 @@ namespace Fortuitous.Testing
                         $"Openings differ at slot {i}: '{a.Card.Id}' vs '{b.Card.Id}'.");
                 }
 
-                if (a.WasUpgraded != b.WasUpgraded)
+                if (a.UpgradeSource != b.UpgradeSource)
                 {
                     throw new OpeningAssertionException(
-                        $"Openings differ at slot {i}: upgrade fired {a.WasUpgraded} vs {b.WasUpgraded}.");
+                        $"Openings differ at slot {i}: upgrade source {a.UpgradeSource} vs {b.UpgradeSource}.");
+                }
+
+                if (a.DuplicateProtection != b.DuplicateProtection)
+                {
+                    throw new OpeningAssertionException(
+                        $"Openings differ at slot {i}: duplicate protection {a.DuplicateProtection} vs " +
+                        $"{b.DuplicateProtection}.");
                 }
 
                 if (!string.Equals(a.PoolName, b.PoolName, StringComparison.Ordinal))

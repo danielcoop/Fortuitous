@@ -18,7 +18,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fortuitous\Fortuitous.csproj" />
+    <ProjectReference Include="..\..\src\Fortuitous.Json\Fortuitous.Json.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Testing\Fortuitous.Testing.csproj" />
+
+    <!-- Not referenced for its code: referencing it is what makes the netstandard2.1 consumption
+         smoke test build on every `dotnet test`. See PlatformConsumptionTests. -->
+    <ProjectReference Include="..\Fortuitous.Consumer.NetStandard21\Fortuitous.Consumer.NetStandard21.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,5515 @@
+{
+  "schemaVersion": 1,
+  "rarityLadder": [
+    "common",
+    "uncommon",
+    "rare",
+    "mythic"
+  ],
+  "sets": [
+    {
+      "id": "blb",
+      "name": "Bloomburrow",
+      "cards": [
+        {
+          "id": "blb-1",
+          "name": "Banishing Light",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-2",
+          "name": "Beza, the Bounding Spring",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-3",
+          "name": "Brave-Kin Duo",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-4",
+          "name": "Brightblade Stoat",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-5",
+          "name": "Builder's Talent",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-6",
+          "name": "Caretaker's Talent",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-7",
+          "name": "Carrot Cake",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-8",
+          "name": "Crumb and Get It",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-9",
+          "name": "Dawn's Truce",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-10",
+          "name": "Dewdrop Cure",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-11",
+          "name": "Driftgloom Coyote",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-12",
+          "name": "Essence Channeler",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-13",
+          "name": "Feather of Flight",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-14",
+          "name": "Flowerfoot Swordmaster",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-15",
+          "name": "Harvestrite Host",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-16",
+          "name": "Hop to It",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-17",
+          "name": "Intrepid Rabbit",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-18",
+          "name": "Jackdaw Savior",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-19",
+          "name": "Jolly Gerbils",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-20",
+          "name": "Lifecreed Duo",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-21",
+          "name": "Mabel's Mettle",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-22",
+          "name": "Mouse Trapper",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-23",
+          "name": "Nettle Guard",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-24",
+          "name": "Parting Gust",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-25",
+          "name": "Pileated Provisioner",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-26",
+          "name": "Rabbit Response",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-27",
+          "name": "Repel Calamity",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-28",
+          "name": "Salvation Swan",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-29",
+          "name": "Season of the Burrow",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-30",
+          "name": "Seasoned Warrenguard",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-31",
+          "name": "Shrike Force",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-32",
+          "name": "Sonar Strike",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-33",
+          "name": "Star Charter",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-34",
+          "name": "Starfall Invocation",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-35",
+          "name": "Thistledown Players",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-36",
+          "name": "Valley Questcaller",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-37",
+          "name": "Warren Elder",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-38",
+          "name": "Warren Warleader",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-39",
+          "name": "Wax-Wane Witness",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-40",
+          "name": "Whiskervale Forerunner",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-41",
+          "name": "Azure Beastbinder",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-42",
+          "name": "Bellowing Crier",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-43",
+          "name": "Calamitous Tide",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-44",
+          "name": "Daring Waverider",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-45",
+          "name": "Dazzling Denial",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-46",
+          "name": "Dire Downdraft",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-47",
+          "name": "Dour Port-Mage",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-48",
+          "name": "Eddymurk Crab",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-49",
+          "name": "Eluge, the Shoreless Sea",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-50",
+          "name": "Finch Formation",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-51",
+          "name": "Gossip's Talent",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-52",
+          "name": "Into the Flood Maw",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-53",
+          "name": "Kitnap",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-54",
+          "name": "Kitsa, Otterball Elite",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-55",
+          "name": "Knightfisher",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-56",
+          "name": "Lightshell Duo",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-57",
+          "name": "Long River Lurker",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-58",
+          "name": "Long River's Pull",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-59",
+          "name": "Mind Spiral",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-60",
+          "name": "Mindwhisker",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-61",
+          "name": "Mockingbird",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-62",
+          "name": "Nightwhorl Hermit",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-63",
+          "name": "Otterball Antics",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-64",
+          "name": "Pearl of Wisdom",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-65",
+          "name": "Plumecreed Escort",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-66",
+          "name": "Portent of Calamity",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-67",
+          "name": "Run Away Together",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-68",
+          "name": "Season of Weaving",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-69",
+          "name": "Shore Up",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-70",
+          "name": "Shoreline Looter",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-71",
+          "name": "Skyskipper Duo",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-72",
+          "name": "Spellgyre",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-73",
+          "name": "Splash Lasher",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-74",
+          "name": "Splash Portal",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-75",
+          "name": "Stormchaser's Talent",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-76",
+          "name": "Sugar Coat",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-77",
+          "name": "Thought Shucker",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-78",
+          "name": "Thundertrap Trainer",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-79",
+          "name": "Valley Floodcaller",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-80",
+          "name": "Waterspout Warden",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-81",
+          "name": "Wishing Well",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-82",
+          "name": "Agate-Blade Assassin",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-83",
+          "name": "Bandit's Talent",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-84",
+          "name": "Bonebind Orator",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-85",
+          "name": "Bonecache Overseer",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-86",
+          "name": "Coiling Rebirth",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-87",
+          "name": "Consumed by Greed",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-88",
+          "name": "Cruelclaw's Heist",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-89",
+          "name": "Daggerfang Duo",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-90",
+          "name": "Darkstar Augur",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-91",
+          "name": "Diresight",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-92",
+          "name": "Downwind Ambusher",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-93",
+          "name": "Early Winter",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-94",
+          "name": "Feed the Cycle",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-95",
+          "name": "Fell",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-96",
+          "name": "Glidedive Duo",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-97",
+          "name": "Hazel's Nocturne",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-98",
+          "name": "Huskburster Swarm",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-99",
+          "name": "Iridescent Vinelasher",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-100",
+          "name": "Maha, Its Feathers Night",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-101",
+          "name": "Moonstone Harbinger",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-102",
+          "name": "Nocturnal Hunger",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-103",
+          "name": "Osteomancer Adept",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-104",
+          "name": "Persistent Marshstalker",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-105",
+          "name": "Psychic Whorl",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-106",
+          "name": "Ravine Raider",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-107",
+          "name": "Rottenmouth Viper",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-108",
+          "name": "Ruthless Negotiation",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-109",
+          "name": "Savor",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-110",
+          "name": "Scales of Shale",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-111",
+          "name": "Scavenger's Talent",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-112",
+          "name": "Season of Loss",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-113",
+          "name": "Sinister Monolith",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-114",
+          "name": "Stargaze",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-115",
+          "name": "Starlit Soothsayer",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-116",
+          "name": "Starscape Cleric",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-117",
+          "name": "Thornplate Intimidator",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-118",
+          "name": "Thought-Stalker Warlock",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-119",
+          "name": "Valley Rotcaller",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-120",
+          "name": "Wick, the Whorled Mind",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-121",
+          "name": "Wick's Patrol",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-122",
+          "name": "Agate Assault",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-123",
+          "name": "Alania's Pathmaker",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-124",
+          "name": "Artist's Talent",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-125",
+          "name": "Blacksmith's Talent",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-126",
+          "name": "Blooming Blast",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-127",
+          "name": "Brambleguard Captain",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-128",
+          "name": "Brazen Collector",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-129",
+          "name": "Byway Barterer",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-130",
+          "name": "Conduct Electricity",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-131",
+          "name": "Coruscation Mage",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-132",
+          "name": "Dragonhawk, Fate's Tempest",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-133",
+          "name": "Emberheart Challenger",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-134",
+          "name": "Festival of Embers",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-135",
+          "name": "Flamecache Gecko",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-136",
+          "name": "Frilled Sparkshooter",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-137",
+          "name": "Harnesser of Storms",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-138",
+          "name": "Heartfire Hero",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-139",
+          "name": "Hearthborn Battler",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-140",
+          "name": "Hired Claw",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-141",
+          "name": "Hoarder's Overflow",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-142",
+          "name": "Kindlespark Duo",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-143",
+          "name": "Manifold Mouse",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-144",
+          "name": "Might of the Meek",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-145",
+          "name": "Playful Shove",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-146",
+          "name": "Quaketusk Boar",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-147",
+          "name": "Rabid Gnaw",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-148",
+          "name": "Raccoon Rallier",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-149",
+          "name": "Reptilian Recruiter",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-150",
+          "name": "Roughshod Duo",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-151",
+          "name": "Sazacap's Brew",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-152",
+          "name": "Season of the Bold",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-153",
+          "name": "Steampath Charger",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-154",
+          "name": "Stormsplitter",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-155",
+          "name": "Sunspine Lynx",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-156",
+          "name": "Take Out the Trash",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-157",
+          "name": "Teapot Slinger",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-158",
+          "name": "Valley Flamecaller",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-159",
+          "name": "Valley Rally",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-160",
+          "name": "War Squeak",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-161",
+          "name": "Whiskerquill Scribe",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-162",
+          "name": "Wildfire Howl",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-163",
+          "name": "Bakersbane Duo",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-164",
+          "name": "Bark-Knuckle Boxer",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-165",
+          "name": "Brambleguard Veteran",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-166",
+          "name": "Bushy Bodyguard",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-167",
+          "name": "Cache Grab",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-168",
+          "name": "Clifftop Lookout",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-169",
+          "name": "Curious Forager",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-170",
+          "name": "Druid of the Spade",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-171",
+          "name": "Fecund Greenshell",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-172",
+          "name": "For the Common Good",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-173",
+          "name": "Galewind Moose",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-174",
+          "name": "Hazardroot Herbalist",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-175",
+          "name": "Heaped Harvest",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-176",
+          "name": "High Stride",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-177",
+          "name": "Hivespine Wolverine",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-178",
+          "name": "Honored Dreyleader",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-179",
+          "name": "Hunter's Talent",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-180",
+          "name": "Innkeeper's Talent",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-181",
+          "name": "Keen-Eyed Curator",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-182",
+          "name": "Longstalk Brawl",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-183",
+          "name": "Lumra, Bellow of the Woods",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-184",
+          "name": "Mistbreath Elder",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-185",
+          "name": "Overprotect",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-186",
+          "name": "Pawpatch Formation",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-187",
+          "name": "Pawpatch Recruit",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-188",
+          "name": "Peerless Recycling",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-189",
+          "name": "Polliwallop",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-190",
+          "name": "Rust-Shield Rampager",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-191",
+          "name": "Scrapshooter",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-192",
+          "name": "Season of Gathering",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-193",
+          "name": "Stickytongue Sentinel",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-194",
+          "name": "Stocking the Pantry",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-195",
+          "name": "Sunshower Druid",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-196",
+          "name": "Tender Wildguide",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-197",
+          "name": "Thornvault Forager",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-198",
+          "name": "Three Tree Rootweaver",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-199",
+          "name": "Three Tree Scribe",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-200",
+          "name": "Treeguard Duo",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-201",
+          "name": "Treetop Sentries",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-202",
+          "name": "Valley Mightcaller",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-203",
+          "name": "Wear Down",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-204",
+          "name": "Alania, Divergent Storm",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-205",
+          "name": "Baylen, the Haymaker",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-206",
+          "name": "Burrowguard Mentor",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-207",
+          "name": "Camellia, the Seedmiser",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-208",
+          "name": "Cindering Cutthroat",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-209",
+          "name": "Clement, the Worrywort",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-210",
+          "name": "Corpseberry Cultivator",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-211",
+          "name": "Dreamdew Entrancer",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-212",
+          "name": "Finneas, Ace Archer",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-213",
+          "name": "Fireglass Mentor",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-214",
+          "name": "Gev, Scaled Scorch",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-215",
+          "name": "Glarb, Calamity's Augur",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-216",
+          "name": "Head of the Homestead",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-217",
+          "name": "Helga, Skittish Seer",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-218",
+          "name": "Hugs, Grisly Guardian",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-219",
+          "name": "The Infamous Cruelclaw",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-220",
+          "name": "Junkblade Bruiser",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-221",
+          "name": "Kastral, the Windcrested",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-222",
+          "name": "Lilysplash Mentor",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-223",
+          "name": "Lunar Convocation",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-224",
+          "name": "Mabel, Heir to Cragflame",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-225",
+          "name": "Mind Drill Assailant",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-226",
+          "name": "Moonrise Cleric",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-227",
+          "name": "Muerra, Trash Tactician",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-228",
+          "name": "Plumecreed Mentor",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-229",
+          "name": "Pond Prophet",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-230",
+          "name": "Ral, Crackling Wit",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-231",
+          "name": "Seedglaive Mentor",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-232",
+          "name": "Seedpod Squire",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-233",
+          "name": "Starseer Mentor",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-234",
+          "name": "Stormcatch Mentor",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-235",
+          "name": "Tempest Angler",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-236",
+          "name": "Tidecaller Mentor",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-237",
+          "name": "Veteran Guardmouse",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-238",
+          "name": "Vinereap Mentor",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-239",
+          "name": "Vren, the Relentless",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-240",
+          "name": "Wandertale Mentor",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-241",
+          "name": "Ygra, Eater of All",
+          "rarity": "mythic",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-242",
+          "name": "Zoraline, Cosmos Caller",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-243",
+          "name": "Barkform Harvester",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-244",
+          "name": "Bumbleflower's Sharepot",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-245",
+          "name": "Fountainport Bell",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-246",
+          "name": "Heirloom Epic",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-247",
+          "name": "Patchwork Banner",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-248",
+          "name": "Short Bow",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-249",
+          "name": "Starforged Sword",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-250",
+          "name": "Tangle Tumbler",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-251",
+          "name": "Three Tree Mascot",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-252",
+          "name": "Fabled Passage",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-253",
+          "name": "Fountainport",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-254",
+          "name": "Hidden Grotto",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-255",
+          "name": "Lilypad Village",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-256",
+          "name": "Lupinflower Village",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-257",
+          "name": "Mudflat Village",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-258",
+          "name": "Oakhollow Village",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-259",
+          "name": "Rockface Village",
+          "rarity": "uncommon",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-260",
+          "name": "Three Tree City",
+          "rarity": "rare",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-261",
+          "name": "Uncharted Haven",
+          "rarity": "common",
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-262",
+          "name": "Plains",
+          "rarity": "land",
+          "tags": [
+            "spring"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-263",
+          "name": "Plains",
+          "rarity": "land",
+          "tags": [
+            "summer"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-264",
+          "name": "Plains",
+          "rarity": "land",
+          "tags": [
+            "autumn"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-265",
+          "name": "Plains",
+          "rarity": "land",
+          "tags": [
+            "winter"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-266",
+          "name": "Island",
+          "rarity": "land",
+          "tags": [
+            "spring"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-267",
+          "name": "Island",
+          "rarity": "land",
+          "tags": [
+            "summer"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-268",
+          "name": "Island",
+          "rarity": "land",
+          "tags": [
+            "autumn"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-269",
+          "name": "Island",
+          "rarity": "land",
+          "tags": [
+            "winter"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-270",
+          "name": "Swamp",
+          "rarity": "land",
+          "tags": [
+            "spring"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-271",
+          "name": "Swamp",
+          "rarity": "land",
+          "tags": [
+            "summer"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-272",
+          "name": "Swamp",
+          "rarity": "land",
+          "tags": [
+            "autumn"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-273",
+          "name": "Swamp",
+          "rarity": "land",
+          "tags": [
+            "winter"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-274",
+          "name": "Mountain",
+          "rarity": "land",
+          "tags": [
+            "spring"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-275",
+          "name": "Mountain",
+          "rarity": "land",
+          "tags": [
+            "summer"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-276",
+          "name": "Mountain",
+          "rarity": "land",
+          "tags": [
+            "autumn"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-277",
+          "name": "Mountain",
+          "rarity": "land",
+          "tags": [
+            "winter"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-278",
+          "name": "Forest",
+          "rarity": "land",
+          "tags": [
+            "spring"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-279",
+          "name": "Forest",
+          "rarity": "land",
+          "tags": [
+            "summer"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-280",
+          "name": "Forest",
+          "rarity": "land",
+          "tags": [
+            "autumn"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        },
+        {
+          "id": "blb-281",
+          "name": "Forest",
+          "rarity": "land",
+          "tags": [
+            "winter"
+          ],
+          "variants": [
+            {
+              "variant": "foil"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "packs": [
+    {
+      "name": "Bloomburrow Play Booster",
+      "pools": [
+        {
+          "name": "blb:common",
+          "entries": [
+            {
+              "card": "blb-1"
+            },
+            {
+              "card": "blb-3"
+            },
+            {
+              "card": "blb-7"
+            },
+            {
+              "card": "blb-8"
+            },
+            {
+              "card": "blb-17"
+            },
+            {
+              "card": "blb-20"
+            },
+            {
+              "card": "blb-23"
+            },
+            {
+              "card": "blb-25"
+            },
+            {
+              "card": "blb-26"
+            },
+            {
+              "card": "blb-32"
+            },
+            {
+              "card": "blb-35"
+            },
+            {
+              "card": "blb-37"
+            },
+            {
+              "card": "blb-39"
+            },
+            {
+              "card": "blb-42"
+            },
+            {
+              "card": "blb-45"
+            },
+            {
+              "card": "blb-46"
+            },
+            {
+              "card": "blb-50"
+            },
+            {
+              "card": "blb-56"
+            },
+            {
+              "card": "blb-59"
+            },
+            {
+              "card": "blb-62"
+            },
+            {
+              "card": "blb-64"
+            },
+            {
+              "card": "blb-67"
+            },
+            {
+              "card": "blb-69"
+            },
+            {
+              "card": "blb-71"
+            },
+            {
+              "card": "blb-77"
+            },
+            {
+              "card": "blb-80"
+            },
+            {
+              "card": "blb-82"
+            },
+            {
+              "card": "blb-84"
+            },
+            {
+              "card": "blb-89"
+            },
+            {
+              "card": "blb-91"
+            },
+            {
+              "card": "blb-93"
+            },
+            {
+              "card": "blb-96"
+            },
+            {
+              "card": "blb-102"
+            },
+            {
+              "card": "blb-105"
+            },
+            {
+              "card": "blb-106"
+            },
+            {
+              "card": "blb-109"
+            },
+            {
+              "card": "blb-110"
+            },
+            {
+              "card": "blb-115"
+            },
+            {
+              "card": "blb-117"
+            },
+            {
+              "card": "blb-122"
+            },
+            {
+              "card": "blb-123"
+            },
+            {
+              "card": "blb-130"
+            },
+            {
+              "card": "blb-136"
+            },
+            {
+              "card": "blb-142"
+            },
+            {
+              "card": "blb-144"
+            },
+            {
+              "card": "blb-148"
+            },
+            {
+              "card": "blb-150"
+            },
+            {
+              "card": "blb-151"
+            },
+            {
+              "card": "blb-153"
+            },
+            {
+              "card": "blb-156"
+            },
+            {
+              "card": "blb-160"
+            },
+            {
+              "card": "blb-161"
+            },
+            {
+              "card": "blb-163"
+            },
+            {
+              "card": "blb-167"
+            },
+            {
+              "card": "blb-170"
+            },
+            {
+              "card": "blb-175"
+            },
+            {
+              "card": "blb-176"
+            },
+            {
+              "card": "blb-182"
+            },
+            {
+              "card": "blb-189"
+            },
+            {
+              "card": "blb-190"
+            },
+            {
+              "card": "blb-193"
+            },
+            {
+              "card": "blb-195"
+            },
+            {
+              "card": "blb-198"
+            },
+            {
+              "card": "blb-200"
+            },
+            {
+              "card": "blb-201"
+            },
+            {
+              "card": "blb-208"
+            },
+            {
+              "card": "blb-210"
+            },
+            {
+              "card": "blb-216"
+            },
+            {
+              "card": "blb-220"
+            },
+            {
+              "card": "blb-225"
+            },
+            {
+              "card": "blb-226"
+            },
+            {
+              "card": "blb-229"
+            },
+            {
+              "card": "blb-232"
+            },
+            {
+              "card": "blb-235"
+            },
+            {
+              "card": "blb-237"
+            },
+            {
+              "card": "blb-243"
+            },
+            {
+              "card": "blb-244"
+            },
+            {
+              "card": "blb-245"
+            },
+            {
+              "card": "blb-251"
+            },
+            {
+              "card": "blb-254"
+            },
+            {
+              "card": "blb-261"
+            }
+          ]
+        },
+        {
+          "name": "blb:uncommon",
+          "entries": [
+            {
+              "card": "blb-4"
+            },
+            {
+              "card": "blb-5"
+            },
+            {
+              "card": "blb-10"
+            },
+            {
+              "card": "blb-11"
+            },
+            {
+              "card": "blb-13"
+            },
+            {
+              "card": "blb-14"
+            },
+            {
+              "card": "blb-15"
+            },
+            {
+              "card": "blb-16"
+            },
+            {
+              "card": "blb-19"
+            },
+            {
+              "card": "blb-21"
+            },
+            {
+              "card": "blb-22"
+            },
+            {
+              "card": "blb-24"
+            },
+            {
+              "card": "blb-27"
+            },
+            {
+              "card": "blb-30"
+            },
+            {
+              "card": "blb-31"
+            },
+            {
+              "card": "blb-33"
+            },
+            {
+              "card": "blb-43"
+            },
+            {
+              "card": "blb-44"
+            },
+            {
+              "card": "blb-48"
+            },
+            {
+              "card": "blb-51"
+            },
+            {
+              "card": "blb-52"
+            },
+            {
+              "card": "blb-55"
+            },
+            {
+              "card": "blb-57"
+            },
+            {
+              "card": "blb-58"
+            },
+            {
+              "card": "blb-60"
+            },
+            {
+              "card": "blb-63"
+            },
+            {
+              "card": "blb-65"
+            },
+            {
+              "card": "blb-70"
+            },
+            {
+              "card": "blb-72"
+            },
+            {
+              "card": "blb-73"
+            },
+            {
+              "card": "blb-74"
+            },
+            {
+              "card": "blb-76"
+            },
+            {
+              "card": "blb-83"
+            },
+            {
+              "card": "blb-85"
+            },
+            {
+              "card": "blb-87"
+            },
+            {
+              "card": "blb-92"
+            },
+            {
+              "card": "blb-94"
+            },
+            {
+              "card": "blb-95"
+            },
+            {
+              "card": "blb-97"
+            },
+            {
+              "card": "blb-98"
+            },
+            {
+              "card": "blb-101"
+            },
+            {
+              "card": "blb-104"
+            },
+            {
+              "card": "blb-108"
+            },
+            {
+              "card": "blb-113"
+            },
+            {
+              "card": "blb-114"
+            },
+            {
+              "card": "blb-116"
+            },
+            {
+              "card": "blb-118"
+            },
+            {
+              "card": "blb-121"
+            },
+            {
+              "card": "blb-125"
+            },
+            {
+              "card": "blb-126"
+            },
+            {
+              "card": "blb-127"
+            },
+            {
+              "card": "blb-128"
+            },
+            {
+              "card": "blb-131"
+            },
+            {
+              "card": "blb-135"
+            },
+            {
+              "card": "blb-137"
+            },
+            {
+              "card": "blb-138"
+            },
+            {
+              "card": "blb-141"
+            },
+            {
+              "card": "blb-145"
+            },
+            {
+              "card": "blb-146"
+            },
+            {
+              "card": "blb-147"
+            },
+            {
+              "card": "blb-149"
+            },
+            {
+              "card": "blb-157"
+            },
+            {
+              "card": "blb-159"
+            },
+            {
+              "card": "blb-162"
+            },
+            {
+              "card": "blb-164"
+            },
+            {
+              "card": "blb-165"
+            },
+            {
+              "card": "blb-166"
+            },
+            {
+              "card": "blb-168"
+            },
+            {
+              "card": "blb-169"
+            },
+            {
+              "card": "blb-173"
+            },
+            {
+              "card": "blb-174"
+            },
+            {
+              "card": "blb-177"
+            },
+            {
+              "card": "blb-178"
+            },
+            {
+              "card": "blb-179"
+            },
+            {
+              "card": "blb-185"
+            },
+            {
+              "card": "blb-186"
+            },
+            {
+              "card": "blb-188"
+            },
+            {
+              "card": "blb-194"
+            },
+            {
+              "card": "blb-199"
+            },
+            {
+              "card": "blb-203"
+            },
+            {
+              "card": "blb-206"
+            },
+            {
+              "card": "blb-213"
+            },
+            {
+              "card": "blb-222"
+            },
+            {
+              "card": "blb-228"
+            },
+            {
+              "card": "blb-231"
+            },
+            {
+              "card": "blb-233"
+            },
+            {
+              "card": "blb-234"
+            },
+            {
+              "card": "blb-236"
+            },
+            {
+              "card": "blb-238"
+            },
+            {
+              "card": "blb-240"
+            },
+            {
+              "card": "blb-246"
+            },
+            {
+              "card": "blb-247"
+            },
+            {
+              "card": "blb-248"
+            },
+            {
+              "card": "blb-249"
+            },
+            {
+              "card": "blb-250"
+            },
+            {
+              "card": "blb-255"
+            },
+            {
+              "card": "blb-256"
+            },
+            {
+              "card": "blb-257"
+            },
+            {
+              "card": "blb-258"
+            },
+            {
+              "card": "blb-259"
+            }
+          ]
+        },
+        {
+          "name": "blb:rare",
+          "entries": [
+            {
+              "card": "blb-6"
+            },
+            {
+              "card": "blb-9"
+            },
+            {
+              "card": "blb-12"
+            },
+            {
+              "card": "blb-18"
+            },
+            {
+              "card": "blb-28"
+            },
+            {
+              "card": "blb-34"
+            },
+            {
+              "card": "blb-36"
+            },
+            {
+              "card": "blb-40"
+            },
+            {
+              "card": "blb-41"
+            },
+            {
+              "card": "blb-47"
+            },
+            {
+              "card": "blb-53"
+            },
+            {
+              "card": "blb-61"
+            },
+            {
+              "card": "blb-66"
+            },
+            {
+              "card": "blb-75"
+            },
+            {
+              "card": "blb-78"
+            },
+            {
+              "card": "blb-79"
+            },
+            {
+              "card": "blb-81"
+            },
+            {
+              "card": "blb-86"
+            },
+            {
+              "card": "blb-88"
+            },
+            {
+              "card": "blb-90"
+            },
+            {
+              "card": "blb-99"
+            },
+            {
+              "card": "blb-103"
+            },
+            {
+              "card": "blb-111"
+            },
+            {
+              "card": "blb-119"
+            },
+            {
+              "card": "blb-120"
+            },
+            {
+              "card": "blb-124"
+            },
+            {
+              "card": "blb-129"
+            },
+            {
+              "card": "blb-133"
+            },
+            {
+              "card": "blb-134"
+            },
+            {
+              "card": "blb-139"
+            },
+            {
+              "card": "blb-140"
+            },
+            {
+              "card": "blb-143"
+            },
+            {
+              "card": "blb-155"
+            },
+            {
+              "card": "blb-158"
+            },
+            {
+              "card": "blb-171"
+            },
+            {
+              "card": "blb-172"
+            },
+            {
+              "card": "blb-180"
+            },
+            {
+              "card": "blb-181"
+            },
+            {
+              "card": "blb-184"
+            },
+            {
+              "card": "blb-187"
+            },
+            {
+              "card": "blb-191"
+            },
+            {
+              "card": "blb-196"
+            },
+            {
+              "card": "blb-197"
+            },
+            {
+              "card": "blb-202"
+            },
+            {
+              "card": "blb-204"
+            },
+            {
+              "card": "blb-205"
+            },
+            {
+              "card": "blb-207"
+            },
+            {
+              "card": "blb-209"
+            },
+            {
+              "card": "blb-211"
+            },
+            {
+              "card": "blb-212"
+            },
+            {
+              "card": "blb-214"
+            },
+            {
+              "card": "blb-221"
+            },
+            {
+              "card": "blb-223"
+            },
+            {
+              "card": "blb-224"
+            },
+            {
+              "card": "blb-227"
+            },
+            {
+              "card": "blb-239"
+            },
+            {
+              "card": "blb-242"
+            },
+            {
+              "card": "blb-252"
+            },
+            {
+              "card": "blb-253"
+            },
+            {
+              "card": "blb-260"
+            }
+          ]
+        },
+        {
+          "name": "blb:mythic",
+          "entries": [
+            {
+              "card": "blb-2"
+            },
+            {
+              "card": "blb-29"
+            },
+            {
+              "card": "blb-38"
+            },
+            {
+              "card": "blb-49"
+            },
+            {
+              "card": "blb-54"
+            },
+            {
+              "card": "blb-68"
+            },
+            {
+              "card": "blb-100"
+            },
+            {
+              "card": "blb-107"
+            },
+            {
+              "card": "blb-112"
+            },
+            {
+              "card": "blb-132"
+            },
+            {
+              "card": "blb-152"
+            },
+            {
+              "card": "blb-154"
+            },
+            {
+              "card": "blb-183"
+            },
+            {
+              "card": "blb-192"
+            },
+            {
+              "card": "blb-215"
+            },
+            {
+              "card": "blb-217"
+            },
+            {
+              "card": "blb-218"
+            },
+            {
+              "card": "blb-219"
+            },
+            {
+              "card": "blb-230"
+            },
+            {
+              "card": "blb-241"
+            }
+          ]
+        },
+        {
+          "name": "blb:wildcard",
+          "entries": [
+            {
+              "card": "blb-1"
+            },
+            {
+              "card": "blb-2"
+            },
+            {
+              "card": "blb-3"
+            },
+            {
+              "card": "blb-4"
+            },
+            {
+              "card": "blb-5"
+            },
+            {
+              "card": "blb-6"
+            },
+            {
+              "card": "blb-7"
+            },
+            {
+              "card": "blb-8"
+            },
+            {
+              "card": "blb-9"
+            },
+            {
+              "card": "blb-10"
+            },
+            {
+              "card": "blb-11"
+            },
+            {
+              "card": "blb-12"
+            },
+            {
+              "card": "blb-13"
+            },
+            {
+              "card": "blb-14"
+            },
+            {
+              "card": "blb-15"
+            },
+            {
+              "card": "blb-16"
+            },
+            {
+              "card": "blb-17"
+            },
+            {
+              "card": "blb-18"
+            },
+            {
+              "card": "blb-19"
+            },
+            {
+              "card": "blb-20"
+            },
+            {
+              "card": "blb-21"
+            },
+            {
+              "card": "blb-22"
+            },
+            {
+              "card": "blb-23"
+            },
+            {
+              "card": "blb-24"
+            },
+            {
+              "card": "blb-25"
+            },
+            {
+              "card": "blb-26"
+            },
+            {
+              "card": "blb-27"
+            },
+            {
+              "card": "blb-28"
+            },
+            {
+              "card": "blb-29"
+            },
+            {
+              "card": "blb-30"
+            },
+            {
+              "card": "blb-31"
+            },
+            {
+              "card": "blb-32"
+            },
+            {
+              "card": "blb-33"
+            },
+            {
+              "card": "blb-34"
+            },
+            {
+              "card": "blb-35"
+            },
+            {
+              "card": "blb-36"
+            },
+            {
+              "card": "blb-37"
+            },
+            {
+              "card": "blb-38"
+            },
+            {
+              "card": "blb-39"
+            },
+            {
+              "card": "blb-40"
+            },
+            {
+              "card": "blb-41"
+            },
+            {
+              "card": "blb-42"
+            },
+            {
+              "card": "blb-43"
+            },
+            {
+              "card": "blb-44"
+            },
+            {
+              "card": "blb-45"
+            },
+            {
+              "card": "blb-46"
+            },
+            {
+              "card": "blb-47"
+            },
+            {
+              "card": "blb-48"
+            },
+            {
+              "card": "blb-49"
+            },
+            {
+              "card": "blb-50"
+            },
+            {
+              "card": "blb-51"
+            },
+            {
+              "card": "blb-52"
+            },
+            {
+              "card": "blb-53"
+            },
+            {
+              "card": "blb-54"
+            },
+            {
+              "card": "blb-55"
+            },
+            {
+              "card": "blb-56"
+            },
+            {
+              "card": "blb-57"
+            },
+            {
+              "card": "blb-58"
+            },
+            {
+              "card": "blb-59"
+            },
+            {
+              "card": "blb-60"
+            },
+            {
+              "card": "blb-61"
+            },
+            {
+              "card": "blb-62"
+            },
+            {
+              "card": "blb-63"
+            },
+            {
+              "card": "blb-64"
+            },
+            {
+              "card": "blb-65"
+            },
+            {
+              "card": "blb-66"
+            },
+            {
+              "card": "blb-67"
+            },
+            {
+              "card": "blb-68"
+            },
+            {
+              "card": "blb-69"
+            },
+            {
+              "card": "blb-70"
+            },
+            {
+              "card": "blb-71"
+            },
+            {
+              "card": "blb-72"
+            },
+            {
+              "card": "blb-73"
+            },
+            {
+              "card": "blb-74"
+            },
+            {
+              "card": "blb-75"
+            },
+            {
+              "card": "blb-76"
+            },
+            {
+              "card": "blb-77"
+            },
+            {
+              "card": "blb-78"
+            },
+            {
+              "card": "blb-79"
+            },
+            {
+              "card": "blb-80"
+            },
+            {
+              "card": "blb-81"
+            },
+            {
+              "card": "blb-82"
+            },
+            {
+              "card": "blb-83"
+            },
+            {
+              "card": "blb-84"
+            },
+            {
+              "card": "blb-85"
+            },
+            {
+              "card": "blb-86"
+            },
+            {
+              "card": "blb-87"
+            },
+            {
+              "card": "blb-88"
+            },
+            {
+              "card": "blb-89"
+            },
+            {
+              "card": "blb-90"
+            },
+            {
+              "card": "blb-91"
+            },
+            {
+              "card": "blb-92"
+            },
+            {
+              "card": "blb-93"
+            },
+            {
+              "card": "blb-94"
+            },
+            {
+              "card": "blb-95"
+            },
+            {
+              "card": "blb-96"
+            },
+            {
+              "card": "blb-97"
+            },
+            {
+              "card": "blb-98"
+            },
+            {
+              "card": "blb-99"
+            },
+            {
+              "card": "blb-100"
+            },
+            {
+              "card": "blb-101"
+            },
+            {
+              "card": "blb-102"
+            },
+            {
+              "card": "blb-103"
+            },
+            {
+              "card": "blb-104"
+            },
+            {
+              "card": "blb-105"
+            },
+            {
+              "card": "blb-106"
+            },
+            {
+              "card": "blb-107"
+            },
+            {
+              "card": "blb-108"
+            },
+            {
+              "card": "blb-109"
+            },
+            {
+              "card": "blb-110"
+            },
+            {
+              "card": "blb-111"
+            },
+            {
+              "card": "blb-112"
+            },
+            {
+              "card": "blb-113"
+            },
+            {
+              "card": "blb-114"
+            },
+            {
+              "card": "blb-115"
+            },
+            {
+              "card": "blb-116"
+            },
+            {
+              "card": "blb-117"
+            },
+            {
+              "card": "blb-118"
+            },
+            {
+              "card": "blb-119"
+            },
+            {
+              "card": "blb-120"
+            },
+            {
+              "card": "blb-121"
+            },
+            {
+              "card": "blb-122"
+            },
+            {
+              "card": "blb-123"
+            },
+            {
+              "card": "blb-124"
+            },
+            {
+              "card": "blb-125"
+            },
+            {
+              "card": "blb-126"
+            },
+            {
+              "card": "blb-127"
+            },
+            {
+              "card": "blb-128"
+            },
+            {
+              "card": "blb-129"
+            },
+            {
+              "card": "blb-130"
+            },
+            {
+              "card": "blb-131"
+            },
+            {
+              "card": "blb-132"
+            },
+            {
+              "card": "blb-133"
+            },
+            {
+              "card": "blb-134"
+            },
+            {
+              "card": "blb-135"
+            },
+            {
+              "card": "blb-136"
+            },
+            {
+              "card": "blb-137"
+            },
+            {
+              "card": "blb-138"
+            },
+            {
+              "card": "blb-139"
+            },
+            {
+              "card": "blb-140"
+            },
+            {
+              "card": "blb-141"
+            },
+            {
+              "card": "blb-142"
+            },
+            {
+              "card": "blb-143"
+            },
+            {
+              "card": "blb-144"
+            },
+            {
+              "card": "blb-145"
+            },
+            {
+              "card": "blb-146"
+            },
+            {
+              "card": "blb-147"
+            },
+            {
+              "card": "blb-148"
+            },
+            {
+              "card": "blb-149"
+            },
+            {
+              "card": "blb-150"
+            },
+            {
+              "card": "blb-151"
+            },
+            {
+              "card": "blb-152"
+            },
+            {
+              "card": "blb-153"
+            },
+            {
+              "card": "blb-154"
+            },
+            {
+              "card": "blb-155"
+            },
+            {
+              "card": "blb-156"
+            },
+            {
+              "card": "blb-157"
+            },
+            {
+              "card": "blb-158"
+            },
+            {
+              "card": "blb-159"
+            },
+            {
+              "card": "blb-160"
+            },
+            {
+              "card": "blb-161"
+            },
+            {
+              "card": "blb-162"
+            },
+            {
+              "card": "blb-163"
+            },
+            {
+              "card": "blb-164"
+            },
+            {
+              "card": "blb-165"
+            },
+            {
+              "card": "blb-166"
+            },
+            {
+              "card": "blb-167"
+            },
+            {
+              "card": "blb-168"
+            },
+            {
+              "card": "blb-169"
+            },
+            {
+              "card": "blb-170"
+            },
+            {
+              "card": "blb-171"
+            },
+            {
+              "card": "blb-172"
+            },
+            {
+              "card": "blb-173"
+            },
+            {
+              "card": "blb-174"
+            },
+            {
+              "card": "blb-175"
+            },
+            {
+              "card": "blb-176"
+            },
+            {
+              "card": "blb-177"
+            },
+            {
+              "card": "blb-178"
+            },
+            {
+              "card": "blb-179"
+            },
+            {
+              "card": "blb-180"
+            },
+            {
+              "card": "blb-181"
+            },
+            {
+              "card": "blb-182"
+            },
+            {
+              "card": "blb-183"
+            },
+            {
+              "card": "blb-184"
+            },
+            {
+              "card": "blb-185"
+            },
+            {
+              "card": "blb-186"
+            },
+            {
+              "card": "blb-187"
+            },
+            {
+              "card": "blb-188"
+            },
+            {
+              "card": "blb-189"
+            },
+            {
+              "card": "blb-190"
+            },
+            {
+              "card": "blb-191"
+            },
+            {
+              "card": "blb-192"
+            },
+            {
+              "card": "blb-193"
+            },
+            {
+              "card": "blb-194"
+            },
+            {
+              "card": "blb-195"
+            },
+            {
+              "card": "blb-196"
+            },
+            {
+              "card": "blb-197"
+            },
+            {
+              "card": "blb-198"
+            },
+            {
+              "card": "blb-199"
+            },
+            {
+              "card": "blb-200"
+            },
+            {
+              "card": "blb-201"
+            },
+            {
+              "card": "blb-202"
+            },
+            {
+              "card": "blb-203"
+            },
+            {
+              "card": "blb-204"
+            },
+            {
+              "card": "blb-205"
+            },
+            {
+              "card": "blb-206"
+            },
+            {
+              "card": "blb-207"
+            },
+            {
+              "card": "blb-208"
+            },
+            {
+              "card": "blb-209"
+            },
+            {
+              "card": "blb-210"
+            },
+            {
+              "card": "blb-211"
+            },
+            {
+              "card": "blb-212"
+            },
+            {
+              "card": "blb-213"
+            },
+            {
+              "card": "blb-214"
+            },
+            {
+              "card": "blb-215"
+            },
+            {
+              "card": "blb-216"
+            },
+            {
+              "card": "blb-217"
+            },
+            {
+              "card": "blb-218"
+            },
+            {
+              "card": "blb-219"
+            },
+            {
+              "card": "blb-220"
+            },
+            {
+              "card": "blb-221"
+            },
+            {
+              "card": "blb-222"
+            },
+            {
+              "card": "blb-223"
+            },
+            {
+              "card": "blb-224"
+            },
+            {
+              "card": "blb-225"
+            },
+            {
+              "card": "blb-226"
+            },
+            {
+              "card": "blb-227"
+            },
+            {
+              "card": "blb-228"
+            },
+            {
+              "card": "blb-229"
+            },
+            {
+              "card": "blb-230"
+            },
+            {
+              "card": "blb-231"
+            },
+            {
+              "card": "blb-232"
+            },
+            {
+              "card": "blb-233"
+            },
+            {
+              "card": "blb-234"
+            },
+            {
+              "card": "blb-235"
+            },
+            {
+              "card": "blb-236"
+            },
+            {
+              "card": "blb-237"
+            },
+            {
+              "card": "blb-238"
+            },
+            {
+              "card": "blb-239"
+            },
+            {
+              "card": "blb-240"
+            },
+            {
+              "card": "blb-241"
+            },
+            {
+              "card": "blb-242"
+            },
+            {
+              "card": "blb-243"
+            },
+            {
+              "card": "blb-244"
+            },
+            {
+              "card": "blb-245"
+            },
+            {
+              "card": "blb-246"
+            },
+            {
+              "card": "blb-247"
+            },
+            {
+              "card": "blb-248"
+            },
+            {
+              "card": "blb-249"
+            },
+            {
+              "card": "blb-250"
+            },
+            {
+              "card": "blb-251"
+            },
+            {
+              "card": "blb-252"
+            },
+            {
+              "card": "blb-253"
+            },
+            {
+              "card": "blb-254"
+            },
+            {
+              "card": "blb-255"
+            },
+            {
+              "card": "blb-256"
+            },
+            {
+              "card": "blb-257"
+            },
+            {
+              "card": "blb-258"
+            },
+            {
+              "card": "blb-259"
+            },
+            {
+              "card": "blb-260"
+            },
+            {
+              "card": "blb-261"
+            }
+          ]
+        },
+        {
+          "name": "blb:wildcard-foil",
+          "entries": [
+            {
+              "card": "blb-1-foil"
+            },
+            {
+              "card": "blb-2-foil"
+            },
+            {
+              "card": "blb-3-foil"
+            },
+            {
+              "card": "blb-4-foil"
+            },
+            {
+              "card": "blb-5-foil"
+            },
+            {
+              "card": "blb-6-foil"
+            },
+            {
+              "card": "blb-7-foil"
+            },
+            {
+              "card": "blb-8-foil"
+            },
+            {
+              "card": "blb-9-foil"
+            },
+            {
+              "card": "blb-10-foil"
+            },
+            {
+              "card": "blb-11-foil"
+            },
+            {
+              "card": "blb-12-foil"
+            },
+            {
+              "card": "blb-13-foil"
+            },
+            {
+              "card": "blb-14-foil"
+            },
+            {
+              "card": "blb-15-foil"
+            },
+            {
+              "card": "blb-16-foil"
+            },
+            {
+              "card": "blb-17-foil"
+            },
+            {
+              "card": "blb-18-foil"
+            },
+            {
+              "card": "blb-19-foil"
+            },
+            {
+              "card": "blb-20-foil"
+            },
+            {
+              "card": "blb-21-foil"
+            },
+            {
+              "card": "blb-22-foil"
+            },
+            {
+              "card": "blb-23-foil"
+            },
+            {
+              "card": "blb-24-foil"
+            },
+            {
+              "card": "blb-25-foil"
+            },
+            {
+              "card": "blb-26-foil"
+            },
+            {
+              "card": "blb-27-foil"
+            },
+            {
+              "card": "blb-28-foil"
+            },
+            {
+              "card": "blb-29-foil"
+            },
+            {
+              "card": "blb-30-foil"
+            },
+            {
+              "card": "blb-31-foil"
+            },
+            {
+              "card": "blb-32-foil"
+            },
+            {
+              "card": "blb-33-foil"
+            },
+            {
+              "card": "blb-34-foil"
+            },
+            {
+              "card": "blb-35-foil"
+            },
+            {
+              "card": "blb-36-foil"
+            },
+            {
+              "card": "blb-37-foil"
+            },
+            {
+              "card": "blb-38-foil"
+            },
+            {
+              "card": "blb-39-foil"
+            },
+            {
+              "card": "blb-40-foil"
+            },
+            {
+              "card": "blb-41-foil"
+            },
+            {
+              "card": "blb-42-foil"
+            },
+            {
+              "card": "blb-43-foil"
+            },
+            {
+              "card": "blb-44-foil"
+            },
+            {
+              "card": "blb-45-foil"
+            },
+            {
+              "card": "blb-46-foil"
+            },
+            {
+              "card": "blb-47-foil"
+            },
+            {
+              "card": "blb-48-foil"
+            },
+            {
+              "card": "blb-49-foil"
+            },
+            {
+              "card": "blb-50-foil"
+            },
+            {
+              "card": "blb-51-foil"
+            },
+            {
+              "card": "blb-52-foil"
+            },
+            {
+              "card": "blb-53-foil"
+            },
+            {
+              "card": "blb-54-foil"
+            },
+            {
+              "card": "blb-55-foil"
+            },
+            {
+              "card": "blb-56-foil"
+            },
+            {
+              "card": "blb-57-foil"
+            },
+            {
+              "card": "blb-58-foil"
+            },
+            {
+              "card": "blb-59-foil"
+            },
+            {
+              "card": "blb-60-foil"
+            },
+            {
+              "card": "blb-61-foil"
+            },
+            {
+              "card": "blb-62-foil"
+            },
+            {
+              "card": "blb-63-foil"
+            },
+            {
+              "card": "blb-64-foil"
+            },
+            {
+              "card": "blb-65-foil"
+            },
+            {
+              "card": "blb-66-foil"
+            },
+            {
+              "card": "blb-67-foil"
+            },
+            {
+              "card": "blb-68-foil"
+            },
+            {
+              "card": "blb-69-foil"
+            },
+            {
+              "card": "blb-70-foil"
+            },
+            {
+              "card": "blb-71-foil"
+            },
+            {
+              "card": "blb-72-foil"
+            },
+            {
+              "card": "blb-73-foil"
+            },
+            {
+              "card": "blb-74-foil"
+            },
+            {
+              "card": "blb-75-foil"
+            },
+            {
+              "card": "blb-76-foil"
+            },
+            {
+              "card": "blb-77-foil"
+            },
+            {
+              "card": "blb-78-foil"
+            },
+            {
+              "card": "blb-79-foil"
+            },
+            {
+              "card": "blb-80-foil"
+            },
+            {
+              "card": "blb-81-foil"
+            },
+            {
+              "card": "blb-82-foil"
+            },
+            {
+              "card": "blb-83-foil"
+            },
+            {
+              "card": "blb-84-foil"
+            },
+            {
+              "card": "blb-85-foil"
+            },
+            {
+              "card": "blb-86-foil"
+            },
+            {
+              "card": "blb-87-foil"
+            },
+            {
+              "card": "blb-88-foil"
+            },
+            {
+              "card": "blb-89-foil"
+            },
+            {
+              "card": "blb-90-foil"
+            },
+            {
+              "card": "blb-91-foil"
+            },
+            {
+              "card": "blb-92-foil"
+            },
+            {
+              "card": "blb-93-foil"
+            },
+            {
+              "card": "blb-94-foil"
+            },
+            {
+              "card": "blb-95-foil"
+            },
+            {
+              "card": "blb-96-foil"
+            },
+            {
+              "card": "blb-97-foil"
+            },
+            {
+              "card": "blb-98-foil"
+            },
+            {
+              "card": "blb-99-foil"
+            },
+            {
+              "card": "blb-100-foil"
+            },
+            {
+              "card": "blb-101-foil"
+            },
+            {
+              "card": "blb-102-foil"
+            },
+            {
+              "card": "blb-103-foil"
+            },
+            {
+              "card": "blb-104-foil"
+            },
+            {
+              "card": "blb-105-foil"
+            },
+            {
+              "card": "blb-106-foil"
+            },
+            {
+              "card": "blb-107-foil"
+            },
+            {
+              "card": "blb-108-foil"
+            },
+            {
+              "card": "blb-109-foil"
+            },
+            {
+              "card": "blb-110-foil"
+            },
+            {
+              "card": "blb-111-foil"
+            },
+            {
+              "card": "blb-112-foil"
+            },
+            {
+              "card": "blb-113-foil"
+            },
+            {
+              "card": "blb-114-foil"
+            },
+            {
+              "card": "blb-115-foil"
+            },
+            {
+              "card": "blb-116-foil"
+            },
+            {
+              "card": "blb-117-foil"
+            },
+            {
+              "card": "blb-118-foil"
+            },
+            {
+              "card": "blb-119-foil"
+            },
+            {
+              "card": "blb-120-foil"
+            },
+            {
+              "card": "blb-121-foil"
+            },
+            {
+              "card": "blb-122-foil"
+            },
+            {
+              "card": "blb-123-foil"
+            },
+            {
+              "card": "blb-124-foil"
+            },
+            {
+              "card": "blb-125-foil"
+            },
+            {
+              "card": "blb-126-foil"
+            },
+            {
+              "card": "blb-127-foil"
+            },
+            {
+              "card": "blb-128-foil"
+            },
+            {
+              "card": "blb-129-foil"
+            },
+            {
+              "card": "blb-130-foil"
+            },
+            {
+              "card": "blb-131-foil"
+            },
+            {
+              "card": "blb-132-foil"
+            },
+            {
+              "card": "blb-133-foil"
+            },
+            {
+              "card": "blb-134-foil"
+            },
+            {
+              "card": "blb-135-foil"
+            },
+            {
+              "card": "blb-136-foil"
+            },
+            {
+              "card": "blb-137-foil"
+            },
+            {
+              "card": "blb-138-foil"
+            },
+            {
+              "card": "blb-139-foil"
+            },
+            {
+              "card": "blb-140-foil"
+            },
+            {
+              "card": "blb-141-foil"
+            },
+            {
+              "card": "blb-142-foil"
+            },
+            {
+              "card": "blb-143-foil"
+            },
+            {
+              "card": "blb-144-foil"
+            },
+            {
+              "card": "blb-145-foil"
+            },
+            {
+              "card": "blb-146-foil"
+            },
+            {
+              "card": "blb-147-foil"
+            },
+            {
+              "card": "blb-148-foil"
+            },
+            {
+              "card": "blb-149-foil"
+            },
+            {
+              "card": "blb-150-foil"
+            },
+            {
+              "card": "blb-151-foil"
+            },
+            {
+              "card": "blb-152-foil"
+            },
+            {
+              "card": "blb-153-foil"
+            },
+            {
+              "card": "blb-154-foil"
+            },
+            {
+              "card": "blb-155-foil"
+            },
+            {
+              "card": "blb-156-foil"
+            },
+            {
+              "card": "blb-157-foil"
+            },
+            {
+              "card": "blb-158-foil"
+            },
+            {
+              "card": "blb-159-foil"
+            },
+            {
+              "card": "blb-160-foil"
+            },
+            {
+              "card": "blb-161-foil"
+            },
+            {
+              "card": "blb-162-foil"
+            },
+            {
+              "card": "blb-163-foil"
+            },
+            {
+              "card": "blb-164-foil"
+            },
+            {
+              "card": "blb-165-foil"
+            },
+            {
+              "card": "blb-166-foil"
+            },
+            {
+              "card": "blb-167-foil"
+            },
+            {
+              "card": "blb-168-foil"
+            },
+            {
+              "card": "blb-169-foil"
+            },
+            {
+              "card": "blb-170-foil"
+            },
+            {
+              "card": "blb-171-foil"
+            },
+            {
+              "card": "blb-172-foil"
+            },
+            {
+              "card": "blb-173-foil"
+            },
+            {
+              "card": "blb-174-foil"
+            },
+            {
+              "card": "blb-175-foil"
+            },
+            {
+              "card": "blb-176-foil"
+            },
+            {
+              "card": "blb-177-foil"
+            },
+            {
+              "card": "blb-178-foil"
+            },
+            {
+              "card": "blb-179-foil"
+            },
+            {
+              "card": "blb-180-foil"
+            },
+            {
+              "card": "blb-181-foil"
+            },
+            {
+              "card": "blb-182-foil"
+            },
+            {
+              "card": "blb-183-foil"
+            },
+            {
+              "card": "blb-184-foil"
+            },
+            {
+              "card": "blb-185-foil"
+            },
+            {
+              "card": "blb-186-foil"
+            },
+            {
+              "card": "blb-187-foil"
+            },
+            {
+              "card": "blb-188-foil"
+            },
+            {
+              "card": "blb-189-foil"
+            },
+            {
+              "card": "blb-190-foil"
+            },
+            {
+              "card": "blb-191-foil"
+            },
+            {
+              "card": "blb-192-foil"
+            },
+            {
+              "card": "blb-193-foil"
+            },
+            {
+              "card": "blb-194-foil"
+            },
+            {
+              "card": "blb-195-foil"
+            },
+            {
+              "card": "blb-196-foil"
+            },
+            {
+              "card": "blb-197-foil"
+            },
+            {
+              "card": "blb-198-foil"
+            },
+            {
+              "card": "blb-199-foil"
+            },
+            {
+              "card": "blb-200-foil"
+            },
+            {
+              "card": "blb-201-foil"
+            },
+            {
+              "card": "blb-202-foil"
+            },
+            {
+              "card": "blb-203-foil"
+            },
+            {
+              "card": "blb-204-foil"
+            },
+            {
+              "card": "blb-205-foil"
+            },
+            {
+              "card": "blb-206-foil"
+            },
+            {
+              "card": "blb-207-foil"
+            },
+            {
+              "card": "blb-208-foil"
+            },
+            {
+              "card": "blb-209-foil"
+            },
+            {
+              "card": "blb-210-foil"
+            },
+            {
+              "card": "blb-211-foil"
+            },
+            {
+              "card": "blb-212-foil"
+            },
+            {
+              "card": "blb-213-foil"
+            },
+            {
+              "card": "blb-214-foil"
+            },
+            {
+              "card": "blb-215-foil"
+            },
+            {
+              "card": "blb-216-foil"
+            },
+            {
+              "card": "blb-217-foil"
+            },
+            {
+              "card": "blb-218-foil"
+            },
+            {
+              "card": "blb-219-foil"
+            },
+            {
+              "card": "blb-220-foil"
+            },
+            {
+              "card": "blb-221-foil"
+            },
+            {
+              "card": "blb-222-foil"
+            },
+            {
+              "card": "blb-223-foil"
+            },
+            {
+              "card": "blb-224-foil"
+            },
+            {
+              "card": "blb-225-foil"
+            },
+            {
+              "card": "blb-226-foil"
+            },
+            {
+              "card": "blb-227-foil"
+            },
+            {
+              "card": "blb-228-foil"
+            },
+            {
+              "card": "blb-229-foil"
+            },
+            {
+              "card": "blb-230-foil"
+            },
+            {
+              "card": "blb-231-foil"
+            },
+            {
+              "card": "blb-232-foil"
+            },
+            {
+              "card": "blb-233-foil"
+            },
+            {
+              "card": "blb-234-foil"
+            },
+            {
+              "card": "blb-235-foil"
+            },
+            {
+              "card": "blb-236-foil"
+            },
+            {
+              "card": "blb-237-foil"
+            },
+            {
+              "card": "blb-238-foil"
+            },
+            {
+              "card": "blb-239-foil"
+            },
+            {
+              "card": "blb-240-foil"
+            },
+            {
+              "card": "blb-241-foil"
+            },
+            {
+              "card": "blb-242-foil"
+            },
+            {
+              "card": "blb-243-foil"
+            },
+            {
+              "card": "blb-244-foil"
+            },
+            {
+              "card": "blb-245-foil"
+            },
+            {
+              "card": "blb-246-foil"
+            },
+            {
+              "card": "blb-247-foil"
+            },
+            {
+              "card": "blb-248-foil"
+            },
+            {
+              "card": "blb-249-foil"
+            },
+            {
+              "card": "blb-250-foil"
+            },
+            {
+              "card": "blb-251-foil"
+            },
+            {
+              "card": "blb-252-foil"
+            },
+            {
+              "card": "blb-253-foil"
+            },
+            {
+              "card": "blb-254-foil"
+            },
+            {
+              "card": "blb-255-foil"
+            },
+            {
+              "card": "blb-256-foil"
+            },
+            {
+              "card": "blb-257-foil"
+            },
+            {
+              "card": "blb-258-foil"
+            },
+            {
+              "card": "blb-259-foil"
+            },
+            {
+              "card": "blb-260-foil"
+            },
+            {
+              "card": "blb-261-foil"
+            }
+          ]
+        },
+        {
+          "name": "blb:the-list",
+          "entries": [
+            {
+              "card": "blb-6"
+            },
+            {
+              "card": "blb-9"
+            },
+            {
+              "card": "blb-12"
+            },
+            {
+              "card": "blb-18"
+            },
+            {
+              "card": "blb-28"
+            },
+            {
+              "card": "blb-34"
+            },
+            {
+              "card": "blb-36"
+            },
+            {
+              "card": "blb-40"
+            },
+            {
+              "card": "blb-41"
+            },
+            {
+              "card": "blb-47"
+            }
+          ]
+        },
+        {
+          "name": "blb:land",
+          "entries": [
+            {
+              "card": "blb-262",
+              "weight": 64
+            },
+            {
+              "card": "blb-262-foil",
+              "weight": 16
+            },
+            {
+              "card": "blb-263",
+              "weight": 48
+            },
+            {
+              "card": "blb-263-foil",
+              "weight": 12
+            },
+            {
+              "card": "blb-264",
+              "weight": 32
+            },
+            {
+              "card": "blb-264-foil",
+              "weight": 8
+            },
+            {
+              "card": "blb-265",
+              "weight": 16
+            },
+            {
+              "card": "blb-265-foil",
+              "weight": 4
+            },
+            {
+              "card": "blb-266",
+              "weight": 64
+            },
+            {
+              "card": "blb-266-foil",
+              "weight": 16
+            },
+            {
+              "card": "blb-267",
+              "weight": 48
+            },
+            {
+              "card": "blb-267-foil",
+              "weight": 12
+            },
+            {
+              "card": "blb-268",
+              "weight": 32
+            },
+            {
+              "card": "blb-268-foil",
+              "weight": 8
+            },
+            {
+              "card": "blb-269",
+              "weight": 16
+            },
+            {
+              "card": "blb-269-foil",
+              "weight": 4
+            },
+            {
+              "card": "blb-270",
+              "weight": 64
+            },
+            {
+              "card": "blb-270-foil",
+              "weight": 16
+            },
+            {
+              "card": "blb-271",
+              "weight": 48
+            },
+            {
+              "card": "blb-271-foil",
+              "weight": 12
+            },
+            {
+              "card": "blb-272",
+              "weight": 32
+            },
+            {
+              "card": "blb-272-foil",
+              "weight": 8
+            },
+            {
+              "card": "blb-273",
+              "weight": 16
+            },
+            {
+              "card": "blb-273-foil",
+              "weight": 4
+            },
+            {
+              "card": "blb-274",
+              "weight": 64
+            },
+            {
+              "card": "blb-274-foil",
+              "weight": 16
+            },
+            {
+              "card": "blb-275",
+              "weight": 48
+            },
+            {
+              "card": "blb-275-foil",
+              "weight": 12
+            },
+            {
+              "card": "blb-276",
+              "weight": 32
+            },
+            {
+              "card": "blb-276-foil",
+              "weight": 8
+            },
+            {
+              "card": "blb-277",
+              "weight": 16
+            },
+            {
+              "card": "blb-277-foil",
+              "weight": 4
+            },
+            {
+              "card": "blb-278",
+              "weight": 64
+            },
+            {
+              "card": "blb-278-foil",
+              "weight": 16
+            },
+            {
+              "card": "blb-279",
+              "weight": 48
+            },
+            {
+              "card": "blb-279-foil",
+              "weight": 12
+            },
+            {
+              "card": "blb-280",
+              "weight": 32
+            },
+            {
+              "card": "blb-280-foil",
+              "weight": 8
+            },
+            {
+              "card": "blb-281",
+              "weight": 16
+            },
+            {
+              "card": "blb-281-foil",
+              "weight": 4
+            }
+          ]
+        }
+      ],
+      "slots": [
+        {
+          "name": "common",
+          "pool": "blb:common",
+          "count": 6
+        },
+        {
+          "name": "common-or-list",
+          "pool": "blb:common",
+          "upgrade": {
+            "numerator": 3,
+            "denominator": 200,
+            "pool": "blb:the-list"
+          }
+        },
+        {
+          "name": "uncommon",
+          "pool": "blb:uncommon",
+          "count": 3
+        },
+        {
+          "name": "wildcard",
+          "pool": "blb:wildcard"
+        },
+        {
+          "name": "rare",
+          "pool": "blb:rare",
+          "upgrade": {
+            "numerator": 1,
+            "denominator": 7,
+            "pool": "blb:mythic"
+          }
+        },
+        {
+          "name": "foil",
+          "pool": "blb:wildcard-foil"
+        },
+        {
+          "name": "land",
+          "pool": "blb:land"
+        }
+      ]
+    }
+  ]
+}

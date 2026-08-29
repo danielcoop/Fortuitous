@@ -13,6 +13,20 @@ namespace Fortuitous
     /// </remarks>
     public sealed class CardDefinition
     {
+        /// <summary>Declares one printing.</summary>
+        /// <param name="id">Globally unique across the catalogue. Must be initialised.</param>
+        /// <param name="name">The display name. Never used for identity.</param>
+        /// <param name="set">The set this printing belongs to — membership is 1:1 (§2.1).</param>
+        /// <param name="rarity">
+        /// The rarity <i>label</i>. Ordering comes from the catalogue's ladder; pull probability
+        /// comes from pack slots (§2.5).
+        /// </param>
+        /// <param name="variant">The finish or treatment, if this printing is a variant (§2.2).</param>
+        /// <param name="abstractCard">Optional grouping key shared with other printings of the same card (§2.3).</param>
+        /// <param name="tags">Arbitrary tags for cycles, subsets, and chase groupings.</param>
+        /// <param name="previousIds">Ids this printing was formerly known by (§3.4).</param>
+        /// <exception cref="ArgumentException"><paramref name="id"/>, <paramref name="set"/>, or <paramref name="rarity"/> is default-constructed.</exception>
+        /// <exception cref="ArgumentNullException"><paramref name="name"/> is null.</exception>
         public CardDefinition(
             CardId id,
             string name,
@@ -48,10 +62,13 @@ namespace Fortuitous
             PreviousIds = previousIds ?? Array.Empty<CardId>();
         }
 
+        /// <summary>This printing's id, unique across the catalogue.</summary>
         public CardId Id { get; }
 
+        /// <summary>The display name. Several printings of one card share it.</summary>
         public string Name { get; }
 
+        /// <summary>The set this printing belongs to. Membership is 1:1.</summary>
         public SetId Set { get; }
 
         /// <summary>The rarity label. Ordering comes from the catalogue's ladder, not from here.</summary>
@@ -71,6 +88,8 @@ namespace Fortuitous
         /// </summary>
         public IReadOnlyList<CardId> PreviousIds { get; }
 
+        /// <summary>Renders the printing as <c>Name (id)</c>.</summary>
+        /// <returns>Text such as <c>Ember Moth (emberfall-001)</c>.</returns>
         public override string ToString() => $"{Name} ({Id})";
     }
 }

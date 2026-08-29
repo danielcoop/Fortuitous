@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Fortuitous.Example.RealWorld</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Checked in rather than fetched: an example that needs the network to start is an
+         example that stops working the day the API changes. -->
+    <Content Include="bloomburrow.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Fortuitous\Fortuitous.csproj" />
+    <ProjectReference Include="..\..\src\Fortuitous.Json\Fortuitous.Json.csproj" />
+  </ItemGroup>
+
+</Project>

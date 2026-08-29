@@ -5,6 +5,11 @@ var catalogue = SampleContent.BuildCatalogue();
 var packs = SampleContent.BuildPacks(catalogue);
 var collection = PlayerCollection.Instance;
 
+// Off by default so 'open emberfall 12345' twice reproduces exactly. Switching it on is what
+// makes the point that the context is an input: the same seed under a different collection is
+// a different opening.
+var duplicateProtection = false;
+
 // Load-time validation already ran when the catalogue was built: duplicate ids and alias
 // collisions would have thrown. Suspicions surface here rather than throwing.
 foreach (var diagnostic in catalogue.Diagnostics)
@@ -60,6 +65,15 @@ while (true)
             Open(parts);
             break;
 
+        case "protection":
+            duplicateProtection = !duplicateProtection;
+            Console.WriteLine();
+            Console.WriteLine(duplicateProtection
+                ? "  Duplicate protection on: unowned cards are four times as likely."
+                : "  Duplicate protection off.");
+            Console.WriteLine();
+            break;
+
         default:
             Display.Error($"Unknown command '{parts[0]}'. Type 'help'.");
             break;
@@ -97,9 +111,15 @@ void Open(string[] parts)
         seed = unchecked((ulong)Random.Shared.NextInt64());
     }
 
-    // The seed is the only source of variation: same seed and same content give the same pack,
-    // which is why it is printed alongside the result.
-    var result = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(seed));
+    // State the opening reads is an explicit input, never hidden inside the opener: what the
+    // player owns, the pity counters the last opening handed back, and the policy in force.
+    // Replaying an opening means replaying the seed *and* this context.
+    var context = new OpeningContext(
+        collection,
+        collection.PityCounters,
+        duplicateProtection ? DuplicateProtection.PreferNew(factor: 4) : DuplicateProtection.None);
+
+    var result = PackOpener.Open(pack, context, new Xoshiro256StarStar(seed));
 
     collection.AddOpening(result);
     Display.PackOpening(result, seed);

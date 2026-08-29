@@ -12,6 +12,11 @@ namespace Fortuitous
     /// </remarks>
     public sealed class PackSlot
     {
+        /// <summary>Declares one slot, its pool, and an optional upgrade rule.</summary>
+        /// <param name="name">The slot's name, as it appears in provenance.</param>
+        /// <param name="pool">The pool drawn from when no upgrade fires.</param>
+        /// <param name="upgrade">The optional upgrade rule. Null for an ordinary slot.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="name"/> or <paramref name="pool"/> is null.</exception>
         public PackSlot(string name, CardPool pool, SlotUpgrade? upgrade = null)
         {
             Name = name ?? throw new ArgumentNullException(nameof(name));
@@ -28,6 +33,8 @@ namespace Fortuitous
         /// <summary>The optional upgrade/replacement rule.</summary>
         public SlotUpgrade? Upgrade { get; }
 
+        /// <summary>Returns <see cref="Name"/>.</summary>
+        /// <returns>The slot's name.</returns>
         public override string ToString() => Name;
     }
 }

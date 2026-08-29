@@ -1,0 +1,102 @@
+# Fortuitous golden file
+# scenario:  booster-exclude-owned
+# algorithm: xoshiro256**/1
+#
+# A partially built collection with owned cards excluded, and two misses already
+# standing against the pity counter. Pins the reshaped pools, the ownership snapshot
+# the opening read, and the counter arithmetic.
+#
+# A diff here means an opening that already existed now produces something
+# different. Unless the algorithm line above changed too, that is a determinism
+# break: every seed a consumer persisted would replay to different cards.
+#
+# Content is frozen in GoldenContent.cs. Regenerate with
+# FORTUITOUS_REGENERATE_GOLDEN=1 (the run then fails on purpose).
+
+seed 0
+  [0] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [1] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [2] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Applied
+  [4] slot=rare           pool=alpha:rare         card=alpha-r2       upgrade=None    dup=Applied
+  counters-after: alpha:mythic=3
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=2
+  replay-ownership: alpha:common{alpha-c1x1,alpha-c2x1} alpha:uncommon{alpha-u1x1} alpha:rare{alpha-r1x1}
+
+seed 1
+  [0] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Applied
+  [1] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [2] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Applied
+  [4] slot=rare           pool=alpha:rare         card=alpha-r2       upgrade=None    dup=Applied
+  counters-after: alpha:mythic=3
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=2
+  replay-ownership: alpha:common{alpha-c1x1,alpha-c2x1} alpha:uncommon{alpha-u1x1} alpha:rare{alpha-r1x1}
+
+seed 2
+  [0] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Applied
+  [1] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [2] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Applied
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Applied
+  [4] slot=rare           pool=alpha:rare         card=alpha-r2       upgrade=None    dup=Applied
+  counters-after: alpha:mythic=3
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=2
+  replay-ownership: alpha:common{alpha-c1x1,alpha-c2x1} alpha:uncommon{alpha-u1x1} alpha:rare{alpha-r1x1}
+
+seed 3
+  [0] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [1] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [2] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Applied
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Applied
+  [4] slot=rare           pool=alpha:rare         card=alpha-r2       upgrade=None    dup=Applied
+  counters-after: alpha:mythic=3
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=2
+  replay-ownership: alpha:common{alpha-c1x1,alpha-c2x1} alpha:uncommon{alpha-u1x1} alpha:rare{alpha-r1x1}
+
+seed 4
+  [0] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Applied
+  [1] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [2] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Applied
+  [4] slot=rare           pool=alpha:rare         card=alpha-r2       upgrade=None    dup=Applied
+  counters-after: alpha:mythic=3
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=2
+  replay-ownership: alpha:common{alpha-c1x1,alpha-c2x1} alpha:uncommon{alpha-u1x1} alpha:rare{alpha-r1x1}
+
+seed 5
+  [0] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Applied
+  [1] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [2] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Applied
+  [4] slot=rare           pool=alpha:rare         card=alpha-r2       upgrade=None    dup=Applied
+  counters-after: alpha:mythic=3
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=2
+  replay-ownership: alpha:common{alpha-c1x1,alpha-c2x1} alpha:uncommon{alpha-u1x1} alpha:rare{alpha-r1x1}
+
+seed 6
+  [0] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Applied
+  [1] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Applied
+  [2] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Applied
+  [4] slot=rare           pool=alpha:rare         card=alpha-r2       upgrade=None    dup=Applied
+  counters-after: alpha:mythic=3
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=2
+  replay-ownership: alpha:common{alpha-c1x1,alpha-c2x1} alpha:uncommon{alpha-u1x1} alpha:rare{alpha-r1x1}
+
+seed 7
+  [0] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [1] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [2] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Applied
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Applied
+  [4] slot=rare           pool=alpha:chase        card=alpha-r2       upgrade=Roll    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=2
+  replay-ownership: alpha:common{alpha-c1x1,alpha-c2x1} alpha:uncommon{alpha-u1x1} alpha:chase{alpha-r1x1}

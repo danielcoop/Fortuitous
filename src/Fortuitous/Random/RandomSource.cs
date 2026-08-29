@@ -1,3 +1,5 @@
+using System;
+
 namespace Fortuitous
 {
     /// <summary>
@@ -14,8 +16,28 @@ namespace Fortuitous
     /// </remarks>
     public abstract class RandomSource : IRandomSource
     {
+        /// <inheritdoc />
+        /// <remarks>
+        /// Abstract rather than defaulted: a generator that forgot to identify itself would
+        /// stamp every opening with a lie, and the failure would only surface years later when
+        /// somebody tried to replay one.
+        /// </remarks>
+        public abstract string AlgorithmId { get; }
+
+        /// <summary>Returns the next raw 64 bits from the underlying generator.</summary>
+        /// <remarks>
+        /// Public on this base class but <b>not</b> on <see cref="IRandomSource"/>: a generator
+        /// built on raw bits has a raw sequence worth pinning — <c>DeterminismTests</c> pins
+        /// <see cref="Xoshiro256StarStar"/>'s against an independently computed reference — while
+        /// a source that only knows how to produce bounded values has nothing to return here.
+        /// </remarks>
+        /// <returns>The next 64 bits of output.</returns>
         public abstract ulong Next();
 
+        /// <inheritdoc />
+        /// <exception cref="ArgumentOutOfRangeException">
+        /// <paramref name="exclusiveUpperBound"/> is zero.
+        /// </exception>
         public ulong NextBounded(ulong exclusiveUpperBound)
         {
             if (exclusiveUpperBound == 0)

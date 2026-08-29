@@ -4,7 +4,12 @@ An open-source .NET library for building collectible card experiences: authoring
 
 ## Status
 
-Early. The walking skeleton works end-to-end — you can define a set, define a pack, open it, and inspect where every card came from — but the API is not stable and there is no release yet.
+**Release candidate.** The pack engine is real — set-scoped pools, filters across four axes, `1 in N` odds authoring, bad-luck protection, and duplicate protection all work, and every card reports where it came from. Pack outcomes are pinned against golden files, the suite runs on x64 and ARM64, and **the public API is frozen and pinned to a checked-in listing** — anything added or removed is a deliberate edit to a reviewed file. There is no NuGet release yet.
+
+- [Getting started](docs/GETTING-STARTED.md) — modelling a real product, and the places the obvious move is the wrong one
+- [The determinism guarantee](docs/DETERMINISM.md) — what it covers, what to persist to replay, what breaks it
+- [Unity and Godot](docs/PLATFORMS.md) — what CI checks, and the device build it cannot
+- [Benchmarks](docs/BENCHMARKS.md) — the performance baseline and what it decided
 
 ## Getting started
 
@@ -22,10 +27,22 @@ var catalogue = new CatalogueBuilder()
     .Build();
 
 var packs = new PackDefinitionBuilder(catalogue, "Booster");
+var baseSet = CardFilter.Any.FromSet("base");
+
+// "1 in 8 of this slot is the mythic, the rest are rares" — converted to integer
+// weights exactly, and readable back out in the form it was written.
+var chase = packs.PoolBuilder("chase")
+    .Add("mewtwo", Odds.OneIn(8))
+    .Rest(baseSet.RarityAtLeast("rare"))   // "rare or better", walking the ladder
+    .Build();
+
 var pack = packs
-    .AddSlots(3, "common", packs.PoolByRarity("common"))
-    .AddSlot("uncommon", packs.PoolByRarity("uncommon"))
-    .AddSlot("rare", packs.PoolByRarity("rare"), new SlotUpgrade(1, 8, packs.PoolByRarity("mythic")))
+    // WithoutVariant() keeps generated foils out — they inherit their base card's rarity,
+    // so a filter naming only "common" would reach them too.
+    .AddSlots(3, "common", packs.Pool("common", baseSet.Rarity("common").WithoutVariant()))
+    .AddSlot("uncommon", packs.Pool("uncommon", baseSet.Rarity("uncommon")))
+    .AddSlot("rare", packs.Pool("rare", baseSet.Rarity("rare")),
+        new SlotUpgrade(1, 8, chase, new PityRule("mythic", threshold: 12)))
     .Build();
 
 var result = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(seed: 12345));
@@ -36,6 +53,80 @@ foreach (var card in result.Cards)
 }
 ```
 
+Pity counters and the player's collection are inputs, never hidden state:
+
+```csharp
+var context = new OpeningContext(
+    collection,                          // your ICardCollection, asked once per pool
+    savedCounters,                       // from the last opening's UpdatedPityCounters
+    DuplicateProtection.PreferNew(4));   // unowned cards four times as likely
+
+var result = PackOpener.Open(pack, context, new Xoshiro256StarStar(seed));
+
+Save(result.UpdatedPityCounters); // the engine keeps nothing between openings
+```
+
+## Authoring content in JSON
+
+`Fortuitous.Json` loads the same model from a versioned document, with source-generated converters so it stays AOT-safe on IL2CPP:
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "rarityLadder": ["common", "uncommon", "rare", "mythic"],
+  "sets": [{
+    "id": "base", "name": "Base Set",
+    "cards": [
+      { "id": "bulbasaur", "name": "Bulbasaur", "rarity": "common" },
+      { "id": "charmander", "name": "Charmander", "rarity": "common" },
+      { "id": "charizard", "name": "Charizard", "rarity": "rare" },
+      { "id": "mewtwo", "name": "Mewtwo", "rarity": "mythic",
+        "variants": [{ "variant": "foil" }] }
+    ]
+  }],
+  "packs": [{
+    "name": "Booster",
+    "pools": [
+      { "name": "common", "filter": { "sets": ["base"], "rarities": ["common"] } },
+      { "name": "rare", "filter": { "sets": ["base"], "rarities": ["rare"] } },
+      // "1 in 8 of this slot is a mythic, the rest are rares" — converted to
+      // integer weights exactly, and readable back out in the form written here.
+      { "name": "chase",
+        "odds": [{ "filter": { "sets": ["base"], "rarities": ["mythic"] }, "oneIn": 8 }],
+        "rest": { "sets": ["base"], "rarityAtLeast": "rare" } }
+    ],
+    "slots": [
+      { "name": "common", "pool": "common", "count": 3 },
+      { "name": "rare", "pool": "rare",
+        "upgrade": { "numerator": 1, "denominator": 8, "pool": "chase",
+                     "pity": { "counterKey": "mythic", "threshold": 12 } } }
+    ]
+  }]
+}
+```
+
+```csharp
+var content = JsonContent.Read(File.ReadAllText("content.json"));
+content.TryGetPack("Booster", out var pack);
+```
+
+A card declares its variants and the loader expands them into separate printings — the runtime model never grows a Card × Variant axis. Unknown properties are **rejected**, not ignored: a document with `"rarties"` in it would otherwise load with every rarity silently defaulted.
+
+## Validated against a real product
+
+Fortuitous is checked against a real Magic: The Gathering Play Booster — real card data from Scryfall, real pack structure, and the odds Wizards published for it. Every published figure reproduces within tolerance:
+
+```
+[ok ] The List replaces a common           1.531%   published   1.500%  (official)
+[ok ] Land is spring                      39.880%   published  40.000%  (official)
+[ok ]   ...and foil                        8.003%   published   8.000%  (official)
+[ok ] Rare slot upgrades to mythic        14.394%   published  14.286%  (reported)
+```
+
+One structural property does not, and the write-up says so plainly: a real booster cannot deal the same common twice, while Fortuitous draws each slot independently and produces one in 23.2% of packs. That divergence fired a decision trigger recorded long before the evidence arrived.
+
+See [`examples/Fortuitous.Example.RealWorld`](examples/Fortuitous.Example.RealWorld) and [docs/M5-FINDINGS.md](docs/M5-FINDINGS.md).
+
 ## Try it
 
 An interactive console example lives in [`examples/`](examples/):
@@ -44,21 +135,37 @@ An interactive console example lives in [`examples/`](examples/):
 dotnet run --project examples/Fortuitous.Example.Console
 ```
 
-Then `open emberfall`, or `open emberfall 12345` twice to watch the same seed reproduce the same pack exactly. `collection` shows what you own.
+Then `open emberfall`, or `open emberfall 12345` twice to watch the same seed reproduce the same pack exactly. `collection` shows what you own, and `protection` turns duplicate protection on — open that same seed again and the pack is different, because your collection is part of the context the opening reads.
 
 ## Design
 
 Three decisions shape everything else:
 
-**Opening is a pure function.** `Open(pack, context, rng)` has no hidden state — pity counters and player collections arrive as explicit inputs. Openings are replayable, parallelisable, and verifiable server-side.
+**Opening is a pure function.** `Open(pack, context, rng)` has no hidden state — pity counters and player collections arrive as explicit inputs, and updated counters leave on the result. Openings are replayable, parallelisable, and verifiable server-side. The flip side is that the context is part of what a replay must reproduce: the same seed under a different collection is a different opening.
 
-**Determinism is a contract, not a convenience.** The same seed, content, and algorithm version produce the same result across processes, platforms, and machines. Fortuitous ships its own specified PRNG rather than using `System.Random`, whose seeded sequence Microsoft explicitly declines to guarantee across .NET versions.
+**Determinism is a contract, not a convenience.** The same seed, content, algorithm version, and context produce the same result across processes, platforms, and machines. Fortuitous ships its own specified PRNG rather than using `System.Random`, whose seeded sequence Microsoft explicitly declines to guarantee across .NET versions.
 
 **Rarity is a label; probability lives in packs.** A card isn't rare because it carries a low weight — it's rare because the pack has one rare slot and ten common ones. Rebalancing pack maths never touches card data, and the same card can be common in one product and rare in another.
 
-Results carry **per-slot provenance**: which slot produced each card, which pool it was drawn from, and whether an upgrade fired. That serves reveal sequencing, analytics, and audit — without the library taking any position on presentation.
+Results carry **per-slot provenance**: which slot produced each card, which pool it was drawn from, whether an upgrade fired and whether it was luck or bad-luck protection, and whether duplicate protection reshaped the draw. That serves reveal sequencing, analytics, and audit — without the library taking any position on presentation.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design, including what is deliberately excluded and why.
+Duplicate protection **reweights the pool; it never rejects and redraws**. Rejection sampling would quietly skew the odds you authored, so an owned card is either excluded or weighted down before the single selection roll — and when a player owns everything a slot could offer, the result says so rather than failing.
+
+Every result also carries a **replay record**: the algorithm version that produced it, the ownership it read, and the pity counters as they stood. Replaying an opening naively would mean reproducing the player's entire collection; the engine only ever asks about the pools it touched, so what actually influenced the outcome is small enough to store per opening.
+
+```csharp
+var record = result.ReplayRecord!;
+
+if (record.AlgorithmId != "xoshiro256**/1")
+{
+    // Refuse rather than replay: the same seed against a different generator is a
+    // different opening wearing the same number.
+}
+```
+
+Content authored in JSON is held to a strict standard: it must reproduce the golden files written from code-first content **byte for byte** — every card, slot, pool, upgrade source, counter and replay record.
+
+Determinism is documented as a contract in its own right — [docs/DETERMINISM.md](docs/DETERMINISM.md) covers its four terms, the versioning policy, and exactly what a consumer must persist to replay an opening. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design, including what is deliberately excluded and why.
 
 ## Testing
 
@@ -69,6 +176,16 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design, including 
 var result = PackOpener.Open(pack, OpeningContext.Empty, RandomSources.AlwaysLowest);
 OpeningResultAssert.Upgraded(result, slotIndex: 4);
 ```
+
+`RecordingCardCollection` stands in for a player's storage and counts how the engine questioned it, so a test can pin the property that matters: one bulk question per pool, never one per card.
+
+Determinism itself is guarded three ways, because it is the kind of promise that fails silently for somebody else, months later:
+
+- **Golden files** pin whole pack outcomes for known seeds, under a non-empty context. A diff means an opening that already existed now produces different cards.
+- **The suite runs on x64 and ARM64** in CI. No amount of testing on one architecture can catch a difference between two.
+- **`SelectionPathAuditTests` reads the source** on every build: no floating point, ordinal comparison only, every `foreach` in core justified. A `double` in the selection path gives the right answer on the machine that wrote it, which is exactly why a behavioural test cannot find it.
+
+The same posture covers two other promises that fail silently. The **public API** of each shipped assembly is pinned to a checked-in listing, so widening the surface is an edit to a reviewed file rather than a side effect. And the `netstandard2.1` promise is checked rather than assumed: a `netstandard2.1` consumer at `LangVersion 8.0` compiles against the whole API on every test run, and serialization is asserted to resolve through the source-generated context — a guard added after discovering the loader had silently regressed to reflection, which every test passed and no device build would have.
 
 ## Contributing
 

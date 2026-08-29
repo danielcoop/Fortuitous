@@ -26,11 +26,21 @@ internal static class Display
             Console.Write($"  {name}");
             Console.WriteLine();
 
-            var provenance = opened.WasUpgraded
-                ? $"      from slot '{opened.SlotName}' — upgraded, drew from pool '{opened.PoolName}'"
-                : $"      from slot '{opened.SlotName}' — pool '{opened.PoolName}'";
+            var origin = opened.UpgradeSource switch
+            {
+                UpgradeSource.Roll => $"upgraded, drew from pool '{opened.PoolName}'",
+                UpgradeSource.Pity => $"upgraded by bad-luck protection, drew from pool '{opened.PoolName}'",
+                _ => $"pool '{opened.PoolName}'",
+            };
 
-            WriteDim(provenance);
+            var duplicates = opened.DuplicateProtection switch
+            {
+                DuplicateProtectionOutcome.Applied => ", new cards favoured",
+                DuplicateProtectionOutcome.Exhausted => ", you already own every card it could offer",
+                _ => string.Empty,
+            };
+
+            WriteDim($"      from slot '{opened.SlotName}' — {origin}{duplicates}");
 
             if (SampleContent.FlavourText.TryGetValue(opened.Card.Id, out var flavour))
             {
@@ -44,9 +54,18 @@ internal static class Display
         var upgrades = result.Cards.Count(c => c.WasUpgraded);
         if (upgrades > 0)
         {
-            Console.WriteLine($" * {upgrades} slot upgrade(s) fired.");
-            Console.WriteLine();
+            var byPity = result.Cards.Count(c => c.UpgradeSource == UpgradeSource.Pity);
+            var how = byPity > 0 ? $" ({byPity} by bad-luck protection)" : string.Empty;
+            Console.WriteLine($" * {upgrades} slot upgrade(s) fired{how}.");
         }
+
+        foreach (var key in result.UpdatedPityCounters.Keys)
+        {
+            // The counters are handed back, not kept: storing them is the consumer's job.
+            WriteDim($"   pity '{key}': {result.UpdatedPityCounters.MissesFor(key)} miss(es) since the last upgrade");
+        }
+
+        Console.WriteLine();
     }
 
     internal static void Collection(Catalogue catalogue, PlayerCollection collection)
@@ -125,11 +144,14 @@ internal static class Display
         Console.WriteLine("  open <setid>          Open a pack from that set");
         Console.WriteLine("  open <setid> <seed>   Open a pack from a fixed seed, reproducibly");
         Console.WriteLine("  collection            Show what you own");
+        Console.WriteLine("  protection            Toggle duplicate protection on or off");
         Console.WriteLine("  help                  Show this");
         Console.WriteLine("  exit                  Quit");
         Console.WriteLine();
-        Console.WriteLine("  Openings are a pure function of (pack, context, seed), so passing the");
-        Console.WriteLine("  same seed twice gives the identical pack every time.");
+        Console.WriteLine("  Openings are a pure function of (pack, context, seed), so the same seed");
+        Console.WriteLine("  gives the identical pack every time — as long as the context matches too.");
+        Console.WriteLine("  Turn 'protection' on and the collection becomes part of that context: the");
+        Console.WriteLine("  same seed then produces a different pack as your collection fills up.");
         Console.WriteLine();
     }
 

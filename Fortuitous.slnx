@@ -1,12 +1,18 @@
 <Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Fortuitous.Benchmarks/Fortuitous.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/examples/">
     <Project Path="examples/Fortuitous.Example.Console/Fortuitous.Example.Console.csproj" />
+    <Project Path="examples/Fortuitous.Example.RealWorld/Fortuitous.Example.RealWorld.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Fortuitous.Json/Fortuitous.Json.csproj" />
     <Project Path="src/Fortuitous.Testing/Fortuitous.Testing.csproj" />
     <Project Path="src/Fortuitous/Fortuitous.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Fortuitous.Consumer.NetStandard21/Fortuitous.Consumer.NetStandard21.csproj" />
     <Project Path="tests/Fortuitous.Tests/Fortuitous.Tests.csproj" />
   </Folder>
 </Solution>

@@ -117,6 +117,10 @@ namespace Fortuitous
         /// <summary>Every printing across every set, in authoring order. Ordering is stable.</summary>
         public IReadOnlyList<CardDefinition> Cards => _cards;
 
+        /// <summary>
+        /// The declared rarity ordering. Tiers absent from it are unranked and never satisfy a
+        /// comparison filter (ARCHITECTURE.md §2.5).
+        /// </summary>
         public RarityLadder RarityLadder { get; }
 
         /// <summary>Non-fatal load-time suspicions (ARCHITECTURE.md §7.1).</summary>

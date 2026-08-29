@@ -18,8 +18,16 @@ namespace Fortuitous
     public sealed class CardPool
     {
         private readonly PoolEntry[] _entries;
+        private readonly CardId[] _cardIds;
 
-        public CardPool(string name, IReadOnlyList<PoolEntry> entries)
+        /// <remarks>
+        /// <b>Internal.</b> A pool holds direct references to definitions that a
+        /// <see cref="Catalogue"/> has already validated, and entry order is load-bearing for
+        /// determinism (§5.3). Both are properties of how the pool was built, not of the list
+        /// handed in, so pools are authored through <see cref="CardPoolBuilder"/> — which is
+        /// also the only path that can round-trip authored odds back out of stored weights.
+        /// </remarks>
+        internal CardPool(string name, IReadOnlyList<PoolEntry> entries)
         {
             Name = name ?? throw new ArgumentNullException(nameof(name));
 
@@ -34,6 +42,7 @@ namespace Fortuitous
             }
 
             _entries = new PoolEntry[entries.Count];
+            _cardIds = new CardId[entries.Count];
             ulong total = 0;
 
             for (var i = 0; i < entries.Count; i++)
@@ -48,19 +57,60 @@ namespace Fortuitous
                 }
 
                 _entries[i] = entry;
+                _cardIds[i] = entry.Card.Id;
                 total += entry.Weight;
             }
 
             TotalWeight = total;
         }
 
+        /// <summary>The pool's name, as it appears in provenance and diagnostics.</summary>
         public string Name { get; }
 
         /// <summary>Entries in authoring order. Ordering is stable and load-bearing (§5.3).</summary>
         public IReadOnlyList<PoolEntry> Entries => _entries;
 
+        /// <summary>
+        /// The pool's card ids in entry order, for the bulk collection question of §6.
+        /// </summary>
+        /// <remarks>
+        /// Precomputed so duplicate protection can ask "which of these does the player own?"
+        /// once per pool without allocating the list on every opening.
+        /// </remarks>
+        public IReadOnlyList<CardId> CardIds => _cardIds;
+
+        /// <summary>
+        /// The sum of every entry's weight — the bound the selection roll is taken against.
+        /// </summary>
+        /// <remarks>
+        /// Duplicate protection reshapes a pool before that roll, which changes this total and
+        /// therefore the bound handed to the generator. That is why the context is a term of the
+        /// determinism contract (ARCHITECTURE.md §5.1).
+        /// </remarks>
         public ulong TotalWeight { get; }
 
+        /// <summary>
+        /// Recovers an entry's authored odds from its stored weight (ARCHITECTURE.md §4.4).
+        /// </summary>
+        /// <remarks>
+        /// The round trip odds authoring promises: a card written as <c>1 in 8</c> reads back as
+        /// <c>1 in 8</c>, whatever common denominator the pool ended up with. Returns false only
+        /// when the reduced ratio needs a denominator wider than 32 bits.
+        /// </remarks>
+        public bool TryGetOdds(int entryIndex, out Odds odds)
+        {
+            if (entryIndex < 0 || entryIndex >= _entries.Length)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(entryIndex),
+                    $"Pool '{Name}' has {_entries.Length} entries.");
+            }
+
+            return Odds.TryFromWeight(_entries[entryIndex].Weight, TotalWeight, out odds);
+        }
+
+        /// <summary>Summarises the pool for diagnostics.</summary>
+        /// <returns>Text such as <c>commons (81 entries, weight 81)</c>.</returns>
         public override string ToString() => $"{Name} ({_entries.Length} entries, weight {TotalWeight})";
     }
 }

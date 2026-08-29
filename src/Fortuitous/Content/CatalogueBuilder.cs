@@ -36,6 +36,12 @@ namespace Fortuitous
             return this;
         }
 
+        /// <summary>Adds a set, configured through a nested builder.</summary>
+        /// <param name="id">The set id.</param>
+        /// <param name="name">The set's display name.</param>
+        /// <param name="configure">Adds the set's printings, in authoring order.</param>
+        /// <returns>This builder, for chaining.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="configure"/> is null.</exception>
         public CatalogueBuilder AddSet(string id, string name, Action<SetBuilder> configure)
         {
             if (configure is null)

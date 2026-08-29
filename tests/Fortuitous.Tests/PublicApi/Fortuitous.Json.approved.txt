@@ -1,0 +1,22 @@
+# Public API of Fortuitous.Json
+#
+# Everything listed here is a permanent v1 commitment. A line removed or
+# changed is a breaking change; a line added is a new commitment.
+# Regenerate with FORTUITOUS_REGENERATE_PUBLIC_API=1 once the change is intended.
+
+sealed class Fortuitous.Json.JsonContentException : Exception
+    .ctor(string message)
+    .ctor(string message, Exception innerException)
+
+sealed class Fortuitous.Json.LoadedContent
+    bool TryGetPack(string name, Fortuitous.PackDefinition& pack)
+    property Fortuitous.Catalogue Catalogue { get; }
+    property IReadOnlyList<Fortuitous.CatalogueDiagnostic> Diagnostics { get; }
+    property IReadOnlyList<Fortuitous.PackDefinition> Packs { get; }
+    string ToString()
+
+static class Fortuitous.Json.JsonContent
+    property int SchemaVersion { get; } (static)
+    static Fortuitous.Json.LoadedContent Read(string json)
+    static string Write(Fortuitous.Catalogue catalogue, IReadOnlyList<Fortuitous.PackDefinition> packs = default)
+    static string Write(Fortuitous.Json.LoadedContent content)

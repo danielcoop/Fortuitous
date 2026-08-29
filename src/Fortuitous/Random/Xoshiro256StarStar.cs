@@ -18,15 +18,29 @@ namespace Fortuitous
     public sealed class Xoshiro256StarStar : RandomSource
     {
         /// <summary>
-        /// Identifies the algorithm and its version, for stamping alongside persisted seeds (§5.1).
+        /// Identifies the algorithm and its version, for stamping alongside persisted seeds
+        /// (§5.1, §5.4).
         /// </summary>
-        public const string AlgorithmId = "xoshiro256**/1";
+        /// <remarks>
+        /// <b>Bump this whenever the output sequence changes</b> — including a change to
+        /// <see cref="RandomSource.NextBounded"/>'s rejection behaviour, which consumes a
+        /// variable number of raw draws and so reshapes every sequence downstream of it. The
+        /// golden files carry this string in their header, so a bump shows up as an intended
+        /// diff and a silent change shows up as an unintended one.
+        /// </remarks>
+        public override string AlgorithmId => "xoshiro256**/1";
 
         private ulong _s0;
         private ulong _s1;
         private ulong _s2;
         private ulong _s3;
 
+        /// <summary>Seeds the generator, expanding one word into four via SplitMix64.</summary>
+        /// <param name="seed">
+        /// The seed. <b>Persist it</b> — the engine is handed an <see cref="IRandomSource"/> and
+        /// never sees a seed, so it cannot report one back on a result (§5.4). Every value is
+        /// valid, including zero.
+        /// </param>
         public Xoshiro256StarStar(ulong seed)
         {
             // SplitMix64 expands a single seed into the four words of state. Using the raw seed
@@ -44,6 +58,12 @@ namespace Fortuitous
             }
         }
 
+        /// <inheritdoc />
+        /// <remarks>
+        /// <b>This output sequence is public API.</b> Changing it requires bumping
+        /// <see cref="AlgorithmId"/>, because persisted seeds replayed against a changed
+        /// algorithm would silently produce different openings.
+        /// </remarks>
         public override ulong Next()
         {
             unchecked

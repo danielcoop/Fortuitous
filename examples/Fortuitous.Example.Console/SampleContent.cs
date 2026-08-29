@@ -12,6 +12,17 @@ internal static class SampleContent
     internal const string Emberfall = "emberfall";
     internal const string Tidebreak = "tidebreak";
 
+    /// <summary>
+    /// The foil printing in each set. A variant is its own printing with its own id, so a pack
+    /// prices it by name rather than by toggling a flag on the regular card.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, string> FoilMythic =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [Emberfall] = "ignis-foil",
+            [Tidebreak] = "nerath-foil",
+        };
+
     internal static Catalogue BuildCatalogue()
     {
         return new CatalogueBuilder()
@@ -58,35 +69,42 @@ internal static class SampleContent
 
     /// <summary>
     /// One booster per set: three commons, one uncommon, and a rare slot that upgrades to
-    /// mythic 1 in 8.
+    /// mythic 1 in 8 — with bad-luck protection guaranteeing the mythic by the sixteenth pack.
     /// </summary>
+    /// <remarks>
+    /// Every pool is scoped to its own set. A catalogue holds every set a game has shipped, so
+    /// an unscoped filter would let a Tidebreak card fall out of an Emberfall pack.
+    /// </remarks>
     internal static IReadOnlyDictionary<string, PackDefinition> BuildPacks(Catalogue catalogue)
     {
         var packs = new Dictionary<string, PackDefinition>(StringComparer.Ordinal);
 
         foreach (var set in catalogue.Sets)
         {
-            var commons = PoolFor(catalogue, set.Id, "common");
-            var uncommons = PoolFor(catalogue, set.Id, "uncommon");
-            var rares = PoolFor(catalogue, set.Id, "rare");
-
-            // Weighted rather than uniform: the foil printing is four times rarer than the
-            // regular one. Weights are integers, never probabilities.
-            var mythics = WeightedPool(
-                catalogue,
-                set.Id,
-                $"{set.Id}:mythic",
-                (card => card.Variant is null, 4u),
-                (card => card.Variant is not null, 1u));
-
+            var id = set.Id.Value;
             var builder = new PackDefinitionBuilder(catalogue, $"{set.Name} Booster");
 
+            var commons = builder.Pool($"{id}:common", CardFilter.Any.FromSet(id).Rarity("common"));
+            var uncommons = builder.Pool($"{id}:uncommon", CardFilter.Any.FromSet(id).Rarity("uncommon"));
+            var rares = builder.Pool($"{id}:rare", CardFilter.Any.FromSet(id).Rarity("rare"));
+
+            // Authored as odds rather than weights: the foil is 1 in 5 of this pool and the
+            // regular printings share what is left, which is how a printed odds sheet reads.
+            // Conversion to integer weights is exact, so the pool reads back as these odds.
+            var mythics = builder.PoolBuilder($"{id}:mythic")
+                .Add(FoilMythic[id], Odds.OneIn(5))
+                .Rest(CardFilter.Any.FromSet(id).Rarity("mythic"))
+                .Build();
+
             packs.Add(
-                set.Id.Value,
+                id,
                 builder
                     .AddSlots(3, "common", commons)
                     .AddSlot("uncommon", uncommons)
-                    .AddSlot("rare", rares, new SlotUpgrade(1, 8, mythics))
+                    .AddSlot(
+                        "rare",
+                        rares,
+                        new SlotUpgrade(1, 8, mythics, new PityRule($"{id}:mythic", threshold: 16)))
                     .Build());
         }
 
@@ -109,58 +127,4 @@ internal static class SampleContent
             [new CardId("abyssal-sentinel")] = "It has counted every ship.",
             [new CardId("coral-titan")] = "Older than the reef it wears.",
         };
-
-    /// <summary>
-    /// Builds an equal-weight pool of one set's cards at a given rarity.
-    /// </summary>
-    /// <remarks>
-    /// Built here rather than with <c>PackDefinitionBuilder.PoolByRarity</c>, which matches on
-    /// rarity across the whole catalogue and would mix Tidebreak cards into an Emberfall pack.
-    /// </remarks>
-    private static CardPool PoolFor(Catalogue catalogue, SetId set, string rarity)
-    {
-        var label = new Rarity(rarity);
-        var entries = new List<PoolEntry>();
-
-        // Walk the catalogue's authoring-ordered list. Pool order is stable, which the
-        // determinism contract depends on.
-        foreach (var card in catalogue.Cards)
-        {
-            if (card.Set == set && card.Rarity == label)
-            {
-                entries.Add(new PoolEntry(card, 1));
-            }
-        }
-
-        return new CardPool($"{set}:{rarity}", entries);
-    }
-
-    private static CardPool WeightedPool(
-        Catalogue catalogue,
-        SetId set,
-        string name,
-        params (Func<CardDefinition, bool> Match, uint Weight)[] rules)
-    {
-        var label = new Rarity("mythic");
-        var entries = new List<PoolEntry>();
-
-        foreach (var card in catalogue.Cards)
-        {
-            if (card.Set != set || card.Rarity != label)
-            {
-                continue;
-            }
-
-            foreach (var rule in rules)
-            {
-                if (rule.Match(card))
-                {
-                    entries.Add(new PoolEntry(card, rule.Weight));
-                    break;
-                }
-            }
-        }
-
-        return new CardPool(name, entries);
-    }
 }

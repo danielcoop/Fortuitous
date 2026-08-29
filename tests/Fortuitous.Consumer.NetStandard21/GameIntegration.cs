@@ -1,0 +1,143 @@
+using System.Collections.Generic;
+using Fortuitous.Json;
+using Fortuitous.Testing;
+
+namespace Fortuitous.Consumer
+{
+    /// <summary>
+    /// A game's integration layer, compiled the way Unity and Godot would compile it.
+    /// </summary>
+    /// <remarks>
+    /// <b>This project exists to fail to build.</b> It asserts nothing at runtime; the assertion
+    /// is that every line below compiles under <c>netstandard2.1</c> at <c>LangVersion 8.0</c>,
+    /// which is the profile ARCHITECTURE §9 committed the library to and the reason core is not
+    /// <c>net10.0</c>. The test suite targets <c>net10.0</c> and therefore cannot notice a public
+    /// API that quietly requires something newer — a <c>record</c> in a signature, a generic-math
+    /// constraint, an <c>init</c>-only setter a C# 8 caller cannot set.
+    /// <para>
+    /// It touches all three shipped packages, because a game that can consume the engine but not
+    /// the content loader is a game hand-writing its own loader (§8).
+    /// </para>
+    /// </remarks>
+    public sealed class GameIntegration
+    {
+        private readonly Catalogue _catalogue;
+        private readonly PackDefinition _booster;
+
+        /// <summary>Builds content in code, the way a game with a small card list would.</summary>
+        public GameIntegration()
+        {
+            _catalogue = new CatalogueBuilder()
+                .WithRarityLadder("common", "uncommon", "rare")
+                .AddSet("emberfall", "Emberfall", set => set
+                    .AddCard("ember-001", "Ember Moth", "common")
+                    .AddCard("ember-001-foil", "Ember Moth", "common", variant: "foil")
+                    .AddCard("ember-002", "Cinder Vole", "common")
+                    .AddCard("ember-010", "Kiln Warden", "uncommon")
+                    .AddCard("ember-020", "Forge Herald", "rare", tags: new[] { "chase" }))
+                .Build();
+
+            var builder = new PackDefinitionBuilder(_catalogue, "Booster");
+
+            var commons = builder.Pool(
+                "commons",
+                CardFilter.Any.FromSet("emberfall").Rarity("common").WithoutVariant());
+
+            var rares = builder.Pool("rares", CardFilter.Any.FromSet("emberfall").RarityAtLeast("rare"));
+            var foils = builder.Pool("foils", CardFilter.Any.FromSet("emberfall").Variant("foil"));
+            var chase = builder.Pool("chase", CardFilter.Any.FromSet("emberfall").Tagged("chase"));
+
+            _booster = builder
+                .AddSlots(2, "common", commons)
+                .AddSlot("foil", foils)
+                .AddSlot("rare", rares, new SlotUpgrade(1, 8, chase, new PityRule("chase", 10)))
+                .Build();
+        }
+
+        /// <summary>Opens a pack from a persisted seed and the player's stored state.</summary>
+        /// <remarks>
+        /// The full replay shape of §5.4: a seed, the counters as stored, and the collection.
+        /// Everything the caller must persist to reproduce this is either passed in here or
+        /// handed back on the result.
+        /// </remarks>
+        public OpeningResult Open(ulong seed, ICardCollection collection, PityCounters counters)
+        {
+            var context = new OpeningContext(collection, counters, DuplicateProtection.PreferNew(3));
+
+            return PackOpener.Open(_booster, context, new Xoshiro256StarStar(seed));
+        }
+
+        /// <summary>The counter keys to validate against player storage at load time (§4.2).</summary>
+        public IReadOnlyList<string> CounterKeys => _booster.PityCounterKeys;
+
+        /// <summary>Loads content from a document, the way a game shipping JSON would.</summary>
+        /// <remarks>
+        /// Exercises the source-generated serializer path under the AOT analyzers. A reflection
+        /// resolver would work in the Unity editor and fail on an IL2CPP device build (§9).
+        /// </remarks>
+        public static LoadedContent LoadFromJson(string json) => JsonContent.Read(json);
+
+        /// <summary>Writes the catalogue back out, for a content pipeline or a diff.</summary>
+        public string WriteContent() => JsonContent.Write(_catalogue, new[] { _booster });
+
+        /// <summary>
+        /// A game's own test helper, built on <c>Fortuitous.Testing</c> — which must therefore
+        /// be consumable from the same profile.
+        /// </summary>
+        public OpeningResult OpenWithScript(params ulong[] draws)
+        {
+            var result = PackOpener.Open(_booster, OpeningContext.Empty, new ScriptedRandomSource(draws));
+
+            OpeningResultAssert.CardCount(result, 4);
+            return result;
+        }
+
+        /// <summary>Reads provenance off a result, the way a reveal sequence would (§4.3).</summary>
+        public string Describe(OpeningResult result)
+        {
+            var text = string.Empty;
+
+            foreach (var opened in result.Cards)
+            {
+                var mark = opened.WasUpgraded
+                    ? opened.UpgradeSource == UpgradeSource.Pity ? " (pity)" : " (upgraded)"
+                    : string.Empty;
+
+                text += opened.Card.Name + mark + "\n";
+            }
+
+            return text;
+        }
+
+        /// <summary>
+        /// A collection over the game's own storage — the one interface a consumer implements.
+        /// </summary>
+        /// <remarks>
+        /// Bulk-shaped on purpose (§6): the engine asks once per pool per opening, so this method
+        /// is not an N+1 against the game's save file however large the pool is.
+        /// </remarks>
+        public sealed class SaveFileCollection : ICardCollection
+        {
+            private readonly Dictionary<string, int> _counts = new Dictionary<string, int>();
+
+            /// <summary>Records that the player owns <paramref name="count"/> of a printing.</summary>
+            public void Record(string cardId, int count) => _counts[cardId] = count;
+
+            /// <inheritdoc />
+            public OwnedCards GetOwned(IReadOnlyList<CardId> ids)
+            {
+                var owned = new List<KeyValuePair<CardId, int>>();
+
+                for (var i = 0; i < ids.Count; i++)
+                {
+                    if (_counts.TryGetValue(ids[i].Value, out var count) && count > 0)
+                    {
+                        owned.Add(new KeyValuePair<CardId, int>(ids[i], count));
+                    }
+                }
+
+                return OwnedCards.FromCounts(owned);
+            }
+        }
+    }
+}
