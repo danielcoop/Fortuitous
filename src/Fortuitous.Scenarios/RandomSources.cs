@@ -1,6 +1,6 @@
 using System;
 
-namespace Fortuitous.Testing
+namespace Fortuitous.Scenarios
 {
     /// <summary>
     /// Random sources that force a consistent extreme outcome, for tests that care about a

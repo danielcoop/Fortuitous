@@ -1,5 +1,5 @@
 using Fortuitous.Json;
-using Fortuitous.Testing;
+using Fortuitous.Scenarios;
 using Fortuitous.Tests.Golden;
 
 namespace Fortuitous.Tests;
@@ -271,6 +271,47 @@ public class JsonContentTests
 
         Assert.Contains("withoutVariant must be true or absent", error.Message, StringComparison.Ordinal);
         Assert.Contains("pools[0].filter", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_pool_can_draw_without_replacement_from_json()
+    {
+        var content = JsonContent.Read(JsonContentSamples.WithoutReplacement);
+
+        Assert.True(content.TryGetPack("Booster", out var pack));
+        Assert.True(pack.Slots[0].Pool.DrawsWithoutReplacement);
+
+        // Three slots over three commons: forced to be all three, whatever the seed.
+        var result = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(7));
+
+        Assert.Equal(3, result.Cards.Select(c => c.Card.Id.Value).Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Fact]
+    public void A_pool_cannot_ask_to_draw_with_replacement()
+    {
+        var error = Assert.Throws<JsonContentException>(
+            () => JsonContent.Read(JsonContentSamples.WithReplacementExplicit));
+
+        Assert.Contains("withoutReplacement", error.Message, StringComparison.Ordinal);
+        Assert.Contains("opt-in", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>The property survives a normalising write, so a round trip preserves behaviour.</summary>
+    [Fact]
+    public void Without_replacement_survives_a_round_trip()
+    {
+        var written = JsonContent.Write(JsonContent.Read(JsonContentSamples.WithoutReplacement));
+
+        Assert.Contains("withoutReplacement", written, StringComparison.Ordinal);
+
+        var reloaded = JsonContent.Read(written);
+
+        Assert.True(reloaded.TryGetPack("Booster", out var pack));
+        Assert.True(pack.Slots[0].Pool.DrawsWithoutReplacement);
+
+        // Idempotent, like every other normalisation the writer performs.
+        Assert.Equal(written, JsonContent.Write(reloaded), StringComparer.Ordinal);
     }
 
     private static string[] PoolIds(PackDefinition pack, int slotIndex) =>

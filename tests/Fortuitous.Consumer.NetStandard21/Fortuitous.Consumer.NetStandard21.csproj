@@ -27,7 +27,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fortuitous\Fortuitous.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Json\Fortuitous.Json.csproj" />
-    <ProjectReference Include="..\..\src\Fortuitous.Testing\Fortuitous.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Fortuitous.Scenarios\Fortuitous.Scenarios.csproj" />
   </ItemGroup>
 
 </Project>

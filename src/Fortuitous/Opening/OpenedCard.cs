@@ -19,7 +19,7 @@ namespace Fortuitous
         /// <remarks>
         /// <b>Internal.</b> Provenance describes what an opening actually did, so a hand-built
         /// one would be a claim about an opening that never happened. Tests that need a result
-        /// with a known shape produce a real one through <c>Fortuitous.Testing</c>'s scripted
+        /// with a known shape produce a real one through <c>Fortuitous.Scenarios</c>'s scripted
         /// sources, which is cheaper than fabricating this and cannot drift from the engine.
         /// Widening this later is additive; narrowing it would not be (ARCHITECTURE.md §11.1).
         /// </remarks>

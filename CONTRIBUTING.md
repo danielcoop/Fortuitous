@@ -81,7 +81,7 @@ Regenerate with `FORTUITOUS_REGENERATE_PUBLIC_API=1`. Like the golden files, the
 
 Three habits fall out of this:
 
-- **Default to `internal`.** Engine *outputs* — `OpeningResult`, `OpenedCard`, `CardPool`, `PoolEntry` — have internal constructors, because a hand-built one is a claim about an opening that never happened. `Fortuitous.Testing` produces real results deterministically, which is both cheaper and incapable of drifting from the engine.
+- **Default to `internal`.** Engine *outputs* — `OpeningResult`, `OpenedCard`, `CardPool`, `PoolEntry` — have internal constructors, because a hand-built one is a claim about an opening that never happened. `Fortuitous.Scenarios` produces real results deterministically, which is both cheaper and incapable of drifting from the engine.
 - **An interface asks only for what its callers need.** `IRandomSource` carries `NextBounded` and nothing else. `Next()` was on it until M6, and `ScriptedRandomSource` had to throw on it — an interface member an implementation may legitimately refuse is a member waiting to be called by something that had no reason to suspect it would fail.
 - **A schema is not a set of classes.** `Fortuitous.Json`'s document DTOs are internal. What the package commits to is the JSON, and nothing in its public surface mentions a document type.
 
@@ -103,7 +103,7 @@ Two principles from the design discussion are worth repeating:
 
 ## Testing
 
-Use `Fortuitous.Testing` rather than hunting for seeds.
+Use `Fortuitous.Scenarios` rather than hunting for seeds.
 
 `ScriptedRandomSource` scripts bounded draws directly, so a test states the outcome it wants. `RandomSources.AlwaysLowest` / `AlwaysHighest` force a mechanic to fire or not fire without caring which card results. A test that hard-codes "seed 48291 produces a mythic" is unreadable and breaks the moment content changes — prefer scripting.
 

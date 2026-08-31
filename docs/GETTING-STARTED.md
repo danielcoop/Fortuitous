@@ -27,7 +27,7 @@ Read [DETERMINISM.md](DETERMINISM.md) before you persist a seed anywhere.
 |---|---|
 | `Fortuitous` | Domain model, builders, pack engine, PRNG, collection abstraction |
 | `Fortuitous.Json` | Versioned content schema, source-generated converters, loader and writer |
-| `Fortuitous.Testing` | Scripted randomness and provenance assertions — reference it from your test project |
+| `Fortuitous.Scenarios` | Scripted randomness and provenance assertions — reference it from your test project |
 
 All three target **`netstandard2.1`**, which is a deliberate choice rather than a legacy one: Unity
 runs a .NET Standard 2.1 API profile and Godot 4.2+ targets .NET 8, and neither can consume a
@@ -201,7 +201,7 @@ public sealed class SaveFileCollection : ICardCollection
 
 If this were `bool Owns(CardId)`, duplicate protection would call it once per candidate per slot —
 an N+1 against your database, executed inside the selection loop. It is asked outside that loop
-instead, and `RecordingCardCollection` in `Fortuitous.Testing` counts the calls so a regression is
+instead, and `RecordingCardCollection` in `Fortuitous.Scenarios` counts the calls so a regression is
 visible in a test rather than in production.
 
 **Implementations must be pure reads.** A collection that mutates under a running opening, or
@@ -277,7 +277,7 @@ For verification rather than presentation, use `result.ReplayRecord` — see
 
 ## 7. Testing your content
 
-Reference `Fortuitous.Testing` and **stop hunting for seeds**:
+Reference `Fortuitous.Scenarios` and **stop hunting for seeds**:
 
 ```csharp
 // Force the mechanic, whatever the content looks like.
@@ -304,11 +304,25 @@ The first divergence that exercise reported was the validator's fault, not the m
 
 Each of these is deliberate and recorded in [ARCHITECTURE.md](ARCHITECTURE.md) with its rationale.
 
-**A pack can contain the same card twice.** Slots are independent, so three common slots sharing a
-pool can all produce the same common — in a realistically sized set, about a quarter of packs.
-Duplicate protection does not change this: it protects against what the player already owned, not
-against the pack in progress. Real physical boosters cannot do this, and an opt-in
-draw-without-replacement pool property is scheduled to close the gap (ROADMAP M5.1).
+**A pack can contain the same card twice — unless you ask it not to.** Slots are independent, so
+three common slots sharing a pool can all produce the same common; in a realistically sized set that
+is about a quarter of packs. Duplicate protection does not change it, because that protects against
+what the player already owned rather than against the pack in progress.
+
+If you are modelling a physical product, you almost certainly want the pool property that turns this
+off:
+
+```csharp
+var commons = builder.PoolBuilder("commons")
+    .AddAll(set.Rarity("common").WithoutVariant())
+    .WithoutReplacement()          // one pack never draws the same printing twice
+    .Build();
+```
+
+It is **opt-in** because turning it on changes results for every seed drawing from that pool — it
+removes entries before the selection roll, which changes the bound handed to the generator. It costs
+no extra draws, and a pack with more slots reaching the pool than the pool has entries is refused
+when you build it rather than failing mid-opening.
 
 **The same seed under a different collection is a different opening.** Duplicate protection reshapes
 the pool before the roll, which changes the bound handed to the generator. The context is a term of

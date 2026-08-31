@@ -174,6 +174,17 @@ namespace Fortuitous.Json
         /// were not given a share of their own.
         /// </summary>
         public CardFilterDocument? Rest { get; set; }
+
+        /// <summary>
+        /// When true, one pack never draws the same printing from this pool twice.
+        /// </summary>
+        /// <remarks>
+        /// What a physical booster does by construction (ARCHITECTURE.md §4.1). Opt-in, because
+        /// turning it on changes results for every seed drawing from this pool. <c>false</c> is
+        /// rejected rather than read as "with replacement" — that is already the default, and
+        /// omitting the field says it.
+        /// </remarks>
+        public bool? WithoutReplacement { get; set; }
     }
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

@@ -61,6 +61,38 @@ internal static class JsonContentSamples
     }
     """;
 
+    /// <summary>A pool that draws without replacement, authored in JSON.</summary>
+    internal const string WithoutReplacement = """
+    {
+      "schemaVersion": 1,
+      "rarityLadder": ["common"],
+      "sets": [ { "id": "alpha", "name": "Alpha", "cards": [
+        { "id": "alpha-c1", "name": "Ember Moth", "rarity": "common" },
+        { "id": "alpha-c2", "name": "Cinder Vole", "rarity": "common" },
+        { "id": "alpha-c3", "name": "Ash Newt", "rarity": "common" } ] } ],
+      "packs": [ {
+        "name": "Booster",
+        "pools": [ { "name": "commons", "filter": { "sets": ["alpha"] }, "withoutReplacement": true } ],
+        "slots": [ { "name": "common", "pool": "commons", "count": 3 } ]
+      } ]
+    }
+    """;
+
+    /// <summary>The same pool asking to draw *with* replacement, which is not a thing to ask.</summary>
+    internal const string WithReplacementExplicit = """
+    {
+      "schemaVersion": 1,
+      "rarityLadder": ["common"],
+      "sets": [ { "id": "alpha", "name": "Alpha", "cards": [
+        { "id": "alpha-c1", "name": "Ember Moth", "rarity": "common" } ] } ],
+      "packs": [ {
+        "name": "Booster",
+        "pools": [ { "name": "commons", "filter": { "sets": ["alpha"] }, "withoutReplacement": false } ],
+        "slots": [ { "name": "common", "pool": "commons" } ]
+      } ]
+    }
+    """;
+
     /// <summary>A filter asking to exclude base printings, which is not a thing it can do.</summary>
     internal const string WithoutVariantFalse = """
     {

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Fortuitous.Testing
+namespace Fortuitous.Scenarios
 {
     /// <summary>
     /// An in-memory <see cref="ICardCollection"/> that records how the engine questioned it.

@@ -1,5 +1,5 @@
 using Fortuitous.Json;
-using Fortuitous.Testing;
+using Fortuitous.Scenarios;
 
 namespace Fortuitous.Tests;
 

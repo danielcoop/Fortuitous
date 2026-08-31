@@ -1,4 +1,4 @@
-namespace Fortuitous.Tests;
+﻿namespace Fortuitous.Tests;
 
 /// <summary>
 /// Load-time validation and alias resolution (ARCHITECTURE §3.4, §7.1).
@@ -106,6 +106,74 @@ public class CatalogueTests
 
         var diagnostic = Assert.Single(catalogue.Diagnostics);
         Assert.Equal("CaseOnlyIdCollision", diagnostic.Code);
+    }
+
+    /// <summary>
+    /// ARCHITECTURE §12 Q1, resolved: abstract card ids get a diagnostic, not alias machinery.
+    /// </summary>
+    /// <remarks>
+    /// The hazard is identical in kind to the card-id version — ordinal comparison over a
+    /// human-written string — but the blast radius is not, which is why the answer differs. A
+    /// reused card id silently changes what a player owns; a reused abstract card id merges two
+    /// groupings in a consumer's UI, because core never consults the value at all.
+    /// </remarks>
+    [Fact]
+    public void Case_only_abstract_card_collisions_are_reported_as_a_diagnostic()
+    {
+        var catalogue = new CatalogueBuilder()
+            .AddSet("s", "Set", set => set
+                .AddCard("a", "Charizard", "rare", abstractCard: "charizard")
+                .AddCard("b", "Charizard", "rare", variant: "foil", abstractCard: "Charizard"))
+            .Build();
+
+        var diagnostic = Assert.Single(catalogue.Diagnostics);
+        Assert.Equal("CaseOnlyAbstractCardCollision", diagnostic.Code);
+        Assert.Contains("differ only by case", diagnostic.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>One family legitimately spans many printings, which must stay silent.</summary>
+    /// <remarks>
+    /// Generated variants inherit their base card's abstract id, so the ordinary case is many
+    /// printings sharing one spelling. A diagnostic that fired on that would fire on almost all
+    /// real content, and a diagnostic people learn to ignore protects nobody.
+    /// </remarks>
+    [Fact]
+    public void An_abstract_card_shared_by_many_printings_is_not_a_diagnostic()
+    {
+        var catalogue = new CatalogueBuilder()
+            .AddSet("s", "Set", set => set
+                .AddCard("a", "Charizard", "rare", abstractCard: "charizard")
+                .AddCard("b", "Charizard", "rare", variant: "foil", abstractCard: "charizard")
+                .AddCard("c", "Charizard", "rare", variant: "etched", abstractCard: "charizard"))
+            .Build();
+
+        Assert.Empty(catalogue.Diagnostics);
+    }
+
+    /// <summary>Naming a family after its base printing is convention, not a mistake.</summary>
+    [Fact]
+    public void An_abstract_card_matching_a_card_id_is_not_a_diagnostic()
+    {
+        var catalogue = new CatalogueBuilder()
+            .AddSet("s", "Set", set => set
+                .AddCard("charizard", "Charizard", "rare", abstractCard: "charizard"))
+            .Build();
+
+        Assert.Empty(catalogue.Diagnostics);
+    }
+
+    /// <summary>The pair is reported once, however many printings carry the misspelling.</summary>
+    [Fact]
+    public void A_case_only_abstract_card_collision_is_reported_once()
+    {
+        var catalogue = new CatalogueBuilder()
+            .AddSet("s", "Set", set => set
+                .AddCard("a", "Charizard", "rare", abstractCard: "charizard")
+                .AddCard("b", "Charizard", "rare", variant: "foil", abstractCard: "Charizard")
+                .AddCard("c", "Charizard", "rare", variant: "etched", abstractCard: "Charizard"))
+            .Build();
+
+        Assert.Single(catalogue.Diagnostics);
     }
 
     [Fact]

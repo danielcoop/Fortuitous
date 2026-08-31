@@ -35,7 +35,7 @@ public class PlatformConsumptionTests
     {
         "Fortuitous",
         "Fortuitous.Json",
-        "Fortuitous.Testing",
+        "Fortuitous.Scenarios",
     };
 
     /// <summary>
@@ -75,7 +75,7 @@ public class PlatformConsumptionTests
             "System.Text.Encodings.Web",
             "Fortuitous",
             "Fortuitous.Json",
-            "Fortuitous.Testing",
+            "Fortuitous.Scenarios",
         };
 
         var references = Assembly.Load(assemblyName)

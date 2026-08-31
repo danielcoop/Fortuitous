@@ -8,7 +8,16 @@
          rots silently the first time something is renamed. It also makes CS1591 an error under
          TreatWarningsAsErrors, so the whole public surface stays documented. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <Description>Fortuitous domain library.</Description>
+    <PackageId>Fortuitous</PackageId>
+    <Description>Deterministic pack opening for collectible card games: author cards, sets and packs, then open them so the same seed, content and player state always produce the same result. Integer odds, bad-luck protection, duplicate protection, and per-card provenance. No dependencies; targets netstandard2.1 for Unity and Godot.</Description>
+    <PackageTags>collectible;card-game;tcg;ccg;gacha;loot;pack-opening;deterministic;prng;unity;godot;gamedev</PackageTags>
   </PropertyGroup>
+
+  <!-- The README travels inside the package, so the NuGet listing is not blank. All three
+       packages carry the repository README rather than three thin ones: a reader who lands on
+       Fortuitous.Json wants to know what Fortuitous is before they want the loader's details. -->
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
 
 </Project>

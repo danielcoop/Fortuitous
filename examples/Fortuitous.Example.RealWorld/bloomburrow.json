@@ -2890,6 +2890,7 @@
       "pools": [
         {
           "name": "blb:common",
+          "withoutReplacement": true,
           "entries": [
             {
               "card": "blb-1"

@@ -29,6 +29,7 @@ namespace Fortuitous
         private readonly List<Draft> _drafts = new List<Draft>();
         private readonly Catalogue _catalogue;
         private readonly string _name;
+        private bool _withoutReplacement;
 
         /// <summary>Starts a pool over a validated catalogue.</summary>
         /// <param name="catalogue">The catalogue entries are resolved against.</param>
@@ -122,6 +123,34 @@ namespace Fortuitous
             return authoredByOdds ? BuildFromOdds() : BuildFromWeights();
         }
 
+        /// <summary>
+        /// One pack never draws the same printing from this pool twice (ARCHITECTURE.md §4.1).
+        /// </summary>
+        /// <remarks>
+        /// What a physical booster does by construction: commons come off a print sheet that
+        /// cannot place one card in a pack twice. Without this, several slots sharing a pool draw
+        /// independently and a realistically sized set repeats a common in about a quarter of
+        /// packs — measured at 23.2% against a real product in M5.
+        /// <para>
+        /// <b>This changes results for every seed drawing from this pool</b>, which is why it is
+        /// opt-in rather than the default. Entries already taken are removed before the selection
+        /// roll, changing the pool's total weight and therefore the bound handed to the
+        /// generator. It consumes no extra draws — the draw order of CONTRIBUTING §4 is
+        /// untouched.
+        /// </para>
+        /// <para>
+        /// The pack is validated when it is built: a pool with fewer entries than the slots that
+        /// can draw from it would run out, so that is an authoring error and is refused rather
+        /// than degraded at runtime.
+        /// </para>
+        /// </remarks>
+        /// <returns>This builder, for chaining.</returns>
+        public CardPoolBuilder WithoutReplacement()
+        {
+            _withoutReplacement = true;
+            return this;
+        }
+
         private CardPool BuildFromWeights()
         {
             var entries = new List<PoolEntry>();
@@ -136,7 +165,7 @@ namespace Fortuitous
                 }
             }
 
-            return new CardPool(_name, entries);
+            return new CardPool(_name, entries, _withoutReplacement);
         }
 
         private CardPool BuildFromOdds()
@@ -199,7 +228,7 @@ namespace Fortuitous
 
             FillRemainder(shares, restIndex, restCount, declared);
 
-            return new CardPool(_name, ToWeights(cards, shares));
+            return new CardPool(_name, ToWeights(cards, shares), _withoutReplacement);
         }
 
         private void FillRemainder(List<Rational> shares, int restIndex, int restCount, Rational declared)

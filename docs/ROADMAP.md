@@ -32,7 +32,7 @@ Companion to [ARCHITECTURE.md](ARCHITECTURE.md). Milestones are ordered by depen
 - [x] Minimal pack model: slots, pools, integer weights.
 - [x] `Open(packDefinition, context, rng) → OpeningResult` with per-slot provenance.
 - [x] Code-first builder covering the above.
-- [x] `Fortuitous.Testing`: scripted RNG + provenance assertions.
+- [x] `Fortuitous.Scenarios`: scripted RNG + provenance assertions.
 
 **Exit criteria met:** tests define a small set, open a pack, and assert exact contents from a fixed seed. 47 tests passing.
 
@@ -130,18 +130,26 @@ The fastest way to find where the model breaks.
 
 ---
 
-## M5.1 — Draw without replacement
+## M5.1 — Draw without replacement ✅
 
 Adopted by evidence in M5; scheduled separately because M5's own code was confined to `examples/`.
 
-- [ ] **Opt-in pool property: draw without replacement within one pack.** O(n), cannot fail, with exactly describable probability effects (ARCHITECTURE §4.1's escape hatch, as specified).
-- [ ] Decide how it composes with duplicate protection, which already reshapes the same pool before a draw.
-- [ ] Golden files covering it, under a non-empty context.
-- [ ] Re-run the M5 simulation: packs with a duplicate common must fall from 23.2% to zero, with every published figure still reproduced.
+- [x] **Opt-in pool property: draw without replacement within one pack.** `CardPool.DrawsWithoutReplacement`, via `CardPoolBuilder.WithoutReplacement()` or `"withoutReplacement": true`. O(n), and it now literally cannot fail — a pack with more slots reaching a pool than the pool has entries is refused when it is built, which is the content-only fact §7.1 says to report at load time. A runtime fallback was the alternative and was rejected: it would have needed a new provenance value, permanent once shipped, to avoid being silently wrong.
+- [x] **Composition with duplicate protection decided:** removal first, then protection, then the one roll. The two commute arithmetically — removal filters entries, protection scales them, both per entry — but the order decides what protection *reports*. "Exhausted" should mean "everything still available is a duplicate", which is only the right question once the unavailable ones are gone.
+- [x] **Golden file under a non-empty context** — `booster-without-replacement`, carrying owned cards and a standing pity counter, over content identical to `booster-fresh` in every respect but this one.
+- [x] **M5 simulation re-run: 23.197% → 0.000%**, with every published figure still reproduced.
 
-**Exit criteria:** the Bloomburrow booster is reproducible in full, including the property that made it diverge.
+**Exit criteria met:** the Bloomburrow booster is reproducible in full, including the property that made it diverge. 221 tests passing.
+
+> **The draw order did not move, and that was the whole design constraint.** Removal happens *before* the single selection roll, exactly as duplicate protection's reweighting does. The obvious implementation — draw, notice a repeat, draw again — is the rejection sampling §4.1 excludes: it consumes a variable number of values, shifts every later draw in the sequence, and skews the weights the author wrote down. Reshaping instead keeps the mechanic free, and the remaining odds are the authored ones renormalised over what is left.
+>
+> **Opt-in is what let this land after the API freeze.** Turning the property on changes the bound handed to the generator, so it changes results for every seed drawing from that pool — but leaving it off changes nothing. All five pre-existing golden files came through byte-identical, and the public API grew by exactly two members with nothing removed. That is what "additive" was claimed to mean in M5, checked rather than asserted.
+>
+> **M7 now has something real to compose against.** The reason for this ordering was that M7's cache must not serve a stale pool to a slot drawing from a pool that changes after every draw. That pool now exists, so M7 verifies the interaction instead of anticipating it.
 
 > Additive — a new optional pool property changes no existing signature — which is precisely why deferring the decision until there was evidence cost nothing.
+>
+> **Stays a feature milestone.** The reshaping path it composes with is also the one M7 makes faster, and doing both here would mix a behaviour change with a performance change in the files where the golden files are the only thing telling them apart. M7 follows for that reason.
 
 ---
 
@@ -149,7 +157,7 @@ Adopted by evidence in M5; scheduled separately because M5's own code was confin
 
 - [x] **Public API review** — everything shipped is a permanent commitment. All three known candidates settled, plus three found during the review:
   - [x] `IRandomSource.Next()` **removed from the interface**, kept on the `RandomSource` base class. A generator built on raw bits has a raw sequence worth pinning; a scripted double has bounded values and nothing behind them, and an interface member an implementation must throw on is a member waiting to be called.
-  - [x] **Public constructors on `OpeningResult`, `OpenedCard`, `CardPool` and `PoolEntry` are now internal.** Provenance describes what an opening actually did, so a hand-built one is a claim about an opening that never happened — and `Fortuitous.Testing` already produces real results deterministically, which is cheaper than fabricating fake ones and cannot drift from the engine.
+  - [x] **Public constructors on `OpeningResult`, `OpenedCard`, `CardPool` and `PoolEntry` are now internal.** Provenance describes what an opening actually did, so a hand-built one is a claim about an opening that never happened — and `Fortuitous.Scenarios` already produces real results deterministically, which is cheaper than fabricating fake ones and cannot drift from the engine.
   - [x] **`CardFilter` gained variant and tag axes** — `Variant(...)`, `WithoutVariant()`, `Tagged(...)`, composing by the same rule as the existing methods. ARCHITECTURE §12 Q4 resolved.
   - [x] *Found during the review:* **`Fortuitous.Json`'s fifteen schema DTOs are internal.** The schema this package commits to is the JSON document, not a set of C# classes; nothing in the public surface mentions a document. Cut the package's public surface from 21 types to 6.
   - [x] *Found during the review:* the surface is now **pinned to a checked-in listing** per assembly, regenerated with `FORTUITOUS_REGENERATE_PUBLIC_API=1` and failing on purpose the way the golden files do.
@@ -164,18 +172,142 @@ Adopted by evidence in M5; scheduled separately because M5's own code was confin
 >
 > **§10's question answered itself in the opposite direction from where the worry was.** The tension §10 opens with — simulation throughput against per-slot provenance — does not exist: an unprotected eleven-slot opening costs **702 ns and 1.6 KB**. The low-allocation path is not justified and that question is closed. What *is* expensive is duplicate protection, at 34.5 µs and 56 KB, of which roughly **38% is the redundant pool rebuild §10 recorded as a suspicion in M2**. The suspicion was right in kind and bigger in degree than its own wording implied. The fix is unblocked and deliberately not taken here: M6's deliverable was the number.
 >
-> **Two questions still block a 1.0 tag, and neither blocked this milestone.** ARCHITECTURE §12 Q1 (`AbstractCardId` stability rules) and Q3 (per-slot duplicate-protection opt-out) are open. Both would be *additive* to the surface just frozen — an optional property and an optional argument — so the freeze does not force either, and answering them later breaks nobody. Q3 in particular is waiting on evidence from a digital product, which is a trigger, not a schedule.
+> **One question still blocks a 1.0 tag.** ARCHITECTURE §12 Q1 (`AbstractCardId` stability rules) is open, and is scheduled as M8. It would be *additive* to the surface just frozen — an optional property — so the freeze does not force it, and answering it later breaks nobody. Q3 (per-slot duplicate protection) was settled immediately after this milestone, by argument rather than by evidence: see §4.2, and M8's note on why a third deferral was the wrong answer.
 >
 > **M5.1 remains unbuilt.** Draw-without-replacement is additive, so it does not disturb the frozen API; it is the one adopted decision still outstanding before 1.0.
+
+## M7 — Pay off the redundant rebuild ✅
+
+M6 measured what §10 had recorded as a suspicion since M2. The number came back larger than the wording implied, so this is scheduled rather than left to the post-v1 pile.
+
+- [x] **Cached the reshaped pool per pool, within one opening.** Duplicate protection was rebuilding an identical reshaped pool once per protected slot, from an ownership snapshot it had already taken — so seven common slots sharing a pool reshaped it seven times. `PackOpener` now builds it once and hands the same pool, and the same `DuplicateProtectionOutcome`, to every later slot drawing from that pool.
+- [x] **Decided the cache's relationship with M5.1's without-replacement pools** — the one place these two milestones genuinely interact. They are not the same shape of work: duplicate protection reshapes a pool **once per opening** and is therefore cacheable, while draw-without-replacement changes the pool **after every draw** and inherently is not. A cache that failed to tell them apart would serve a stale pool to the second slot drawing from a without-replacement pool — a correctness bug wearing a performance change's clothes. **Decision: they are excluded from the cache entirely**, on `CardPool.DrawsWithoutReplacement` — a property of the pool, so it cannot drift from slot to slot the way a per-call flag could.
+- [x] **Golden files did not move.** That is the acceptance test, not a side effect: the cache hands back the same pool the code already builds, so behaviour is identical by construction, and a diff in the golden files means it was not.
+- [x] Re-ran the benchmarks and updated [BENCHMARKS.md](BENCHMARKS.md) with a fresh dated section beside the M6 one, rather than editing the old figures in place. The ~38% of time and ~36% of allocation is recovered and then some: **58% and 49%**, for the reason below.
+
+**Exit criteria met:** a protected opening costs **14.5 µs and 28.7 KB against 34.5 µs and 56.5 KB** — 58% of the time and 49% of the allocation recovered; every golden file is byte-identical and the public API listing is unchanged; BENCHMARKS.md carries both runs with their machine headers. 228 tests passing.
+
+> **It recovered more than the 38% forecast, and the reason is about the instrument rather than the fix.** M6 isolated the redundancy by varying the *common* slots and holding the rest of the pack fixed — so the three uncommon slots, sharing the largest pool in the pack, rebuilt it three times in **both** of its rows and cancelled out of the subtraction. The cache does not care which pool a slot shares. Working the allocation through from M6's own per-rebuild figures predicts ~27.8 KB; the measurement came back at 28.71 KB, which is the sort of agreement that makes a performance claim checkable rather than merely reported.
+>
+> **The one-versus-seven benchmark now reads flat** — 55 ns and 0.42 KB apart, six ordinary draws and their provenance. That pair of rows existed to show a slope; that it no longer shows one is the result.
+>
+> **Behaviour-neutrality was tested, not asserted.** The golden files are the acceptance test and none moved, but they cannot isolate *why*. `ReshapedPoolCacheTests` can: because the cache is keyed by pool identity, a pack whose slots each hold an equal-but-distinct pool object misses it on every slot and therefore still runs the pre-M7 code path — so opening both packs on one seed compares the new behaviour against the old one directly. Both duplicate-protection policies are run through it over 250 seeds.
+>
+> **The without-replacement exclusion was verified by breaking it.** Routing those pools through the cache makes three tests fail — two new ones and M5.1's own `Removal_precedes_duplicate_protection` — with exactly the symptom predicted above: the second slot draws the card the first slot took. A guard that has never been seen to fire is a guard nobody has checked.
+>
+> **What M7 did not do.** Protection still costs 21× an unprotected opening, because reshaping an 81-entry pool is genuinely expensive — it is now simply done once instead of ten times. Making the reshape itself cheaper is a separate question with no measurement behind it yet, and §10's posture says that is where it stays until there is one.
+
+> **Why this is its own milestone rather than a line item in M5.1.** Both touch pool reshaping and both are guarded by the same golden files. Landing them together means that if a golden file moves, the two candidate explanations are "the new pool property changed a draw, as intended" and "the cache is wrong" — and telling those apart afterwards is far harder than not mixing them in the first place.
+>
+> **Why it is pre-1.0 at all, given it changes no API.** It does not have to be. It is here because the alternative is that every 1.0 consumer running duplicate protection pays 38% for work already done, and the fix is small, measured, and provably behaviour-neutral. Shipping it as a later patch would mean fixing it for people who had already sized their infrastructure against the slower number.
+
+---
+
+## M8 — Tag 1.0 — prepared, unpublished
+
+The release itself. Everything before this made the library correct; this makes it something a person can depend on by name.
+
+### Settle the last open question
+
+- [x] **`AbstractCardId` stability rules** — **resolved as an explicit non-guarantee plus a `CaseOnlyAbstractCardCollision` diagnostic**, no alias machinery. Aliases protect `CardId` because it is the key a collection is stored under; an abstract card id is never that key, and core carries it without ever consulting it. Adds no public API. Full reasoning in ARCHITECTURE §12. *(Original framing: ARCHITECTURE §12 Q1)* — the only question still marked as blocking v1. Aliases (`previousIds`) protect `CardId` because id reuse silently corrupts a persisted *collection*; abstract ids carry no such protection today. The question is whether they need the same alias machinery, a load-time diagnostic like the case-collision warning, or an explicit documented non-guarantee. Whichever it turns out to be, it is **additive** to the frozen surface — so this is a decision to make and record, not a redesign.
+
+### Packaging
+
+- [x] **Package metadata** for all three shipped packages: `PackageId`, a description written for a NuGet listing rather than for a csproj, tags, project and repository URLs, and the repository README carried inside each package. Verified by opening the `.nupkg`.
+- [x] **Source Link and deterministic builds.** In-box since the .NET 8 SDK, so no package reference: `PublishRepositoryUrl` and `EmbedUntrackedSources` are set, and `ContinuousIntegrationBuild` is conditioned on CI so ordinary local debugging still steps into local source. `EmbedUntrackedSources` matters more here than usual — the `System.Text.Json` source-generated context is not in git, and is exactly the code somebody debugging an AOT failure needs to see.
+- [x] **Symbol packages** (`.snupkg`) alongside, one per package, each carrying its `.pdb`.
+- [x] Confirmed the XML documentation files land in the `.nupkg` — `lib/netstandard2.1/<name>.xml` is present in all three. `GenerateDocumentationFile` has produced them since M6, which is not the same as shipping them, so this was checked by reading the archive rather than by inference.
+- [ ] **Publish.** Tag, build, push. **Deliberately not done** — this is the one step that leaves the machine and cannot be undone, so it is the owner's to run. [RELEASING.md](RELEASING.md) carries the sequence.
+
+### Versioning policy, written down before it is needed
+
+- [x] **SemVer, and the one thing SemVer has no vocabulary for** — [VERSIONING.md](VERSIONING.md), with a table mapping every kind of change this library can make onto a version component. A bump to `Xoshiro256StarStar.AlgorithmId` breaks no compilation and changes no signature, so nothing about it is a SemVer major — and yet **every seed a consumer has persisted stops reproducing its opening**. That is more disruptive than most breaking API changes, and the version number cannot express it. The policy has to say what Fortuitous does instead: at minimum, an algorithm change is a major version regardless of what SemVer would permit, and the changelog says so in its first line.
+- [x] **What the approved API listing means for a release.** `tests/Fortuitous.Tests/PublicApi/*.approved.txt` already fails on any change to the surface, which makes it the breaking-change detector — so the release checklist reads its diff rather than relying on somebody remembering what they changed.
+- [x] **[`CHANGELOG.md`](../CHANGELOG.md)** and a release checklist — [RELEASING.md](RELEASING.md), where every step carries the defect it exists to prevent.
+
+**Exit criteria: prepared, not met — and the gap is deliberate.** The packages build, carry their docs, README and symbols, and install from a local feed; the versioning rules are written down. `dotnet add package Fortuitous` does not work yet, because nothing has been pushed. Publishing is the owner's call, not an automated step.
+
+> **The version is `1.0.0-rc.1`, and the `-rc` is load-bearing.** The surface is frozen and pinned, the engine is finished, and 232 tests pass on x64 and ARM64 — but **no Unity or Godot device build has ever run**, and nothing outside this repository has consumed the library. The M4-to-M6 serialization regression passed every test and every byte-identical round trip on this machine and would have failed on the first device build. Calling that `1.0.0` would be asserting the one thing still unverified.
+>
+> **Packing surfaced a real defect that only a release build could show.** `PublishRepositoryUrl` stamps the current commit SHA into every package, and the working tree was carrying M5.1, M7, the `Fortuitous.Scenarios` rename and this milestone uncommitted — so the verification pack claimed `commit="3f10b60"`, a commit that contains none of them. Source Link would have sent a debugger to source that was never compiled. For a library selling reproducibility that is the worst possible first impression, so **committing before packing is step 1 of RELEASING.md**, with the reason attached rather than assumed.
+>
+> **Q1 resolved the way the evidence pointed, which was not the way it was framed.** The question assumed the answer was somewhere on a scale from "alias machinery" to "documented non-guarantee". Reading the code settled it faster than argument could: `AbstractCardId` is carried by `CardDefinition`, round-tripped by the JSON package, and **consulted by nothing** — no resolution, no filter axis, no index. Aliases protect a storage key; this is never a storage key. What survived was the case-collision hazard, which is identical in kind to the one `CardId` already reports, and costs no public API to report.
+
+> **Two things are deliberately *not* release gates**, and both are genuinely unverified rather than merely unlisted:
+>
+> - **The ARM64 CI matrix has never run.** The golden files were produced and checked on x64 Windows; M3 built the matrix and noted that its ARM halves would first execute on the first push to a GitHub remote. If a platform disagreement exists, that is still where it surfaces.
+> - **No Unity or Godot device build has been done.** [PLATFORMS.md](PLATFORMS.md) records every precondition CI can check and the manual steps it cannot — IL2CPP stripping and AOT export only fail on a device, which is exactly where the M4-to-M6 serialization regression would have.
+>
+> Neither blocks the tag. Both are worth doing before anyone depends on the result, and saying so plainly beats a checkbox nobody ticks.
+
+---
 
 ## Post-v1 (not scheduled)
 
 - **Content manifest tooling** — baseline format, verify command, CI recipe (ARCHITECTURE §7.2). Deferred so the format is not designed against a moving schema.
-- **Low-allocation opening path** — only if M6 benchmarks justify it, and only if behaviourally identical to the rich path.
-- **Individually identifiable instances** (ARCHITECTURE §2.4) — deferred from v1 on 2026-08-29. The collection read surface becomes a mixed bag of counts and instances; the count-shaped v1 interface is the fungible half of it, which is what makes this additive rather than breaking. Revisit early if M5 supplies evidence.
+- **Per-slot duplicate-protection opt-out** — decided against for v1 on 2026-08-30 (§4.2, §12 Q3), on the argument that protection describes the player rather than the pack. Additive if it ever arrives: an optional argument on a slot. **Retriggered by a consumer whose product protects some slots and not others** — a person asking, rather than a document somebody has to go and find.
+- **Individually identifiable instances** (ARCHITECTURE §2.4) — deferred from v1 on 2026-08-29. The collection read surface becomes a mixed bag of counts and instances; the count-shaped v1 interface is the fungible half of it, which is what makes this additive rather than breaking. M5 supplied no evidence either way; the test remains a set carrying serialized inserts.
 - **Serial/mint numbering** — layered on instance identity, and therefore behind it.
 - **`Fortuitous.Trading`** — transfer, marketplace, tradeable/locked states.
 - **`Fortuitous.Play`** — gameplay. The largest possible expansion; viable only while `Card` stays data-shaped.
+
+### Candidate packages — exploration, not commitments
+
+Two areas raised on 2026-08-30, recorded here so they are considered rather than assumed. **Neither is decided, and nothing below is a plan.** What follows is the shape each would take, the specific place each collides with a decision already made, and the trigger that would move it out of this section.
+
+> **They share a prerequisite, and it is already on this list.** Both a storage schema and anything token-shaped have to know whether a collection is *counts* or *instances* — ARCHITECTURE §2.4, deferred post-v1. A storage package shipped before that decision ships a schema known to need migrating; tokenisation cannot begin before it at all, because a non-fungible token is an instance by definition. **Instance identity is the gate on both**, which makes it the more valuable thing to settle first.
+
+#### `Fortuitous.Storage` / `Fortuitous.EntityFrameworkCore`
+
+**The gap is the write side, not the read side.** `ICardCollection` is deliberately the whole of what the engine asks (§6), and it is read-only. What a consumer has to write themselves is the other half: apply an `OpeningResult` to their counts, persist `UpdatedPityCounters`, optionally persist the replay record.
+
+That half has now been hand-rolled **three times inside this repository** — `PlayerCollection.AddOpening` in the console example, `SaveFileCollection` in the M6 consumer smoke test, and `RecordingCardCollection.AddOpening` in `Fortuitous.Scenarios`, which is *already shipped public API*. All three are the same fold, and the third is the strongest single data point: the write side was reinvented once and then published, without anyone deciding it should be. (The RealWorld example is not a fourth — it opens against `OpeningContext.Empty` and never tracks ownership at all.)
+
+Worth being honest about what that does and does not prove: it shows the **shape is stable and reusable**, which is the §11.1 discovery this principle asks for. It does not show anyone outside the repository needs a package — sample and test code reimplementing something is weaker evidence than a consumer asking for it.
+
+Four things a real EF implementation would have to get right, three of which core already warns about and cannot enforce:
+
+- **Bulk reads, made concrete.** §6's whole design is that `GetOwned` is asked once per pool per opening, so an EF implementation is one `WHERE CardId IN (…)` per pool. This package would be the best demonstration that the bulk shape was worth the awkwardness — and the place where getting it wrong is most expensive. `RecordingCardCollection` already exists to catch the regression.
+- **A snapshot, not a `DbSet`.** §6 requires implementations to be pure reads and says core cannot enforce it. A live tracked context queried mid-opening is precisely the hazard named there, so the package would read once into an immutable snapshot and hand *that* to the engine.
+- **Optimistic concurrency on pity counters.** ASP.NET Core is a stated integration target and concurrent openings for one player are routine. Two openings that both read `misses = 11` against a threshold of 12 both fire the guarantee — a duplicated guarantee, from code where every individual step is correct. This is the failure mode a storage package exists to solve once rather than four times.
+- **Value converters for the id structs.** `CardId`, `SetId`, `Rarity` and `VariantDescriptor` wrap validated strings; converters are the natural mapping and are the sort of thing every consumer would otherwise write identically.
+
+**Target framework:** EF Core needs `net8.0`+, and that is fine here in a way it was not for `Fortuitous.Json`. §8 pulled the JSON loader *down* to `netstandard2.1` because a game has to load its content and Unity cannot consume anything higher. A game does not run EF Core. The asymmetry is principled rather than accidental, and worth stating in the package rather than rediscovering.
+
+**Does it violate §11.2 — "core owns no persistence, and therefore no persistence policy"?** No, and the reason matters: core keeps owning nothing. A *satellite* package is allowed the opinions core is not, which is the same latitude §5.4 relies on when it declines to define a replay envelope. The risk is subtler than a violation — it is that a shipped schema becomes a de-facto standard that constrains the core model later. See the prerequisite note above.
+
+**Trigger:** a consumer asking, or the same fold appearing in a third-party integration. In-repo reimplementation is what tells us the shape; somebody outside is what tells us it is wanted.
+
+#### Cards as tokens, NFTs, or on-chain assets
+
+This is three different asks with three very different costs, and separating them is most of the analysis.
+
+**(a) Verifiable openings — the strongest fit, and nearly free.** Commit-reveal: a server publishes `hash(seed)` before an opening and reveals the seed after, and anyone can replay the opening and check. Fortuitous already has almost everything this needs — a specified PRNG carrying a version id, a replay record holding the ownership and counters the opening actually read, and golden-file-grade determinism across platforms. §5.4 names server-side verification as a stated use case outright.
+
+Two pieces are missing, and both are already on this list or nearly so:
+
+- **A canonical content hash**, so "same content" is checkable rather than asserted. That is ARCHITECTURE §7.2's manifest fingerprint, already post-v1 tooling.
+- **A canonical serialization of the replay record.** §5.4 deliberately declined to define one — "not adopted: a sealed replay envelope" — because it would force core to have opinions about how packs and players are identified. **That decision is what creates the room for this package:** a verification package may hold exactly the identity and serialization policy core refuses to.
+
+This one is worth noting is *not blocked* on instance identity. It verifies an opening, not an owner.
+
+**(b) Tokenisation proper.** A non-fungible token is an individually identifiable instance, so this is entirely downstream of §2.4 — as serial numbering already is. Not a new roadmap item so much as a second consumer of one already listed, which is an argument for weighting that decision higher.
+
+**(c) On-chain ownership and transfer.** This is `Fortuitous.Trading` (already recorded as excluded-with-optionality) plus a chain adapter, and it carries one genuine architectural collision worth writing down before anyone starts:
+
+> `ICardCollection.GetOwned` is called **during** an opening, synchronously, and §6 requires it to answer identically between two calls within one opening. A chain-backed collection is asynchronous, slow, and can legitimately *disagree with itself* across a reorg or between RPC nodes. That is the exact failure §6 warns about — "breaks replayability with no signal" — in its worst form.
+>
+> The resolution is the one §6 already gives: hand the engine an immutable snapshot rather than a live source. Pinned to a block height, that snapshot makes the height part of the opening's context — and §5.1 already names the context as a term of the determinism contract, so a replay would carry the block height alongside the seed. The collision has an answer; it just has to be taken deliberately rather than discovered by an intermittently wrong pack.
+
+**The constraint that binds all three:** no chain SDK may reach core. Core is `netstandard2.1`, AOT-safe, and takes no serialization dependency (§8, §9) — a chain client is the opposite of all three. Whatever shape this takes, core does not learn about it.
+
+**Triggers.** (a) The manifest fingerprint landing, since it is the missing input, or a consumer needing to verify an opening they did not run. (b) Instance identity being settled — it cannot start before. (c) A consumer with custody requirements, *and* (a) already built, since verifiable openings are the part of this with value independent of any chain.
+
+> **Both entries deliberately name triggers that arrive on their own** — somebody asking, or a prerequisite landing — rather than evidence somebody must go and find. That is the correction the per-slot duplicate-protection question forced twice before it was settled by argument instead.
+
+---
+
+> **Closed by measurement rather than deferred: the low-allocation opening path.** This list carried it as "only if M6 benchmarks justify it". They did not. An unprotected eleven-slot opening over 261 printings costs **702 ns and 1.6 KB**, so the tension §10 was written to hedge against — simulation throughput against per-slot provenance — does not exist. Provenance is not what costs anything, and a second opening path would be complexity bought with nothing. Struck from this list rather than left standing as a maybe; [BENCHMARKS.md](BENCHMARKS.md) holds the numbers.
 
 ---
 
@@ -183,5 +315,10 @@ Adopted by evidence in M5; scheduled separately because M5's own code was confin
 
 - **Determinism hardening (M3) precedes the content schema (M4)** because determinism bugs are cheap to fix in internals and expensive once a persisted format depends on them.
 - **Reality validation (M5) precedes 1.0** because it is the milestone most likely to invalidate the model, and post-1.0 model changes break persisted collections.
-- **`Fortuitous.Testing` ships with M1, not later**, because every subsequent milestone is tested through it.
-- **Open questions carry written triggers, not intentions.** Three decisions are deliberately parked until M5 (ARCHITECTURE §12). Each names the evidence that would settle it, recorded *before* the evidence arrives — a question deferred without a trigger is not deferred, it is forgotten, and it gets decided under deadline by whoever is holding it.
+- **The API review (M6) precedes the release (M8)** because everything shipped is permanent, and the review is the only point at which `internal` is still free. It ran *after* M5 for the same reason: reality validation is what told it which axes `CardFilter` was missing.
+- **The feature (M5.1) precedes the optimisation (M7)**, even though both rewrite the same pool-reshaping path. They share one safety net — the golden files — and if that net catches something while both are in flight, "the new pool property changed a draw, as intended" and "the cache is wrong" are indistinguishable from the diff. Separated, each has exactly one explanation.
+- **The optimisation (M7) precedes the tag (M8)** although it changes no API and could ship as a patch. The cost of waiting is not technical: it is that consumers size their infrastructure against the first number they see.
+- **`Fortuitous.Scenarios` ships with M1, not later**, because every subsequent milestone is tested through it.
+- **Open questions carry written triggers, not intentions.** Three decisions were parked until M5 (ARCHITECTURE §12), each naming the evidence that would settle it, recorded *before* the evidence arrived — a question deferred without a trigger is not deferred, it is forgotten, and it gets decided under deadline by whoever is holding it.
+
+  All three are now closed, and the way they closed is the more useful lesson. One fired cleanly on evidence (within-pack duplicates). One found no evidence either way and its deferral stands, with the evidence source named for next time (instance identity). And one was **settled by argument after its trigger failed twice** — per-slot duplicate protection could never have been answered by the physical product M5 examined, and its re-scoped trigger named a digital product nobody then went looking for. A trigger that names a document somebody must go and find is a trigger that quietly does not exist. Its replacement names a person asking, which is a thing that arrives on its own.

@@ -19,7 +19,7 @@ Three things, all in `PlatformConsumptionTests` and `tests/Fortuitous.Consumer.N
 `tests/Fortuitous.Consumer.NetStandard21` is a `netstandard2.1` library pinned to **`LangVersion
 8.0`** with `ImplicitUsings` and `Nullable` disabled, calling the whole public surface: building a
 catalogue, filtering pools on all four axes, opening a pack with a full context, loading and writing
-JSON, implementing `ICardCollection`, and asserting through `Fortuitous.Testing`.
+JSON, implementing `ICardCollection`, and asserting through `Fortuitous.Scenarios`.
 
 It asserts nothing at runtime. **It exists to fail to build.** The test suite targets `net10.0` and
 therefore cannot notice a public API that quietly requires something newer — a `record` in a

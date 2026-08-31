@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Fortuitous.Testing
+namespace Fortuitous.Scenarios
 {
     /// <summary>
     /// Assertions over opening provenance, phrased in domain terms rather than indices.

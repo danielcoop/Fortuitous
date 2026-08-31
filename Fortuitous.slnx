@@ -8,7 +8,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Fortuitous.Json/Fortuitous.Json.csproj" />
-    <Project Path="src/Fortuitous.Testing/Fortuitous.Testing.csproj" />
+    <Project Path="src/Fortuitous.Scenarios/Fortuitous.Scenarios.csproj" />
     <Project Path="src/Fortuitous/Fortuitous.csproj" />
   </Folder>
   <Folder Name="/tests/">

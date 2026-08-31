@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using Fortuitous.Json;
-using Fortuitous.Testing;
+using Fortuitous.Scenarios;
 
 namespace Fortuitous.Consumer
 {
@@ -81,7 +81,7 @@ namespace Fortuitous.Consumer
         public string WriteContent() => JsonContent.Write(_catalogue, new[] { _booster });
 
         /// <summary>
-        /// A game's own test helper, built on <c>Fortuitous.Testing</c> — which must therefore
+        /// A game's own test helper, built on <c>Fortuitous.Scenarios</c> — which must therefore
         /// be consumable from the same profile.
         /// </summary>
         public OpeningResult OpenWithScript(params ulong[] draws)

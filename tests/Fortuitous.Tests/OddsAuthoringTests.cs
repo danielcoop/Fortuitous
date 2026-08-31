@@ -199,7 +199,7 @@ public class OddsAuthoringTests
 
     private static string Draw(PackDefinition pack, ulong roll)
     {
-        var result = PackOpener.Open(pack, OpeningContext.Empty, new Testing.ScriptedRandomSource(roll));
+        var result = PackOpener.Open(pack, OpeningContext.Empty, new Scenarios.ScriptedRandomSource(roll));
         return result.Cards[0].Card.Id.Value;
     }
 }

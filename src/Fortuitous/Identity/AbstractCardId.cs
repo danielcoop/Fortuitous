@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Fortuitous
 {
@@ -9,6 +9,24 @@ namespace Fortuitous
     /// <remarks>
     /// A grouping key, not a reference to an entity: there is no abstract-card definition to
     /// dangle. Optional — content that never populates it costs nothing.
+    /// <para>
+    /// <b>Stability is not guaranteed, and deliberately so (ARCHITECTURE.md §12 Q1, resolved
+    /// 2026-08-31).</b> <see cref="CardId"/> gets alias protection through
+    /// <c>previousIds</c> because a card id is the key a consumer stores a collection under, so
+    /// reusing one silently changes what a player owns. An abstract card id is never that key:
+    /// core carries it, round-trips it through <c>Fortuitous.Json</c>, and never consults it —
+    /// nothing resolves it, no <see cref="CardFilter"/> axis selects on it, and
+    /// <see cref="Catalogue"/> holds no index over it. Reusing one merges two groupings in a
+    /// consumer's own UI, which is visible and fixable by correcting content.
+    /// </para>
+    /// <para>
+    /// <b>What that means for a consumer who persists one anyway.</b> If you store abstract card
+    /// ids — for set-completion progress, say — treat them as your own data and migrate them
+    /// yourself when content changes. Fortuitous will not redirect a retired one, and will not
+    /// tell you it changed. The one thing it does report is a
+    /// <c>CaseOnlyAbstractCardCollision</c> diagnostic, because ordinal comparison makes
+    /// <c>charizard</c> and <c>Charizard</c> two families that look like one.
+    /// </para>
     /// </remarks>
     public readonly struct AbstractCardId : IEquatable<AbstractCardId>, IComparable<AbstractCardId>
     {

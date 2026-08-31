@@ -109,6 +109,12 @@ Duplicate protection is a digital-only mechanic, so the evidence would have to c
 
 **Decision: remains open; trigger re-scoped to a digital product.** Context-level protection stays the default meanwhile.
 
+> **Update, 2026-08-30 — settled, and the re-scoped trigger is why it needed settling by hand.** Nobody went looking at MTG Arena or any other digital product, and there was no plan to. The question was heading for a third deferral, which would have made it the exact thing this document warns about two paragraphs up.
+>
+> So it was decided on the argument rather than the evidence: **v1 ships context-level protection and no per-slot opt-out** (ARCHITECTURE §4.2). Duplicate protection describes the player, not the pack. The opt-out would be an optional argument on a slot — additive to the API frozen in M6 — so deciding now forecloses nothing and a minor release can serve a product that needs it.
+>
+> **The correction to the correction.** M5 fixed this trigger by naming a better *evidence source*. That was not enough: the new trigger still required somebody to go and find a document, and nobody is assigned to go and find documents. The replacement trigger is **a consumer asking for it** — evidence that arrives on its own rather than evidence somebody must fetch. Worth carrying into the next trigger that gets written.
+
 ### Individually identifiable instances (§2.4) — **no evidence; deferral stands**
 
 Bloomburrow contains no serialized or numbered parallels (`set:blb is:serialized` returns nothing). Every printing in the product modelled cleanly as a fungible count, and nothing in 200,000 simulated packs wanted instance identity.

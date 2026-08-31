@@ -60,6 +60,7 @@ sealed class Fortuitous.CardPool
     bool TryGetOdds(int entryIndex, Fortuitous.Odds& odds)
     property IReadOnlyList<Fortuitous.CardId> CardIds { get; }
     property IReadOnlyList<Fortuitous.PoolEntry> Entries { get; }
+    property bool DrawsWithoutReplacement { get; }
     property string Name { get; }
     property ulong TotalWeight { get; }
     string ToString()
@@ -74,6 +75,7 @@ sealed class Fortuitous.CardPoolBuilder
     Fortuitous.CardPoolBuilder AddAll(Fortuitous.CardFilter filter, Fortuitous.Odds combinedOdds)
     Fortuitous.CardPoolBuilder AddAll(Fortuitous.CardFilter filter, uint weight = default)
     Fortuitous.CardPoolBuilder Rest(Fortuitous.CardFilter filter)
+    Fortuitous.CardPoolBuilder WithoutReplacement()
 
 sealed class Fortuitous.Catalogue
     Fortuitous.CardResolution Resolve(Fortuitous.CardId id)

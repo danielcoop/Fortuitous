@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Several things are **excluded with rationale** rather than merely missing — cross-slot pack constraints, reveal ordering, serial numbering, trading, gameplay, consumer data on `CardDefinition`, and (as of 2026-08-29) **individually identifiable instances**: v1 is fungible-only, a collection is a count per printing. Re-adding one is a design decision, not an implementation detail.
 
-ARCHITECTURE §13 is the decision log — reversals are recorded there and in place, never silently rewritten. Questions parked in §12 carry **written triggers**; don't settle one on intuition, check its trigger. Two remain open and both block a 1.0 tag: `AbstractCardId` stability rules, and a per-slot duplicate-protection opt-out (whose trigger needs evidence from a *digital* product — a physical booster can never supply it).
+ARCHITECTURE §13 is the decision log — reversals are recorded there and in place, never silently rewritten. Questions parked in §12 carry **written triggers**; don't settle one on intuition, check its trigger. One remains open and blocks a 1.0 tag: `AbstractCardId` stability rules (ROADMAP M8). A trigger that names a document somebody must go and find is a trigger that does not exist — per-slot duplicate protection was parked twice that way before being decided on the argument instead (§4.2, 2026-08-30).
 
 ## Commands
 
@@ -23,7 +23,8 @@ FORTUITOUS_REGENERATE_GOLDEN=1 dotnet test
 FORTUITOUS_REGENERATE_PUBLIC_API=1 dotnet test
 
 # Performance baseline. Never run in CI: the machine is part of the measurement.
-dotnet run -c Release --project benchmarks/Fortuitous.Benchmarks
+# Without the filter the switcher stops and asks which benchmarks to run.
+dotnet run -c Release --project benchmarks/Fortuitous.Benchmarks -- --filter "*"
 ```
 
 No separate lint step: `Directory.Build.props` sets `TreatWarningsAsErrors` and `EnforceCodeStyleInBuild`, and the three shipped projects set `GenerateDocumentationFile` — so `dotnet build` enforces `.editorconfig` style rules, validates every `<see cref>`, and fails on an undocumented public member (CS1591).
@@ -51,7 +52,7 @@ The `netstandard2.1` promise is checked rather than assumed: `tests/Fortuitous.C
 ## Architecture
 
 - `src/Fortuitous` (`netstandard2.1`) — domain model, builders, pack engine, PRNG.
-- `src/Fortuitous.Testing` (`netstandard2.1`) — scripted randomness and provenance assertions.
+- `src/Fortuitous.Scenarios` (`netstandard2.1`) — scripted randomness and provenance assertions.
 - `src/Fortuitous.Json` (`netstandard2.1`) — versioned content schema, source-generated converters, loader/writer.
 - `tests/Fortuitous.Tests` (`net10.0`) — xUnit.
 - `tests/Fortuitous.Consumer.NetStandard21` (`netstandard2.1`, C# 8) — compiles against the public API; asserts nothing, exists to fail to build.
@@ -66,7 +67,7 @@ Key shapes:
 - **Rarity is a label, not a probability.** Pull odds live in pack slots. Ordering comes from the catalogue's `RarityLadder`; tiers off the ladder are unranked and never satisfy a comparison filter. `CardFilter` selects pool membership — every method adds an *alternative* within its axis (set, rarity, variant, tag), and the four axes are ANDed. **A generated foil inherits its base card's rarity**, so a rarity-only filter reaches the foils too; `WithoutVariant()` is what a base-printing pool needs.
 - **Pools store integer weights; `Odds` is authoring sugar.** `CardPoolBuilder` converts `1 in N` shares exactly via a common denominator, and `CardPool.TryGetOdds` round-trips them back. A pool is authored in weights *or* odds, never both.
 - **Opening is a pure function** — `PackOpener.Open(pack, context, rng)`. State arrives as an explicit `OpeningContext` input (collection, pity counters, duplicate-protection policy) and updated counters leave on `OpeningResult.UpdatedPityCounters`. The context feeds selection, so the same seed under a different collection is a different opening.
-- **Pity and duplicate protection consume no random draws.** Pity overrides an already-consumed upgrade roll; duplicate protection reshapes the pool before the single selection roll, never rejecting and redrawing. This is what kept the M1 draw order intact.
+- **Pity, duplicate protection and without-replacement pools consume no random draws.** Pity overrides an already-consumed upgrade roll; duplicate protection and `CardPool.DrawsWithoutReplacement` both reshape the pool before the single selection roll, never rejecting and redrawing. This is what kept the M1 draw order intact through M2 and M5.1. Reshaping order within a slot is fixed: remove what the pack already drew, then apply protection, then roll. Protection's reshaped pool is built **once per pool per opening** and reused by every slot sharing that pool (M7); without-replacement pools are deliberately excluded from that cache, because theirs is the one reshape that legitimately differs per draw.
 - **`ICardCollection` is bulk-shaped** — `GetOwned` is asked once per pool per opening, outside the selection loop (ARCHITECTURE §6).
 - **`Catalogue` construction is load-time validation.** Errors throw `CatalogueValidationException`; suspicions surface on `Diagnostics`. Alias collisions are id-reuse detection — the one failure mode that otherwise corrupts persisted collections silently.
 - **Core carries no consumer data.** Art, stats, and game-specific fields belong in consumer side tables keyed by `CardId`.
@@ -75,4 +76,4 @@ Key shapes:
 
 ## Testing
 
-Use `Fortuitous.Testing` rather than seed-hunting. `ScriptedRandomSource` scripts bounded draws directly; `RandomSources.AlwaysLowest`/`AlwaysHighest` force a mechanic to fire or not. Both exhaustion and out-of-range scripted values throw, so a drifting script fails loudly. `RecordingCardCollection` counts the engine's bulk collection reads, which is the only way to see an N+1 regression.
+Use `Fortuitous.Scenarios` rather than seed-hunting. `ScriptedRandomSource` scripts bounded draws directly; `RandomSources.AlwaysLowest`/`AlwaysHighest` force a mechanic to fire or not. Both exhaustion and out-of-range scripted values throw, so a drifting script fails loudly. `RecordingCardCollection` counts the engine's bulk collection reads, which is the only way to see an N+1 regression.

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Fortuitous.Testing
+namespace Fortuitous.Scenarios
 {
     /// <summary>
     /// A random source that returns pre-programmed bounded values in order, so a test can state

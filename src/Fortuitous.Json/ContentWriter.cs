@@ -200,7 +200,15 @@ namespace Fortuitous.Json
                 });
             }
 
-            pools.Add(new PoolDocument { Name = pool.Name, Entries = entries });
+            pools.Add(new PoolDocument
+            {
+                Name = pool.Name,
+                Entries = entries,
+
+                // Written only when set, so a normalised document stays as small as the content
+                // it describes — and `false` would be refused on the way back in anyway.
+                WithoutReplacement = pool.DrawsWithoutReplacement ? true : (bool?)null,
+            });
             return pool.Name;
         }
 

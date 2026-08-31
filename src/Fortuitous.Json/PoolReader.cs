@@ -50,7 +50,22 @@ namespace Fortuitous.Json
                     "filter's matches; per-card weights belong on each entry.");
             }
 
+            if (document.WithoutReplacement is { } withoutReplacement && !withoutReplacement)
+            {
+                // Reads as "draw with replacement", which is not a thing this field turns on —
+                // it is the default, and omitting the field already selects it. Refuse the form
+                // that means something different from how it reads, as the filter axis does.
+                throw new JsonContentException(
+                    $"{path} ('{name}') sets 'withoutReplacement' to false. It is opt-in: omit it to draw " +
+                    "with replacement, which is the default.");
+            }
+
             var builder = new CardPoolBuilder(catalogue, name);
+
+            if (document.WithoutReplacement is true)
+            {
+                builder.WithoutReplacement();
+            }
 
             try
             {

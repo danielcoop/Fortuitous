@@ -37,6 +37,8 @@ namespace Fortuitous
             }
 
             _pityCounterKeys = CollectPityCounterKeys(_slots);
+
+            ValidateWithoutReplacementPools(name, _slots);
         }
 
         /// <summary>The pack's name, as it appears on results and in provenance.</summary>
@@ -64,6 +66,86 @@ namespace Fortuitous
         /// <summary>Renders the pack as <c>Name (n slots)</c>.</summary>
         /// <returns>Text such as <c>Booster (11 slots)</c>.</returns>
         public override string ToString() => $"{Name} ({_slots.Length} slots)";
+
+        /// <summary>
+        /// Refuses a pack that could exhaust a without-replacement pool.
+        /// </summary>
+        /// <remarks>
+        /// A pool that draws without replacement loses an entry per draw, so a pack with more
+        /// slots than the pool has entries would eventually have nothing to draw. ARCHITECTURE
+        /// §4.1 promises the mechanic "cannot fail", and this is what makes that literally true
+        /// at runtime rather than approximately true.
+        /// <para>
+        /// <b>Why this is a build-time error and not a runtime degradation.</b> Duplicate
+        /// protection has an analogous situation — a player who owns everything a slot could
+        /// offer — and handles it at runtime by reporting
+        /// <see cref="DuplicateProtectionOutcome.Exhausted"/> and drawing anyway. That precedent
+        /// deliberately does not transfer. Protection depends on the <i>player's collection</i>,
+        /// which core cannot see until an opening happens; exhausting a without-replacement pool
+        /// depends only on <i>content</i>, which is fully known here. A fact knowable at build
+        /// time is reported at build time (§7.1), and doing so costs no public API — a runtime
+        /// fallback would need a new provenance value, which is permanent once shipped.
+        /// </para>
+        /// <para>
+        /// The count is an <b>upper bound</b>: an upgrade pool is only drawn from when the
+        /// upgrade fires, so counting every slot that <i>could</i> reach the pool is
+        /// conservative. Conservative is the right direction — it refuses a pack that might
+        /// exhaust rather than one that certainly will.
+        /// </para>
+        /// </remarks>
+        private static void ValidateWithoutReplacementPools(string name, PackSlot[] slots)
+        {
+            // Lookup only, never enumerated: the message below walks `slots` in order instead,
+            // so nothing here can leak dictionary order into anything (§5.3 rule 2).
+            var draws = new Dictionary<CardPool, int>();
+
+            for (var i = 0; i < slots.Length; i++)
+            {
+                Count(draws, slots[i].Pool);
+
+                if (slots[i].Upgrade is { } counted)
+                {
+                    Count(draws, counted.Pool);
+                }
+            }
+
+            for (var i = 0; i < slots.Length; i++)
+            {
+                Check(name, draws, slots[i].Pool);
+
+                if (slots[i].Upgrade is { } checked_)
+                {
+                    Check(name, draws, checked_.Pool);
+                }
+            }
+        }
+
+        private static void Count(Dictionary<CardPool, int> draws, CardPool pool)
+        {
+            if (!pool.DrawsWithoutReplacement)
+            {
+                return;
+            }
+
+            draws.TryGetValue(pool, out var count);
+            draws[pool] = count + 1;
+        }
+
+        private static void Check(string name, Dictionary<CardPool, int> draws, CardPool pool)
+        {
+            if (!pool.DrawsWithoutReplacement || !draws.TryGetValue(pool, out var count))
+            {
+                return;
+            }
+
+            if (count > pool.Entries.Count)
+            {
+                throw new ArgumentException(
+                    $"Pack '{name}' has {count} slot(s) that can draw from pool '{pool.Name}', which draws " +
+                    $"without replacement and holds only {pool.Entries.Count} entr(y/ies). The pool would run " +
+                    "out. Add entries, use fewer slots, or let the pool draw with replacement.");
+            }
+        }
 
         /// <summary>
         /// Distinct counter keys in slot order. Slot order, not sorted order, because it is the

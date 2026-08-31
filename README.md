@@ -4,12 +4,16 @@ An open-source .NET library for building collectible card experiences: authoring
 
 ## Status
 
-**Release candidate.** The pack engine is real — set-scoped pools, filters across four axes, `1 in N` odds authoring, bad-luck protection, and duplicate protection all work, and every card reports where it came from. Pack outcomes are pinned against golden files, the suite runs on x64 and ARM64, and **the public API is frozen and pinned to a checked-in listing** — anything added or removed is a deliberate edit to a reviewed file. There is no NuGet release yet.
+**`1.0.0-rc.1` — release candidate.** The pack engine is real — set-scoped pools, filters across four axes, `1 in N` odds authoring, bad-luck protection, duplicate protection, and draw-without-replacement all work, and every card reports where it came from. Pack outcomes are pinned against golden files, the suite runs on x64 and ARM64, and **the public API is frozen and pinned to a checked-in listing** — anything added or removed is a deliberate edit to a reviewed file.
+
+Why a release candidate rather than `1.0.0`: **no Unity or Godot device build has ever run**, and nothing outside this repository has consumed the library. A serialization regression between M4 and M6 passed every test and every byte-identical round trip, and would have failed first on a device — so the `-rc` is what that unverified step sounds like as a version number. See [PLATFORMS.md](docs/PLATFORMS.md).
 
 - [Getting started](docs/GETTING-STARTED.md) — modelling a real product, and the places the obvious move is the wrong one
 - [The determinism guarantee](docs/DETERMINISM.md) — what it covers, what to persist to replay, what breaks it
 - [Unity and Godot](docs/PLATFORMS.md) — what CI checks, and the device build it cannot
 - [Benchmarks](docs/BENCHMARKS.md) — the performance baseline and what it decided
+- [Versioning](docs/VERSIONING.md) — what a version number is allowed to mean, including the change SemVer cannot express
+- [Changelog](CHANGELOG.md) · [Releasing](docs/RELEASING.md)
 
 ## Getting started
 
@@ -123,7 +127,17 @@ Fortuitous is checked against a real Magic: The Gathering Play Booster — real 
 [ok ] Rare slot upgrades to mythic        14.394%   published  14.286%  (reported)
 ```
 
-One structural property does not, and the write-up says so plainly: a real booster cannot deal the same common twice, while Fortuitous draws each slot independently and produces one in 23.2% of packs. That divergence fired a decision trigger recorded long before the evidence arrived.
+One structural property did not, and the write-up says so plainly: a real booster cannot deal the same common twice, while Fortuitous draws each slot independently and produced one in **23.2%** of packs. That divergence fired a decision trigger recorded long before the evidence arrived — and the escape hatch it authorised is now built, so the same simulation reports **0.000%** with every published figure still reproduced:
+
+```
+[ok ] Packs with a duplicate common        0.000%   published   0.000%  (collation)
+```
+
+It is an opt-in pool property, because turning it on changes results for every seed drawing from that pool:
+
+```csharp
+builder.PoolBuilder("commons").AddAll(commons).WithoutReplacement().Build()
+```
 
 See [`examples/Fortuitous.Example.RealWorld`](examples/Fortuitous.Example.RealWorld) and [docs/M5-FINDINGS.md](docs/M5-FINDINGS.md).
 
@@ -169,7 +183,7 @@ Determinism is documented as a contract in its own right — [docs/DETERMINISM.m
 
 ## Testing
 
-`Fortuitous.Testing` lets tests state the outcome they want instead of hunting for a seed that produces it:
+`Fortuitous.Scenarios` lets tests state the outcome they want instead of hunting for a seed that produces it:
 
 ```csharp
 // The 1-in-8 upgrade always fires, whatever the pack looks like.

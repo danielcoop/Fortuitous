@@ -1,6 +1,6 @@
 using System;
 
-namespace Fortuitous.Testing
+namespace Fortuitous.Scenarios
 {
     /// <summary>
     /// Thrown when an assertion in <see cref="OpeningResultAssert"/> fails.

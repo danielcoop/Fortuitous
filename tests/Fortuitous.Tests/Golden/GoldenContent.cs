@@ -67,6 +67,34 @@ public static class GoldenContent
     }
 
     /// <summary>
+    /// The same booster with its common pool drawing without replacement (M5.1).
+    /// </summary>
+    /// <remarks>
+    /// Deliberately identical to <see cref="Booster"/> in every other respect, so the golden
+    /// file it produces differs from <c>booster-fresh</c> in exactly one variable. The three
+    /// common slots share the pool, which is the arrangement the property exists for.
+    /// </remarks>
+    internal static PackDefinition BoosterWithoutReplacement(Catalogue catalogue)
+    {
+        var builder = new PackDefinitionBuilder(catalogue, "Alpha Booster");
+        var scope = CardFilter.Any.FromSet(Alpha);
+
+        var commons = builder.PoolBuilder("alpha:common")
+            .AddAll(scope.Rarity("common"))
+            .WithoutReplacement()
+            .Build();
+
+        return builder
+            .AddSlots(3, "common", commons)
+            .AddSlot("uncommon", builder.Pool("alpha:uncommon", scope.Rarity("uncommon")))
+            .AddSlot(
+                "rare",
+                builder.Pool("alpha:rare", scope.Rarity("rare")),
+                new SlotUpgrade(1, 8, Chase(catalogue), new PityRule(MythicCounter, threshold: 6)))
+            .Build();
+    }
+
+    /// <summary>
     /// A one-slot pack over the odds-authored chase pool, so the integer weights produced by the
     /// lowest-common-denominator conversion are pinned directly rather than through a booster.
     /// </summary>

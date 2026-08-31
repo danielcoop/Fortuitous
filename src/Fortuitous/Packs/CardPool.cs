@@ -14,6 +14,11 @@ namespace Fortuitous
     /// Entries hold direct references to definitions, resolved once at authoring time. Pools
     /// never contain aliases, so alias resolution has no determinism impact (§3.4).
     /// </para>
+    /// <para>
+    /// A pool is <b>immutable and shared</b> across every opening that draws from it.
+    /// <see cref="DrawsWithoutReplacement"/> does not change that: the engine tracks what a
+    /// single pack has already taken, and the pool itself never learns about any opening.
+    /// </para>
     /// </remarks>
     public sealed class CardPool
     {
@@ -27,8 +32,10 @@ namespace Fortuitous
         /// handed in, so pools are authored through <see cref="CardPoolBuilder"/> — which is
         /// also the only path that can round-trip authored odds back out of stored weights.
         /// </remarks>
-        internal CardPool(string name, IReadOnlyList<PoolEntry> entries)
+        internal CardPool(string name, IReadOnlyList<PoolEntry> entries, bool drawsWithoutReplacement = false)
         {
+            DrawsWithoutReplacement = drawsWithoutReplacement;
+
             Name = name ?? throw new ArgumentNullException(nameof(name));
 
             if (entries is null)
@@ -66,6 +73,32 @@ namespace Fortuitous
 
         /// <summary>The pool's name, as it appears in provenance and diagnostics.</summary>
         public string Name { get; }
+
+        /// <summary>
+        /// When true, one pack never draws the same printing from this pool twice
+        /// (ARCHITECTURE.md §4.1).
+        /// </summary>
+        /// <remarks>
+        /// <b>Opt-in, and off by default</b>, because turning it on changes results for every
+        /// seed drawing from this pool — it removes entries before the selection roll, which
+        /// changes the pool's total weight and therefore the bound handed to the generator. A
+        /// pool that does not set it is unaffected, which is what lets this exist without
+        /// invalidating a single persisted seed.
+        /// <para>
+        /// This is a <b>pool-level property, not a cross-slot constraint</b>. §4.1 excludes
+        /// cross-slot rules because they turn generation into constraint satisfaction, which can
+        /// fail and whose rejection sampling skews authored weights. Removing an entry before a
+        /// single roll does neither: it is O(n), it consumes exactly one draw like every other
+        /// slot, and its effect on the remaining odds is exactly "renormalised over what is
+        /// left".
+        /// </para>
+        /// <para>
+        /// Adopted on M5 evidence: a real booster cannot deal the same common twice, and
+        /// modelling one produced a duplicate common in 23.2% of packs. See
+        /// <c>docs/M5-FINDINGS.md</c>, Finding 1.
+        /// </para>
+        /// </remarks>
+        public bool DrawsWithoutReplacement { get; }
 
         /// <summary>Entries in authoring order. Ordering is stable and load-bearing (§5.3).</summary>
         public IReadOnlyList<PoolEntry> Entries => _entries;
@@ -111,6 +144,9 @@ namespace Fortuitous
 
         /// <summary>Summarises the pool for diagnostics.</summary>
         /// <returns>Text such as <c>commons (81 entries, weight 81)</c>.</returns>
-        public override string ToString() => $"{Name} ({_entries.Length} entries, weight {TotalWeight})";
+        public override string ToString() =>
+            DrawsWithoutReplacement
+                ? $"{Name} ({_entries.Length} entries, weight {TotalWeight}, without replacement)"
+                : $"{Name} ({_entries.Length} entries, weight {TotalWeight})";
     }
 }

@@ -25,7 +25,7 @@ public class PublicApiTests
     {
         "Fortuitous",
         "Fortuitous.Json",
-        "Fortuitous.Testing",
+        "Fortuitous.Scenarios",
     };
 
     [Theory]

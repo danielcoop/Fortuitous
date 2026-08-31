@@ -80,6 +80,40 @@ public class GoldenFileTests
         GoldenFile.Verify("booster-exclude-owned", writer.ToText());
     }
 
+    /// <summary>
+    /// The M5.1 property, pinned under a non-empty context (ROADMAP M5.1).
+    /// </summary>
+    /// <remarks>
+    /// A golden file over <c>OpeningContext.Empty</c> would pin the removal but not its
+    /// interaction with the mechanic that reshapes the same pool — so this carries owned cards
+    /// and a standing pity counter, exactly as the other context-bearing scenarios do. The three
+    /// common slots draw from one pool, so every pack here is a place the property fires.
+    /// </remarks>
+    [Fact]
+    public void Drawing_without_replacement_is_pinned()
+    {
+        var catalogue = GoldenContent.Catalogue();
+        var pack = GoldenContent.BoosterWithoutReplacement(catalogue);
+
+        var context = new OpeningContext(
+            CardCollections.Owning("alpha-c1", "alpha-c2", "alpha-u1", "alpha-r1"),
+            PityCounters.From((GoldenContent.MythicCounter, 2u)),
+            DuplicateProtection.PreferNew(3));
+
+        var writer = Writer(
+            "booster-without-replacement",
+            "The common pool drawing without replacement, against an owned collection and a\n" +
+            "standing pity counter. Pins the removal, its composition with duplicate protection\n" +
+            "reweighting the same pool, and that no pack repeats a common.");
+
+        for (ulong seed = 0; seed < Seeds; seed++)
+        {
+            writer.Write($"seed {seed}", PackOpener.Open(pack, context, new Xoshiro256StarStar(seed)));
+        }
+
+        GoldenFile.Verify("booster-without-replacement", writer.ToText());
+    }
+
     [Fact]
     public void Preferring_new_cards_is_pinned()
     {
@@ -135,7 +169,7 @@ public class GoldenFileTests
         // One generator across twenty packs, not twenty seeded generators: this pins the draw
         // sequence continuing across openings, which is how a real session consumes it.
         var random = new Xoshiro256StarStar(seed: 20260829);
-        var collection = new Testing.RecordingCardCollection();
+        var collection = new Scenarios.RecordingCardCollection();
         var counters = PityCounters.None;
 
         var writer = Writer(

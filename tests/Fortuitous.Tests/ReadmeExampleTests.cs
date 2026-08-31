@@ -111,7 +111,7 @@ public class ReadmeExampleTests
                 "tests", "Fortuitous.Tests", "PublicApi", "Fortuitous.Json.approved.txt"))
             + File.ReadAllText(Path.Combine(
                 Path.GetDirectoryName(RepositoryFile("README.md"))!,
-                "tests", "Fortuitous.Tests", "PublicApi", "Fortuitous.Testing.approved.txt"));
+                "tests", "Fortuitous.Tests", "PublicApi", "Fortuitous.Scenarios.approved.txt"));
 
         var samples = Regex.Matches(
             File.ReadAllText(RepositoryFile("README.md")),

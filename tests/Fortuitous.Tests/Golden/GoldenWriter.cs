@@ -14,7 +14,7 @@ namespace Fortuitous.Tests.Golden;
 /// file path. The whole point is that two machines produce identical bytes.
 /// </para>
 /// <para>
-/// This lives in the test project rather than in <c>Fortuitous.Testing</c>. It is a format, and
+/// This lives in the test project rather than in <c>Fortuitous.Scenarios</c>. It is a format, and
 /// a format that ships is a format that must keep working — this one should stay free to change
 /// whenever a reviewer would be better served by different columns.
 /// </para>
