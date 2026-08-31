@@ -68,3 +68,45 @@ jobs:
           FORTUITOUS_REGENERATE_GOLDEN: '0'
           FORTUITOUS_REGENERATE_PUBLIC_API: '0'
 
+  coverage:
+    name: coverage
+    runs-on: ubuntu-latest
+
+    # One leg, not four. The matrix above exists to catch platforms *disagreeing about results*,
+    # which coverage cannot show: the same tests execute the same lines everywhere, so running
+    # this four times would buy four copies of one number. It is a separate job rather than a
+    # step on linux-x64 so a coverage regression is legible as itself rather than as "linux-x64
+    # failed" next to three green determinism runs.
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test with coverage
+        # Scope and exclusions live in coverage.runsettings: Fortuitous and Fortuitous.Json only,
+        # with the System.Text.Json generated context excluded. See docs/COVERAGE.md.
+        run: >
+          dotnet test --configuration Release
+          --collect:"XPlat Code Coverage"
+          --settings coverage.runsettings
+          --results-directory TestResults
+        env:
+          FORTUITOUS_REGENERATE_GOLDEN: '0'
+          FORTUITOUS_REGENERATE_PUBLIC_API: '0'
+
+      - name: Check coverage floors
+        shell: pwsh
+        run: ./scripts/Check-Coverage.ps1
+
+      - name: Upload coverage report
+        # Uploaded even when the floors fail: the report is how you find out *what* dropped,
+        # which is exactly what you want on the run that failed.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: TestResults/**/coverage.cobertura.xml
+          if-no-files-found: error

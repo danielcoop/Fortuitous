@@ -22,6 +22,11 @@ dotnet test --filter "FullyQualifiedName~Fortuitous.Tests.DeterminismTests"
 FORTUITOUS_REGENERATE_GOLDEN=1 dotnet test
 FORTUITOUS_REGENERATE_PUBLIC_API=1 dotnet test
 
+# Coverage over Fortuitous and Fortuitous.Json only, generated code excluded. Gated in CI
+# at 84% line / 73% branch per assembly — a ratchet, not a target. See docs/COVERAGE.md.
+dotnet test --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory TestResults
+pwsh ./scripts/Check-Coverage.ps1
+
 # Performance baseline. Never run in CI: the machine is part of the measurement.
 # Without the filter the switcher stops and asks which benchmarks to run.
 dotnet run -c Release --project benchmarks/Fortuitous.Benchmarks -- --filter "*"
@@ -77,3 +82,5 @@ Key shapes:
 ## Testing
 
 Use `Fortuitous.Scenarios` rather than seed-hunting. `ScriptedRandomSource` scripts bounded draws directly; `RandomSources.AlwaysLowest`/`AlwaysHighest` force a mechanic to fire or not. Both exhaustion and out-of-range scripted values throw, so a drifting script fails loudly. `RecordingCardCollection` counts the engine's bulk collection reads, which is the only way to see an N+1 regression.
+
+Coverage is measured over core and `Fortuitous.Json` and gated in CI, but **it is a smoke alarm, not a certificate** — the M4-to-M6 reflection regression sat in fully covered code and passed every test. The properties this library actually promises are guarded by the golden files, `SelectionPathAuditTests`, the approved API listings and `PlatformConsumptionTests`, none of which coverage has an opinion about. See `docs/COVERAGE.md`.

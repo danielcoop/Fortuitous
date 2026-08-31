@@ -31,6 +31,17 @@ dotnet test -c Release
 `TreatWarningsAsErrors` and `EnforceCodeStyleInBuild` mean the build is also the lint step, and
 `GenerateDocumentationFile` means an undocumented public member fails it (CS1591).
 
+## 2b. Coverage floors
+
+```
+dotnet test --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory TestResults
+pwsh ./scripts/Check-Coverage.ps1
+```
+
+CI gates this, so a release built from a green commit has already passed it. Run it anyway before a
+release: the check also fails when an assembly is *absent* from the report, which is how a renamed
+package or a broken filter would otherwise ship as a silent green. See [COVERAGE.md](COVERAGE.md).
+
 ## 3. Read the two diffs that decide the version number
 
 Neither of these is a test to fix. Each is a question to answer.

@@ -105,6 +105,15 @@ Two principles from the design discussion are worth repeating:
 
 Use `Fortuitous.Scenarios` rather than hunting for seeds.
 
+**Coverage** is collected over `Fortuitous` and `Fortuitous.Json` and gated in CI at 84% line / 73% branch per assembly:
+
+```
+dotnet test --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory TestResults
+pwsh ./scripts/Check-Coverage.ps1
+```
+
+The floors are a **ratchet against regression, not a target**. Lowering one is legitimate — code deleted, a branch that can no longer be reached — as long as the reason lands in the same commit. Raising one to chase a number is not: the uncovered remainder in core is mostly value-type boilerplate (`GetHashCode`, `operator !=`) that no test should exist for. `docs/COVERAGE.md` records where the gaps that *do* matter are, and why a coverage number would have reported this repository's worst bug as green.
+
 `ScriptedRandomSource` scripts bounded draws directly, so a test states the outcome it wants. `RandomSources.AlwaysLowest` / `AlwaysHighest` force a mechanic to fire or not fire without caring which card results. A test that hard-codes "seed 48291 produces a mythic" is unreadable and breaks the moment content changes — prefer scripting.
 
 `RecordingCardCollection` stands in for a player's storage and counts the bulk questions the engine asked it. That count is the only way to see the property ARCHITECTURE §6 exists to protect: a collection questioned once per *card* rather than once per *pool* is an N+1 against a real database, and nothing in an `OpeningResult` would ever reveal it.

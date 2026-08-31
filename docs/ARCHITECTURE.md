@@ -500,6 +500,7 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 | 2026-08-31 | `AbstractCardId` gets an explicit **non-guarantee** and a `CaseOnlyAbstractCardCollision` diagnostic; alias machinery rejected because it is never a storage key | §12 Q1, M8 | **Resolved** — the last question blocking a tag |
 | 2026-08-31 | First published version is **`1.0.0-rc.1`**, not `1.0.0`: no device build and no external consumer have happened, and the `-rc` is what those two facts sound like as a version | §9, M8 | New |
 | 2026-08-31 | An `AlgorithmId` bump is a **major version** whatever SemVer permits, and is the changelog's opening line | §5.2, M8 | New — written down before it was needed |
+| 2026-08-31 | Coverage measured and gated over **core and `Fortuitous.Json` only**, generated code excluded; floors are a ratchet, not a target | §7.2 shape | New — `coverlet.collector` had been referenced but never collected |
 | 2026-08-30 | Per-slot duplicate-protection opt-out **decided, not adopted**: v1 is context-level. Parked twice on triggers nobody fired; re-triggered on a consumer asking | §4.2, §12 Q3 | **Resolved** — by argument, the evidence having never been sought |
 | 2026-08-30 | Draw-without-replacement **built** as an opt-in pool property; reshapes before the single roll, so no extra draws and no seed invalidated | §4.1, M5.1 | Implemented as specified |
 | 2026-08-30 | Exhausting a without-replacement pool is a build-time error; duplicate protection's runtime `Exhausted` precedent deliberately not followed | §4.1, §7.1 | New |

@@ -13,6 +13,7 @@ Why a release candidate rather than `1.0.0`: **no Unity or Godot device build ha
 - [Unity and Godot](docs/PLATFORMS.md) — what CI checks, and the device build it cannot
 - [Benchmarks](docs/BENCHMARKS.md) — the performance baseline and what it decided
 - [Versioning](docs/VERSIONING.md) — what a version number is allowed to mean, including the change SemVer cannot express
+- [Coverage](docs/COVERAGE.md) — what is measured, and why this repository's worst bug was in fully covered code
 - [Changelog](CHANGELOG.md) · [Releasing](docs/RELEASING.md)
 
 ## Getting started

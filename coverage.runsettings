@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+
+  <!--
+    Coverage settings for the XPlat Code Coverage collector (see docs/COVERAGE.md for the command).
+    See docs/COVERAGE.md for what the numbers are for and what they are not.
+
+    The scope is deliberate: Fortuitous and Fortuitous.Json only.
+
+      - Fortuitous.Scenarios is excluded. It is the package that exists so *other* people can
+        assert things; its own uncovered members are assertion helpers this repository happens
+        not to call. Measuring it says nothing about whether the engine is tested.
+      - Fortuitous.Consumer.NetStandard21 is excluded. It asserts nothing and exists only to fail
+        to build (docs/PLATFORMS.md), so it scores 0% by design and would drag any total down
+        while proving exactly what it was written to prove.
+      - Test, benchmark and example projects are excluded for the obvious reason.
+  -->
+
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+
+          <Include>[Fortuitous]*,[Fortuitous.Json]*</Include>
+
+          <!--
+            Generated code is excluded, and for Fortuitous.Json that is the difference between a
+            meaningful number and a meaningless one. The System.Text.Json source generator emits
+            ContentSerializerContext — thousands of lines of serialization plumbing, much of it
+            paths this schema can never reach. It is not code anyone wrote, reviewed, or can
+            usefully test, and leaving it in reports the generator's shape rather than the
+            loader's.
+          -->
+          <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
+
+          <!--
+            IsExternalInit is a polyfill for a type netstandard2.1 does not ship (ARCHITECTURE §9).
+            It has no body to execute.
+          -->
+          <ExcludeByFile>**/Properties/IsExternalInit.cs</ExcludeByFile>
+
+          <SingleHit>false</SingleHit>
+          <UseSourceLink>true</UseSourceLink>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+
+</RunSettings>
