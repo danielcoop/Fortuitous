@@ -1,6 +1,6 @@
 using Fortuitous.Scenarios;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Packs;
 
 /// <summary>
 /// Draw without replacement within one pack (ARCHITECTURE §4.1, ROADMAP M5.1).

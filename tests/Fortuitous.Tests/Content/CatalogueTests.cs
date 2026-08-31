@@ -1,4 +1,4 @@
-﻿namespace Fortuitous.Tests;
+﻿namespace Fortuitous.Tests.Content;
 
 /// <summary>
 /// Load-time validation and alias resolution (ARCHITECTURE §3.4, §7.1).

@@ -47,13 +47,25 @@
        ContinuousIntegrationBuild normalises source paths to repository-relative ones, which is
        what makes two builds of one commit byte-identical. It is off locally on purpose: it would
        break stepping into local source during ordinary development. The release checklist in
-       docs/RELEASING.md sets it explicitly, and CI sets it through GITHUB_ACTIONS. -->
+       docs/RELEASING.md sets it explicitly, and CI sets it through GITHUB_ACTIONS.
+
+       It applies to src/ only, and that scoping is load-bearing rather than tidiness. The
+       normalisation rewrites every embedded source path to a synthetic root — a file compiled
+       from tests/Fortuitous.Tests/Golden/GoldenFile.cs reports itself as
+       /_/tests/Fortuitous.Tests/Golden/GoldenFile.cs — so any test locating a checked-in file
+       from [CallerFilePath] looks for it somewhere that does not exist. That is what broke
+       twenty-one tests on CI and none locally: the golden files, the approved API listings, the
+       selection-path audit and the README examples all read the working tree, and all of them
+       stopped running in the one place nobody watches. Tests are never packed, so they gain
+       nothing from a normalised path and lose stack traces and debugger stepping. See
+       tests/Fortuitous.Tests/RepositoryPath.cs, which no longer depends on this either way. -->
   <PropertyGroup>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <ContinuousIntegrationBuild
+        Condition="'$(GITHUB_ACTIONS)' == 'true' AND $(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src'))">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
 </Project>

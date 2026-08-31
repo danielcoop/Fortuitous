@@ -1,4 +1,4 @@
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Content;
 
 /// <summary>
 /// Set scoping and rarity-ladder filtering (ARCHITECTURE §2.5, §4.1). Both are invisible

@@ -82,6 +82,6 @@ public static class GoldenFile
                $"expected {expectedLines.Length} line(s), got {actualLines.Length}.";
     }
 
-    private static string Directory([CallerFilePath] string sourcePath = "") =>
-        Path.GetDirectoryName(sourcePath)!;
+    private static string Directory() =>
+        RepositoryPath.Of("tests", "Fortuitous.Tests", "Golden");
 }

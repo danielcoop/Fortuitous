@@ -1,6 +1,6 @@
 using Fortuitous.Scenarios;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Opening;
 
 /// <summary>
 /// The reshaped-pool cache of ROADMAP M7 (ARCHITECTURE §10).

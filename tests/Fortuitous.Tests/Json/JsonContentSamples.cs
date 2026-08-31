@@ -1,4 +1,4 @@
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Json;
 
 /// <summary>
 /// Content documents used by the JSON tests.

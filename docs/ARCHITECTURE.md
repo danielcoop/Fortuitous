@@ -205,7 +205,7 @@ rare  --1 in 8-->  mythic  --1 in 25-->  secret
 
 Until this existed a slot carried **exactly one two-way branch**, and the ordinary shape of a modern trading-card product had to flatten into a single weighted pool. That cost two things: every card reported the same pool in provenance, so a product could not tell a mythic pull from a secret one in its own analytics; and because `PityRule` hangs off `SlotUpgrade`, only one tier per slot could carry bad-luck protection — "guaranteed mythic every 30, guaranteed secret every 200" was not expressible at all.
 
-> **BUILT 2026-08-31 (ROADMAP post-1.0 item 1).** Five questions were recorded when the item was written, deliberately left open so the work would start from the problem rather than from a shape somebody liked. Each is answered here with the argument, not the preference.
+> **BUILT 2026-08-31 (ROADMAP M11).** Five questions were recorded when the item was written, deliberately left open so the work would start from the problem rather than from a shape somebody liked. Each is answered here with the argument, not the preference.
 >
 > **Chain, not list.** `SlotUpgrade.Upgrade` nests; `PackSlot.Upgrades` was rejected. The chain reads the way the product does — "if it upgraded, it might upgrade again" — and, decisively, it keeps each tier's odds **relative to the tier below**, which is how published odds sheets are written. A flat list cannot say whether "1 in 25" means of all packs or of mythics, and the ambiguity would be resolved differently by each author reading it. The chain says one in twenty-five *mythics*, and nothing else.
 >
@@ -379,8 +379,8 @@ A checked-in manifest maps each shipped id to a fingerprint, enabling:
 > **Renaming was free exactly once, and this was it.** The package is one of the three the frozen surface covers (M6), so the name is part of that surface — but nothing has been published, so no consumer holds a reference to the old identity. After M8 tags 1.0 this would be a package deprecation, a type-forwarding shim, or a major version. *Scenario* was chosen over the alternatives because it is already this repository's word for the thing being built: the golden files are described as five **scenarios**, and each is exactly what this package assembles — known content, known context, known generator, asserted outcome. `Fortuitous.Verification` was rejected for colliding with the *Verifiable openings* candidate in this table, and `Fortuitous.Harness` and `Fortuitous.TestKit` for restating the objection that prompted the rename.
 | `Fortuitous.Json` | ✅ | `netstandard2.1` | Content schema, source-generated converters, loader + validation |
 | Content tooling | ✗ | — | Manifest baseline, verify command, CI recipe |
-| `Fortuitous.EntityFrameworkCore` | ✗ | `net8.0`+ | The write side: applying a result, persisting counters. Candidate only — ROADMAP Post-v1 |
-| Verifiable openings | ✗ | — | Commit-reveal and a canonical replay envelope. Candidate only — ROADMAP Post-v1 |
+| `Fortuitous.EntityFrameworkCore` | ✗ | `net8.0`+ | The write side: applying a result, persisting counters. Candidate only — ROADMAP M14 |
+| Verifiable openings | ✗ | — | Commit-reveal and a canonical replay envelope. Candidate only — ROADMAP M15 |
 | `Fortuitous.Play` | ✗ | — | Gameplay, if ever |
 | `Fortuitous.Trading` | ✗ | — | Transfer/marketplace, if ever |
 
@@ -471,7 +471,7 @@ There is a known tension: simulation wants millions of openings per second, but 
 
 | # | Question | Blocks |
 |---|---|---|
-| 2 | Manifest **fingerprint scope** | Post-v1 tooling |
+| 2 | Manifest **fingerprint scope** | Deferred — ROADMAP M13 |
 > **RESOLVED 2026-08-31 (M8) — Q1 is an explicit non-guarantee plus one diagnostic, not alias machinery.** The question was whether `AbstractCardId` needs the protection `CardId` gets from `previousIds`. It does not, and the reason is not that the hazard is unimportant but that the two ids do different jobs.
 >
 > **Aliases protect a storage key.** A `CardId` is what a consumer's collection is keyed by (§6 — `ICardCollection.GetOwned` takes card ids and nothing else), so reusing one silently changes what a player owns, and no amount of care by the consumer detects it. That is the failure alias resolution and the load-time collision check exist to prevent.
@@ -501,7 +501,7 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 
 | Date | Decision | Section | Direction |
 |---|---|---|---|
-| 2026-08-31 | Upgrades **chain** (`SlotUpgrade.Upgrade`) rather than listing on the slot, so each tier's odds stay relative to the tier below | §4.1, ROADMAP 1 | New — the first post-1.0 item, built |
+| 2026-08-31 | Upgrades **chain** (`SlotUpgrade.Upgrade`) rather than listing on the slot, so each tier's odds stay relative to the tier below | §4.1, ROADMAP M11 | New — built ahead of the 1.0 tag |
 | 2026-08-31 | **One upgrade roll per tier reached**, so a chained slot consumes a variable number of draws; a single-upgrade slot consumes exactly one, and all six existing golden files are byte-identical | §4.1, §5.3 rule 4 | **Revised** — the draw order was documented as one roll per slot |
 | 2026-08-31 | Pity is **per tier** and counts attempts at that tier; a guarantee below still reaches the tier above | §4.1, §4.2 | New — follows from "attempts, not packs" |
 | 2026-08-31 | Two tiers of one chain sharing a pity counter key is a **build-time error**; sharing between slots stays legitimate | §4.1, §7.1 | New |

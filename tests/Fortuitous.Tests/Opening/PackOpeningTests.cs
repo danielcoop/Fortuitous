@@ -1,6 +1,6 @@
 using Fortuitous.Scenarios;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Opening;
 
 /// <summary>
 /// Criterion (a): a pack can be authored and opened.

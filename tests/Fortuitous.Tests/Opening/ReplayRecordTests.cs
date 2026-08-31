@@ -1,6 +1,6 @@
 using Fortuitous.Scenarios;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Opening;
 
 /// <summary>
 /// The replay record (ARCHITECTURE §5.4) and the pack-declared pity keys that go with it (§4.2).

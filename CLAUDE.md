@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Source of truth
 
-`docs/ARCHITECTURE.md` records every design decision, its rationale, and its cost. `docs/ROADMAP.md` sequences the work. **Read both before changing anything structural**, and treat them as authoritative over inference from the code. If an implementation exposes a contradiction in them, raise it rather than quietly working around it.
+`docs/ARCHITECTURE.md` records every design decision, its rationale, and its cost. `docs/ROADMAP.md` is the plan — one numbered list of milestones with a status each, and nothing else. **Read both before changing anything structural**, and treat them as authoritative over inference from the code. If an implementation exposes a contradiction in them, raise it rather than quietly working around it.
+
+`docs/MILESTONE-NOTES.md` is history: why each milestone went the way it did. Read it when you need the reasoning behind a decision, not to find out what is done — where it and the roadmap disagree, the roadmap is right. **Keep the roadmap short.** New rationale belongs in the notes or in ARCHITECTURE §13, not in the plan; the roadmap grew to 715 lines once by accumulating retrospectives and stopped being usable as a roadmap.
 
 Several things are **excluded with rationale** rather than merely missing — cross-slot pack constraints, reveal ordering, serial numbering, trading, gameplay, consumer data on `CardDefinition`, and (as of 2026-08-29) **individually identifiable instances**: v1 is fungible-only, a collection is a count per printing. Re-adding one is a design decision, not an implementation detail.
 
@@ -59,7 +61,7 @@ The `netstandard2.1` promise is checked rather than assumed: `tests/Fortuitous.C
 - `src/Fortuitous` (`netstandard2.1`) — domain model, builders, pack engine, PRNG.
 - `src/Fortuitous.Scenarios` (`netstandard2.1`) — scripted randomness and provenance assertions.
 - `src/Fortuitous.Json` (`netstandard2.1`) — versioned content schema, source-generated converters, loader/writer.
-- `tests/Fortuitous.Tests` (`net10.0`) — xUnit.
+- `tests/Fortuitous.Tests` (`net10.0`) — xUnit. Folders mirror `src/` (`Content/`, `Packs/`, `Opening/`, `Json/`); `Golden/`, `PublicApi/` and `Guards/` hold the contract guards instead, which pin a contract rather than a behaviour and read files out of the working tree. Namespaces follow the folders; `TestContent` and `RepositoryPath` sit at the root so every folder sees them without a `using`. **Locate checked-in files with `RepositoryPath`, never `[CallerFilePath]`** — a deterministic build rewrites the latter to a `/_/` root and the file is not found, which fails on CI only.
 - `tests/Fortuitous.Consumer.NetStandard21` (`netstandard2.1`, C# 8) — compiles against the public API; asserts nothing, exists to fail to build.
 - `benchmarks/Fortuitous.Benchmarks` (`net10.0`) — BenchmarkDotNet; baseline in `docs/BENCHMARKS.md`.
 - `examples/NN-name` (`net10.0`) — ten numbered example programs, `01-hello-pack` through `10-real-product-validation`. Between them they exercise every public type in the three shipped assemblies; `examples/README.md` maps features to examples. 01–08 print and exit, 09 is interactive, 10 runs a simulation. Adding a public member means adding it to whichever example owns that feature.

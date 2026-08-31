@@ -1,7 +1,7 @@
 using Fortuitous.Json;
 using Fortuitous.Scenarios;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Json;
 
 /// <summary>
 /// Upgrade chains through the content schema: the version-2 field, and what a version-1

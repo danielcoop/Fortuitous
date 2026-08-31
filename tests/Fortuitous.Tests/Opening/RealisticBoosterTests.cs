@@ -1,6 +1,6 @@
 using Fortuitous.Scenarios;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Opening;
 
 /// <summary>
 /// The M2 exit criterion: a realistic booster — a set-scoped rare-or-mythic slot authored in

@@ -1,12 +1,10 @@
-using Fortuitous.Tests.Golden;
-
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Golden;
 
 /// <summary>
 /// Pack outcomes pinned against checked-in files (ROADMAP M3).
 /// </summary>
 /// <remarks>
-/// <see cref="DeterminismTests"/> pins the PRNG's raw sequence, which catches a change to the
+/// <see cref="Guards.DeterminismTests"/> pins the PRNG's raw sequence, which catches a change to the
 /// generator and nothing else. Everything between a draw and a card — filter ordering, weight
 /// assignment, odds conversion, pool reshaping, the order draws are consumed in — could change
 /// silently, and every seed a consumer had persisted would quietly replay to different cards.
@@ -141,7 +139,7 @@ public class GoldenFileTests
     }
 
     /// <summary>
-    /// A three-deep upgrade chain, pinned across a run of packs (ROADMAP post-1.0 item 1).
+    /// A three-deep upgrade chain, pinned across a run of packs (ROADMAP M11).
     /// </summary>
     /// <remarks>
     /// A single opening would pin which pool a chain landed on and nothing else. What actually

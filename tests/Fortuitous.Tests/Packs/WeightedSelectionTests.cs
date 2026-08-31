@@ -1,6 +1,6 @@
 using Fortuitous.Scenarios;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Packs;
 
 /// <summary>
 /// Criterion (c): weighted selection works.

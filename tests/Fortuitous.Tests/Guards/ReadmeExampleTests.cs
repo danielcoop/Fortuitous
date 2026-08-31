@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Fortuitous.Json;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Guards;
 
 /// <summary>
 /// The JSON document in README.md is extracted and actually loaded.
@@ -159,11 +159,5 @@ public class ReadmeExampleTests
         return match.Groups[1].Value;
     }
 
-    private static string RepositoryFile(
-        string name,
-        [System.Runtime.CompilerServices.CallerFilePath] string sourcePath = "")
-    {
-        var testProject = Path.GetDirectoryName(sourcePath)!;
-        return Path.Combine(Path.GetFullPath(Path.Combine(testProject, "..", "..")), name);
-    }
+    private static string RepositoryFile(string name) => RepositoryPath.Of(name);
 }

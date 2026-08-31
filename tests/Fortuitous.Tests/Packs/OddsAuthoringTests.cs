@@ -1,4 +1,4 @@
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Packs;
 
 /// <summary>
 /// <c>1 in N</c> authoring sugar over integer pool weights (ARCHITECTURE §4.4): the conversion

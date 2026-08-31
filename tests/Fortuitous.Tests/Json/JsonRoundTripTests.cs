@@ -1,7 +1,7 @@
 using Fortuitous.Json;
 using Fortuitous.Scenarios;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Json;
 
 /// <summary>
 /// Round-tripping content: code-first ↔ JSON ↔ code-first (ROADMAP M4).

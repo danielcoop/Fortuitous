@@ -1,6 +1,6 @@
 using Fortuitous.Scenarios;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Opening;
 
 /// <summary>
 /// Duplicate protection (ARCHITECTURE §4.2) and the bulk collection read it depends on (§6).

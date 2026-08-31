@@ -1,6 +1,6 @@
 using Fortuitous.Json;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Json;
 
 /// <summary>
 /// Authoring-time variant expansion (ARCHITECTURE §2.2, ROADMAP M4).

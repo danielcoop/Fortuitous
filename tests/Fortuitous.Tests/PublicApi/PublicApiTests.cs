@@ -10,8 +10,8 @@ namespace Fortuitous.Tests.PublicApi;
 /// <remarks>
 /// ROADMAP M6 opens with "everything shipped is a permanent commitment". A review performed once
 /// is a fact about the day it happened — the same argument
-/// <see cref="SelectionPathAuditTests"/> makes about the determinism audit — so the review is a
-/// file, and widening the surface means editing that file on purpose.
+/// <see cref="Guards.SelectionPathAuditTests"/> makes about the determinism audit — so the
+/// review is a file, and widening the surface means editing that file on purpose.
 /// <para>
 /// This is the shape ARCHITECTURE §7.2 already names for content stability: a checked-in
 /// baseline, diffed in CI. Roslyn's public-API analyzers do the same job for the same reason.
@@ -121,6 +121,6 @@ public class PublicApiTests
         return text.Length == 0 ? "(the files differ only in ordering or whitespace)" : text.ToString();
     }
 
-    private static string Directory([CallerFilePath] string sourcePath = "") =>
-        Path.GetDirectoryName(sourcePath)!;
+    private static string Directory() =>
+        RepositoryPath.Of("tests", "Fortuitous.Tests", "PublicApi");
 }

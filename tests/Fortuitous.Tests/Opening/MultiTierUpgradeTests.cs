@@ -1,10 +1,10 @@
 using Fortuitous.Scenarios;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Opening;
 
 /// <summary>
 /// Upgrade chains: a slot several tiers deep, each tier with its own odds and its own guarantee
-/// (ROADMAP post-1.0 item 1).
+/// (ROADMAP M11).
 /// </summary>
 /// <remarks>
 /// The shape v1 could not express. A single <c>SlotUpgrade</c> gives a slot one two-way branch,

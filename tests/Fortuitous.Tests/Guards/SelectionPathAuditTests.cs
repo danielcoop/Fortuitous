@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Guards;
 
 /// <summary>
 /// Enforces the determinism discipline of ARCHITECTURE §5.3 against the core source itself.
@@ -239,14 +239,7 @@ public class SelectionPathAuditTests
     private static string RelativePath(string file) =>
         Path.GetRelativePath(CoreDirectory(), file).Replace(Path.DirectorySeparatorChar, '/');
 
-    private static string CoreDirectory([CallerFilePath] string sourcePath = "")
-    {
-        // tests/Fortuitous.Tests/ -> repository root -> src/Fortuitous
-        var testProject = Path.GetDirectoryName(sourcePath)!;
-        var root = Path.GetFullPath(Path.Combine(testProject, "..", ".."));
-
-        return Path.Combine(root, "src", "Fortuitous");
-    }
+    private static string CoreDirectory() => RepositoryPath.Of("src", "Fortuitous");
 
     /// <summary>
     /// Replaces comments and string/char literals with blanks, preserving line numbers.
@@ -257,7 +250,12 @@ public class SelectionPathAuditTests
     /// would report every explanation as a violation and the checks would be turned off within a
     /// week.
     /// </remarks>
-    private static string StripCommentsAndLiterals(string source)
+    /// <remarks>
+    /// Internal rather than private so <see cref="RepositoryPathTests"/> can scan with the same
+    /// stripper. A second copy would be a second thing to get subtly wrong, and the pair of
+    /// tests above is what proves this one works.
+    /// </remarks>
+    internal static string StripCommentsAndLiterals(string source)
     {
         var output = new StringBuilder(source.Length);
         var i = 0;

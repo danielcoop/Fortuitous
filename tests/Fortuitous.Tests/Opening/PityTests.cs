@@ -1,6 +1,6 @@
 using Fortuitous.Scenarios;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Opening;
 
 /// <summary>
 /// Bad-luck protection (ARCHITECTURE §4.2): the rule is authored on the pack, the counter is

@@ -1,6 +1,6 @@
 using Fortuitous.Scenarios;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Guards;
 
 /// <summary>
 /// Criterion (b): a fixed seed with identical content produces identical results.

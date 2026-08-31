@@ -107,6 +107,25 @@ Two principles from the design discussion are worth repeating:
 
 Use `Fortuitous.Scenarios` rather than hunting for seeds.
 
+### How the test project is laid out
+
+Folders mirror `src/`, except for the last three, which group by what a test *is* rather than what it covers. Namespaces follow the folders; `TestContent` and `RepositoryPath` stay at the root so every folder sees them without a `using`.
+
+```
+Content/     the catalogue, filters, the rarity ladder
+Packs/       pools, odds authoring, weighted selection, without-replacement
+Opening/     the engine — opening, upgrades, pity, duplicate protection, replay
+Json/        the versioned content schema
+
+Golden/      the golden files, their content, writer and comparer
+PublicApi/   the approved API listings and the surface renderer
+Guards/      determinism, the source audits, platform consumption, the README examples
+```
+
+**The bottom three are the ones CLAUDE.md means by "the properties this library actually promises".** They are separated because they behave differently from the rest: they pin a *contract* rather than a behaviour, they read files out of the working tree, and a failure in one is a decision to make rather than a bug to fix. Everything above them is an ordinary behavioural test that can be read, changed and deleted on its own merits.
+
+`Golden/` and `PublicApi/` keep their checked-in data next to the code that reads it, which is why they are folders rather than files in `Guards/`.
+
 **Coverage** is collected over `Fortuitous` and `Fortuitous.Json` and gated in CI at 84% line / 73% branch per assembly:
 
 ```
@@ -149,6 +168,14 @@ Two properties are easy to break by accident:
 `benchmarks/Fortuitous.Benchmarks` is a **baseline, not a gate**: nothing fails if the numbers move, and CI builds the project without running it, because a hosted runner's machine is unknowable and the machine is part of the measurement.
 
 Re-run and update [docs/BENCHMARKS.md](docs/BENCHMARKS.md) after any change to `DuplicateProtection`, `CardPool` construction, or the selection loop — with a fresh machine header rather than by editing the old figures in place. ARCHITECTURE §10's posture is that optimisation follows measurement; a table that no longer matches a run is worse than no table.
+
+### Tests that read the repository must locate it with `RepositoryPath`
+
+The golden files, the approved API listings, `SelectionPathAuditTests`, `PlatformConsumptionTests` and `ReadmeExampleTests` all read checked-in files out of the working tree. **Locate them through `RepositoryPath`, never through `[CallerFilePath]`.**
+
+`[CallerFilePath]` is the obvious way and it is wrong here. `ContinuousIntegrationBuild` — set for CI, and by the release checklist — turns on `DeterministicSourcePaths`, which rewrites every embedded source path to a synthetic root: `/_/tests/Fortuitous.Tests/Golden/GoldenFile.cs`. Nothing exists there at runtime. All twenty-one of those tests failed on CI and passed on every developer machine, which is the worst possible shape for this particular set of tests — they exist to catch what no behavioural test can, and they were the ones not running in the one place nobody watches.
+
+Two things now stand in the way, and both are deliberate. `Directory.Build.props` scopes `ContinuousIntegrationBuild` to `src/`, because a test assembly is never packed and gains nothing from a normalised path. And `RepositoryPathTests` fails the build if `[CallerFilePath]` reappears anywhere under `tests/`, because a command line passing the property explicitly still overrides the project.
 
 ### The audit runs on every build
 

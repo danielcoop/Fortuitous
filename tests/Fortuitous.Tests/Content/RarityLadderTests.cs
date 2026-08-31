@@ -1,4 +1,4 @@
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Content;
 
 /// <summary>
 /// The catalogue-declared rarity ladder and its treatment of off-ladder tiers

@@ -2,7 +2,7 @@ using Fortuitous.Json;
 using Fortuitous.Scenarios;
 using Fortuitous.Tests.Golden;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Json;
 
 /// <summary>
 /// The M4 exit criterion: content authored in JSON produces identical openings to the

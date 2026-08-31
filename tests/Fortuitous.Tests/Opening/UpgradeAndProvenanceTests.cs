@@ -1,6 +1,6 @@
 using Fortuitous.Scenarios;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Opening;
 
 /// <summary>
 /// Criteria (d) and (e): a rare-slot upgrade is deterministically testable without seed-hunting,

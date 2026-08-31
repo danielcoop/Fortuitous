@@ -1,3 +1,4 @@
+using Fortuitous.Tests.Json;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
@@ -6,7 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
-namespace Fortuitous.Tests;
+namespace Fortuitous.Tests.Guards;
 
 /// <summary>
 /// Guards the platform commitment that shaped the whole library: Unity and Godot must be able
@@ -241,13 +242,7 @@ public class PlatformConsumptionTests
 ]*", " ");
     }
 
-    private static string JsonDirectory([CallerFilePath] string sourcePath = "")
-    {
-        var testProject = Path.GetDirectoryName(sourcePath)!;
-        var root = Path.GetFullPath(Path.Combine(testProject, "..", ".."));
-
-        return Path.Combine(root, "src", "Fortuitous.Json");
-    }
+    private static string JsonDirectory() => RepositoryPath.Of("src", "Fortuitous.Json");
 
     private static IReadOnlyList<IJsonTypeInfoResolver> Resolvers(JsonSerializerOptions options) =>
         options.TypeInfoResolverChain.Count > 0
