@@ -77,6 +77,39 @@ to it one time in seven. Consequences worth knowing up front:
 - The same card can be common in a starter pack and rare in a premium one.
 - You can relabel a card's rarity for collation purposes without lying about the card — see §4.
 
+### Products with more than two tiers
+
+Most modern products do not stop at one upgrade. The rare slot becomes a mythic, and a mythic
+sometimes becomes a secret — and the odds sheet writes the second number **relative to the first**:
+
+```csharp
+// "1 in 8 rares is a mythic. 1 in 25 of those is a secret."
+var secret = new SlotUpgrade(1, 25, secrets, new PityRule("secret", threshold: 200), null);
+var mythic = new SlotUpgrade(1, 8,  mythics, new PityRule("mythic", threshold: 30), secret);
+
+var pack = builder
+    .AddSlots(10, "common", commons)
+    .AddSlot("rare", rares, mythic)
+    .Build();
+```
+
+Four things follow, and they are all what an odds sheet already assumes:
+
+- **Each tier's odds are relative to the tier below.** `1 in 25` is one in twenty-five *mythics*,
+  not one in twenty-five packs. That is why upgrades nest rather than sitting in a flat list — a
+  list cannot say which of the two it means.
+- **Each tier has its own guarantee.** "Guaranteed mythic every 30, guaranteed secret every 200"
+  is two `PityRule`s on one slot, which a single upgrade could not express.
+- **A guarantee counts attempts at its own tier.** The secret tier is only attempted when the
+  mythic tier fires, so `threshold: 200` means 200 mythics. If you want it to mean 200 packs, put
+  the rule on a tier that every pack reaches.
+- **Provenance says how far it went.** `card.UpgradeTier` is 0, 1 or 2, and `card.UpgradeSource`
+  tells you whether *that* tier came from the roll or from the guarantee.
+
+Two tiers of one slot may not share a pity counter key — the pack refuses to build — because one
+counter cannot record the misses of both. Two separate *slots* sharing a key is fine and
+deliberate.
+
 ### Odds authoring, and why it is exact
 
 Designers write odds sheets, not weights. So write odds:
@@ -225,7 +258,9 @@ Two more things about pity:
 
 - **Thresholds count attempts, not packs.** An attempt is one slot resolving an upgrade that carries
   the rule. A pack with two such slots sharing a counter key advances it twice, so "guaranteed at
-  12" is not "guaranteed every 12 packs" unless the pack has exactly one such slot.
+  12" is not "guaranteed every 12 packs" unless the pack has exactly one such slot. On a multi-tier
+  slot, a higher tier is only attempted when the tier below it fires, so its threshold counts those
+  — see [Products with more than two tiers](#products-with-more-than-two-tiers).
 - **Counter keys are free strings**, so a typo reads as zero misses forever. Validate them at load
   time against your storage:
 
@@ -264,7 +299,8 @@ foreach (var opened in result.Cards)      // slot order; core defines no reveal 
     opened.SlotIndex;           // which slot produced it
     opened.PoolName;            // the pool actually drawn from — the upgrade pool if one fired
     opened.WasUpgraded;         // did this slot's upgrade fire at all
-    opened.UpgradeSource;       // Roll, or Pity — luck, or bad-luck protection
+    opened.UpgradeTier;         // how far up the chain: 0 none, 1 the slot's own, 2 the next
+    opened.UpgradeSource;       // Roll, or Pity — luck, or bad-luck protection, at that tier
     opened.DuplicateProtection; // NotApplied, Applied, or Exhausted
 }
 ```
@@ -284,15 +320,18 @@ Reference `Fortuitous.Scenarios` and **stop hunting for seeds**:
 var result = PackOpener.Open(pack, OpeningContext.Empty, RandomSources.AlwaysLowest);
 OpeningResultAssert.Upgraded(result, slotIndex: 10);
 
-// Or script the draws directly, in the engine's draw order:
-// per slot, the upgrade roll (if any) precedes the selection roll.
+// Or script the draws directly, in the engine's draw order: per slot, one upgrade roll
+// per tier of the slot's chain that is reached, then the selection roll.
 var scripted = new ScriptedRandomSource(0, 3, 0, 7);
+
+// A slot several tiers deep reports how far up it went.
+OpeningResultAssert.UpgradedToTier(result, slotIndex: 10, tier: 2);
 ```
 
 Both exhaustion and out-of-range scripted values throw, so a script that drifts out of step with
 your pack fails loudly rather than silently testing something else.
 
-For a real product, consider what `examples/Fortuitous.Example.RealWorld` does: open a few hundred
+For a real product, consider what `examples/10-real-product-validation` does: open a few hundred
 thousand packs and compare the measured rates against the odds you published. It catches the class
 of error that no unit test does — content that is individually correct and collectively wrong.
 

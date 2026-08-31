@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Fortuitous.Example.RealWorld;
+namespace Fortuitous.Examples.RealProduct;
 
 /// <summary>
 /// Opens a great many packs and counts what came out.

@@ -18,8 +18,10 @@ namespace Fortuitous.Scenarios
     /// the engine's draw order fails loudly instead of silently testing the wrong thing.
     /// </para>
     /// <para>
-    /// Draw order is part of the determinism contract: per slot, the upgrade roll (if any)
-    /// precedes the selection roll.
+    /// Draw order is part of the determinism contract: per slot, the upgrade rolls precede the
+    /// selection roll — one roll per tier of the slot's upgrade chain that is <i>reached</i>, so
+    /// a chained slot that stops at its first tier scripts fewer values than one that goes all
+    /// the way up.
     /// </para>
     /// </remarks>
     public sealed class ScriptedRandomSource : IRandomSource
@@ -30,7 +32,7 @@ namespace Fortuitous.Scenarios
         /// <summary>Scripts the bounded draws an opening will consume, in order.</summary>
         /// <param name="values">
         /// The values <see cref="NextBounded"/> returns, in the engine's draw order: per slot,
-        /// the upgrade roll (when the slot has one) precedes the selection roll.
+        /// one upgrade roll per tier of the slot's chain that is reached, then the selection roll.
         /// </param>
         /// <exception cref="ArgumentNullException"><paramref name="values"/> is null.</exception>
         public ScriptedRandomSource(params ulong[] values)

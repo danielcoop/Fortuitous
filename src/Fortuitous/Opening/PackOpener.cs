@@ -8,9 +8,18 @@ namespace Fortuitous
     /// </summary>
     /// <remarks>
     /// <b>Draw order is part of the determinism contract.</b> For each slot in authoring order:
-    /// the upgrade roll is consumed first (when the slot has an upgrade), then the selection
-    /// roll. Reordering these, or consuming a draw conditionally where the contract says
-    /// unconditionally, shifts every subsequent value and changes results for the same seed.
+    /// one upgrade roll per tier of the slot's upgrade chain that is <i>reached</i>, from the
+    /// bottom up, then the selection roll. Reordering these, or consuming a draw where the
+    /// contract says none is taken, shifts every subsequent value and changes results for the
+    /// same seed.
+    /// <para>
+    /// <b>A tier is reached when the tier below it fires</b>, so a slot with a chain consumes a
+    /// variable number of upgrade rolls — between one and the chain's depth. That is
+    /// deterministic given the same inputs, which is what the contract asks; it is not the same
+    /// as consuming a draw conditionally on an outcome the engine has <i>already</i> decided,
+    /// which is what the pity rule below must not do. A slot with a single upgrade consumes
+    /// exactly one roll, as it always has, so nothing authored before chains existed changes.
+    /// </para>
     /// <para>
     /// <b>Pity, duplicate protection and without-replacement pools all consume no draws.</b> A
     /// pity rule overrides an upgrade roll that has already happened; duplicate protection and
@@ -99,15 +108,28 @@ namespace Fortuitous
                 var slot = slots[i];
                 var pool = slot.Pool;
                 var upgradeSource = UpgradeSource.None;
+                var upgradeTier = 0;
 
-                if (slot.Upgrade is not null)
+                // The upgrade chain, walked from the bottom. A tier is rolled only once the
+                // tier below it has fired, which is what makes each tier's odds relative to the
+                // one below — "1 in 25 mythics", the way an odds sheet writes it. A slot
+                // therefore consumes one upgrade roll per tier *reached*, and the loop stops at
+                // the first tier that does not fire.
+                var tier = slot.Upgrade;
+
+                while (tier is not null)
                 {
-                    upgradeSource = RollUpgrade(slot.Upgrade, context, random, ref pityUpdates, countersRead);
+                    var source = RollUpgrade(tier, context, random, ref pityUpdates, countersRead);
 
-                    if (upgradeSource != UpgradeSource.None)
+                    if (source == UpgradeSource.None)
                     {
-                        pool = slot.Upgrade.Pool;
+                        break;
                     }
+
+                    pool = tier.Pool;
+                    upgradeSource = source;
+                    upgradeTier++;
+                    tier = tier.Upgrade;
                 }
 
                 var drawPool = pool;
@@ -157,7 +179,8 @@ namespace Fortuitous
 
                 // Provenance names the authored pool, not the reshaped one: the reshaped pool is
                 // an artefact of this opening's context, and the outcome flag already records it.
-                drawn.Add(new OpenedCard(card, i, slot.Name, pool.Name, upgradeSource, duplicateOutcome));
+                drawn.Add(new OpenedCard(
+                    card, i, slot.Name, pool.Name, upgradeSource, duplicateOutcome, upgradeTier));
             }
 
             return new OpeningResult(
@@ -168,11 +191,17 @@ namespace Fortuitous
         }
 
         /// <summary>
-        /// Consumes the slot's upgrade roll and applies its pity rule, advancing the counter.
+        /// Consumes one tier's upgrade roll and applies its pity rule, advancing the counter.
         /// </summary>
         /// <remarks>
         /// The roll is consumed whether or not a pity rule is about to override it. Skipping it
         /// when the outcome is already decided would shift every later draw in the sequence.
+        /// <para>
+        /// Called once per tier reached. A tier that is never reached is never attempted, so its
+        /// counter does not move — which is the "attempts, not packs" rule of §4.2 applied to a
+        /// chain: a second tier guaranteed at 30 is guaranteed on the thirtieth time the slot
+        /// reaches it, not the thirtieth pack.
+        /// </para>
         /// </remarks>
         private static UpgradeSource RollUpgrade(
             SlotUpgrade upgrade,

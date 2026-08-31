@@ -45,9 +45,11 @@ Use `StringComparison.Ordinal`, `string.CompareOrdinal`, and `StringComparer.Ord
 
 ### 4. Draw order is part of the contract
 
-The engine consumes random draws in a fixed order: for each slot in authoring order, the upgrade roll first (when the slot has one), then the selection roll.
+The engine consumes random draws in a fixed order: for each slot in authoring order, the upgrade rolls first — one per tier of the slot's upgrade chain that is *reached* — then the selection roll.
 
 Adding, removing, or reordering a draw shifts every subsequent value in the sequence and changes results for every existing seed. If you must change it, that is a version bump, not a refactor.
+
+**A slot with a single upgrade consumes exactly one upgrade roll**, which is what it consumed before chains existed (ARCHITECTURE §4.1). A chained slot consumes between one and its depth, because a tier is rolled only once the tier below it has fired. That is a *variable* count, and it is deterministic given the same inputs — the same property `NextBounded`'s rejection loop already has. It is not the thing the next rule forbids.
 
 **A mechanic that decides an outcome must not take a draw of its own.** Both mechanics added in M2 obey this and it is why the order above survived them:
 
@@ -129,6 +131,13 @@ The content behind these files is frozen in `GoldenContent.cs`, separate from `T
 ### Changing the content schema
 
 `Fortuitous.Json` owns a **versioned** document format, and a document outlives the code that wrote it. Adding a field, renaming one, or changing what a field means is a schema change, and a schema change needs a version bump plus a decision about what the loader does with the old version — not a quiet edit to a DTO.
+
+**Version 2 set the precedent for the additive case.** It added one optional field — a nested upgrade tier — and changed the meaning of nothing, so version 1 is **read unchanged rather than migrated**: refusing it would invalidate every document already written to buy nothing. Two rules fall out and both are enforced:
+
+- **A document may not use a field newer than the version it declares.** A hand-edited version-1 document with a nested tier would load correctly here and lose a whole tier of the pack on the version-1 build it claims to target. That is precisely the quiet wrongness the version number exists to prevent, so it is refused with the path and the version it needs.
+- **Writing always emits the current version.** Writing normalises (pools become explicit entries), and the declared version describes the document being produced rather than the one it came from.
+
+`JsonContent.SchemaVersion` is therefore the version this build *writes*, and the newest it reads.
 
 Two properties are easy to break by accident:
 

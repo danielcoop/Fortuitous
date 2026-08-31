@@ -23,6 +23,7 @@ public static class GoldenContent
     internal const string Alpha = "alpha";
     internal const string Beta = "beta";
     internal const string MythicCounter = "alpha:mythic";
+    internal const string SecretCounter = "alpha:secret";
 
     internal static Catalogue Catalogue()
     {
@@ -91,6 +92,45 @@ public static class GoldenContent
                 "rare",
                 builder.Pool("alpha:rare", scope.Rarity("rare")),
                 new SlotUpgrade(1, 8, Chase(catalogue), new PityRule(MythicCounter, threshold: 6)))
+            .Build();
+    }
+
+    /// <summary>
+    /// The same booster with a three-deep rare slot: rare, upgrading into mythics, upgrading
+    /// again into the off-ladder promo tier — each tier carrying its own pity rule.
+    /// </summary>
+    /// <remarks>
+    /// The shape of an ordinary modern product, and the one v1 could not express: two
+    /// guarantees on one slot, and provenance that can tell a mythic pull from a secret one.
+    /// <para>
+    /// Built from the frozen catalogue without adding a card to it — the promo tier is already
+    /// there, off the ladder, reachable only by naming it. Odds are shortened from a product's
+    /// (1 in 4, then 1 in 3, rather than 1 in 8 then 1 in 25) so that twenty packs actually
+    /// exercise every route through the chain instead of pinning twenty misses.
+    /// </para>
+    /// </remarks>
+    internal static PackDefinition TieredBooster(Catalogue catalogue)
+    {
+        var builder = new PackDefinitionBuilder(catalogue, "Alpha Tiered Booster");
+        var scope = CardFilter.Any.FromSet(Alpha);
+
+        var secret = new SlotUpgrade(
+            1,
+            3,
+            builder.Pool("alpha:secret", scope.Rarity("promo")),
+            new PityRule(SecretCounter, threshold: 3));
+
+        var mythic = new SlotUpgrade(
+            1,
+            4,
+            builder.Pool("alpha:mythic", scope.Rarity("mythic")),
+            new PityRule(MythicCounter, threshold: 4),
+            secret);
+
+        return builder
+            .AddSlots(3, "common", builder.Pool("alpha:common", scope.Rarity("common")))
+            .AddSlot("uncommon", builder.Pool("alpha:uncommon", scope.Rarity("uncommon")))
+            .AddSlot("rare", builder.Pool("alpha:rare", scope.Rarity("rare")), mythic)
             .Build();
     }
 

@@ -4,7 +4,7 @@ An open-source .NET library for building collectible card experiences: authoring
 
 ## Status
 
-**`1.0.0-rc.1` — release candidate.** The pack engine is real — set-scoped pools, filters across four axes, `1 in N` odds authoring, bad-luck protection, duplicate protection, and draw-without-replacement all work, and every card reports where it came from. Pack outcomes are pinned against golden files, the suite runs on x64 and ARM64, and **the public API is frozen and pinned to a checked-in listing** — anything added or removed is a deliberate edit to a reviewed file.
+**`1.0.0-rc.1` — release candidate.** The pack engine is real — set-scoped pools, filters across four axes, `1 in N` odds authoring, multi-tier upgrade slots (`rare → mythic → secret`, a guarantee on each tier), bad-luck protection, duplicate protection, and draw-without-replacement all work, and every card reports where it came from. Pack outcomes are pinned against golden files, the suite runs on x64 and ARM64, and **the public API is frozen and pinned to a checked-in listing** — anything added or removed is a deliberate edit to a reviewed file.
 
 Why a release candidate rather than `1.0.0`: **no Unity or Godot device build has ever run**, and nothing outside this repository has consumed the library. A serialization regression between M4 and M6 passed every test and every byte-identical round trip, and would have failed first on a device — so the `-rc` is what that unverified step sounds like as a version number. See [PLATFORMS.md](docs/PLATFORMS.md).
 
@@ -140,14 +140,33 @@ It is an opt-in pool property, because turning it on changes results for every s
 builder.PoolBuilder("commons").AddAll(commons).WithoutReplacement().Build()
 ```
 
-See [`examples/Fortuitous.Example.RealWorld`](examples/Fortuitous.Example.RealWorld) and [docs/M5-FINDINGS.md](docs/M5-FINDINGS.md).
+See [`examples/10-real-product-validation`](examples/10-real-product-validation) and [docs/M5-FINDINGS.md](docs/M5-FINDINGS.md).
 
 ## Try it
 
-An interactive console example lives in [`examples/`](examples/):
+[`examples/`](examples/) holds ten runnable programs, numbered in the order they are worth reading. Between them they demonstrate every public type in the three shipped assemblies — the index has a feature-to-example map.
 
 ```
-dotnet run --project examples/Fortuitous.Example.Console
+dotnet run --project examples/01-hello-pack
+```
+
+| # | Example | What it teaches |
+|---|---|---|
+| 01 | [`01-hello-pack`](examples/01-hello-pack) | The whole library in one file: cards, a pack, an opening |
+| 02 | [`02-catalogue-and-identity`](examples/02-catalogue-and-identity) | Printings, variants, ids, the rarity ladder, aliases, load-time validation |
+| 03 | [`03-filters-and-pools`](examples/03-filters-and-pools) | Every filter axis, three ways to author a pool, exact odds, without-replacement |
+| 04 | [`04-slots-and-upgrades`](examples/04-slots-and-upgrades) | Slots, multi-tier upgrade chains, a pity rule per tier, provenance |
+| 05 | [`05-collections-and-duplicates`](examples/05-collections-and-duplicates) | `ICardCollection`, owned cards, the three duplicate-protection policies |
+| 06 | [`06-determinism-and-replay`](examples/06-determinism-and-replay) | The contract's four terms, the replay record, server-side verification, your own PRNG |
+| 07 | [`07-json-content`](examples/07-json-content) | The whole document schema, error paths, round-tripping, schema versions |
+| 08 | [`08-testing-with-scenarios`](examples/08-testing-with-scenarios) | Scripted draws, provenance assertions, N+1 detection |
+| 09 | [`09-interactive-console`](examples/09-interactive-console) | An app you drive yourself |
+| 10 | [`10-real-product-validation`](examples/10-real-product-validation) | A real product, checked against its published odds |
+
+The interactive one is worth five minutes by hand:
+
+```
+dotnet run --project examples/09-interactive-console
 ```
 
 Then `open emberfall`, or `open emberfall 12345` twice to watch the same seed reproduce the same pack exactly. `collection` shows what you own, and `protection` turns duplicate protection on — open that same seed again and the pack is different, because your collection is part of the context the opening reads.
@@ -162,7 +181,9 @@ Three decisions shape everything else:
 
 **Rarity is a label; probability lives in packs.** A card isn't rare because it carries a low weight — it's rare because the pack has one rare slot and ten common ones. Rebalancing pack maths never touches card data, and the same card can be common in one product and rare in another.
 
-Results carry **per-slot provenance**: which slot produced each card, which pool it was drawn from, whether an upgrade fired and whether it was luck or bad-luck protection, and whether duplicate protection reshaped the draw. That serves reveal sequencing, analytics, and audit — without the library taking any position on presentation.
+**Upgrades chain, so a slot can be several tiers deep.** `rare → mythic → secret` is authored as nested `SlotUpgrade`s, which keeps each tier's odds relative to the tier below — "1 in 25" means one in twenty-five mythics, the way an odds sheet writes it — and lets **every tier carry its own guarantee**. A tier is only reached when the tier below it fires, so a guarantee on the second tier counts mythics rather than packs.
+
+Results carry **per-slot provenance**: which slot produced each card, which pool it was drawn from, whether an upgrade fired, how far up the chain it went, whether that was luck or bad-luck protection, and whether duplicate protection reshaped the draw. That serves reveal sequencing, analytics, and audit — without the library taking any position on presentation.
 
 Duplicate protection **reweights the pool; it never rejects and redraws**. Rejection sampling would quietly skew the odds you authored, so an owned card is either excluded or weighted down before the single selection roll — and when a player owns everything a slot could offer, the result says so rather than failing.
 

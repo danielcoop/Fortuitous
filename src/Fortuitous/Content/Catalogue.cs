@@ -108,7 +108,7 @@ namespace Fortuitous
                 }
             }
 
-            _diagnostics = CollectDiagnostics(_cards);
+            _diagnostics = CollectDiagnostics(_cards, RarityLadder);
         }
 
         /// <summary>Sets in authoring order.</summary>
@@ -158,7 +158,7 @@ namespace Fortuitous
             return CardResolution.NotFound();
         }
 
-        private static CatalogueDiagnostic[] CollectDiagnostics(CardDefinition[] cards)
+        private static CatalogueDiagnostic[] CollectDiagnostics(CardDefinition[] cards, RarityLadder ladder)
         {
             var diagnostics = new List<CatalogueDiagnostic>();
 
@@ -185,6 +185,7 @@ namespace Fortuitous
             }
 
             CollectAbstractCardDiagnostics(cards, diagnostics);
+            CollectRarityDiagnostics(cards, ladder, diagnostics);
 
             return diagnostics.ToArray();
         }
@@ -254,6 +255,105 @@ namespace Fortuitous
                     "CaseOnlyAbstractCardCollision",
                     $"Abstract card ids '{other}' and '{abstractCard}' differ only by case. " +
                     "Ordinal comparison treats these as different families."));
+            }
+        }
+
+        /// <summary>
+        /// Reports rarities that no ladder tier matches (ARCHITECTURE.md §2.5, §7.1).
+        /// </summary>
+        /// <remarks>
+        /// <b>A diagnostic and not an error, because an unranked tier is legitimate content.</b>
+        /// Promos and basic lands sit off the ladder on purpose, and §2.5 makes them unreachable
+        /// by a comparison filter precisely so they cannot leak into a slot that did not name
+        /// them. Rejecting them would break the feature.
+        /// <para>
+        /// <b>What this catches is the typo that looks exactly like one.</b> A card authored
+        /// <c>"comon"</c> is accepted as an unranked tier, silently never satisfies
+        /// <c>RarityAtLeast("common")</c>, and is simply never drawn — no exception, no empty
+        /// pool, because the real commons are still there. That failure is invisible in the
+        /// content and invisible at runtime, which is the definition of a load-time suspicion.
+        /// </para>
+        /// <para>
+        /// <b>Reported once per distinct tier, with a count, rather than once per card.</b> Fifty
+        /// basic lands would otherwise produce fifty diagnostics and teach the reader to ignore
+        /// the list. One line per tier makes the count itself the signal: a side tier carries
+        /// dozens of printings, a typo carries one.
+        /// </para>
+        /// <para>
+        /// A tier differing from a ladder entry <i>only by case</i> is named as such, because
+        /// that one is never deliberate — the same argument the card-id and abstract-card
+        /// collision diagnostics make.
+        /// </para>
+        /// </remarks>
+        private static void CollectRarityDiagnostics(
+            CardDefinition[] cards,
+            RarityLadder ladder,
+            List<CatalogueDiagnostic> diagnostics)
+        {
+            var ranked = ladder.Ranked;
+
+            if (ranked.Count == 0)
+            {
+                // An empty ladder means every tier is unranked by design (RarityLadder.Empty).
+                // Reporting all of them would be reporting the configuration back to its author.
+                return;
+            }
+
+            var loweredLadder = new Dictionary<string, Rarity>(StringComparer.Ordinal);
+
+            for (var i = 0; i < ranked.Count; i++)
+            {
+                var lowered = ranked[i].Value.ToLowerInvariant();
+
+                if (!loweredLadder.ContainsKey(lowered))
+                {
+                    loweredLadder.Add(lowered, ranked[i]);
+                }
+            }
+
+            // First-appearance order, so the diagnostics are ordered by content rather than by
+            // whatever the dictionaries do (§5.3 rule 2).
+            var order = new List<Rarity>();
+            var counts = new Dictionary<Rarity, int>();
+            var firstCard = new Dictionary<Rarity, CardId>();
+
+            for (var i = 0; i < cards.Length; i++)
+            {
+                var card = cards[i];
+                var rarity = card.Rarity;
+
+                if (ladder.IsRanked(rarity))
+                {
+                    continue;
+                }
+
+                if (counts.TryGetValue(rarity, out var seen))
+                {
+                    counts[rarity] = seen + 1;
+                    continue;
+                }
+
+                order.Add(rarity);
+                counts.Add(rarity, 1);
+                firstCard.Add(rarity, card.Id);
+            }
+
+            for (var i = 0; i < order.Count; i++)
+            {
+                var rarity = order[i];
+                var count = counts[rarity];
+                var printings = count == 1 ? "1 printing" : count + " printings";
+
+                var detail = loweredLadder.TryGetValue(rarity.Value.ToLowerInvariant(), out var nearMiss)
+                    ? $" It differs from the ladder tier '{nearMiss}' only by case."
+                    : string.Empty;
+
+                diagnostics.Add(new CatalogueDiagnostic(
+                    "RarityNotOnLadder",
+                    $"Rarity '{rarity}' is not on the rarity ladder, and is used by {printings} " +
+                    $"(first: '{firstCard[rarity]}'). Unranked tiers never satisfy a comparison " +
+                    $"filter such as RarityAtLeast, so these printings are unreachable from one." +
+                    detail));
             }
         }
     }

@@ -3,8 +3,16 @@
     <Project Path="benchmarks/Fortuitous.Benchmarks/Fortuitous.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/examples/">
-    <Project Path="examples/Fortuitous.Example.Console/Fortuitous.Example.Console.csproj" />
-    <Project Path="examples/Fortuitous.Example.RealWorld/Fortuitous.Example.RealWorld.csproj" />
+    <Project Path="examples/01-hello-pack/Example01.HelloPack.csproj" />
+    <Project Path="examples/02-catalogue-and-identity/Example02.CatalogueAndIdentity.csproj" />
+    <Project Path="examples/03-filters-and-pools/Example03.FiltersAndPools.csproj" />
+    <Project Path="examples/04-slots-and-upgrades/Example04.SlotsAndUpgrades.csproj" />
+    <Project Path="examples/05-collections-and-duplicates/Example05.CollectionsAndDuplicates.csproj" />
+    <Project Path="examples/06-determinism-and-replay/Example06.DeterminismAndReplay.csproj" />
+    <Project Path="examples/07-json-content/Example07.JsonContent.csproj" />
+    <Project Path="examples/08-testing-with-scenarios/Example08.TestingWithScenarios.csproj" />
+    <Project Path="examples/09-interactive-console/Example09.InteractiveConsole.csproj" />
+    <Project Path="examples/10-real-product-validation/Example10.RealProductValidation.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Fortuitous.Json/Fortuitous.Json.csproj" />

@@ -1,4 +1,4 @@
-namespace Fortuitous.Example.RealWorld;
+namespace Fortuitous.Examples.RealProduct;
 
 /// <summary>
 /// The figures this simulation is checked against, and where each came from.

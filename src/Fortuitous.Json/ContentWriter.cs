@@ -29,7 +29,10 @@ namespace Fortuitous.Json
         {
             return new ContentDocument
             {
-                SchemaVersion = ContentReader.SupportedSchemaVersion,
+                // Always the current version, never the version the content arrived as. Writing
+                // normalises, and the declared version is a statement about the document being
+                // written rather than about the one it came from.
+                SchemaVersion = ContentReader.CurrentSchemaVersion,
                 RarityLadder = WriteLadder(catalogue),
                 Sets = WriteSets(catalogue),
                 Packs = packs.Count == 0 ? null : WritePacks(packs),
@@ -127,24 +130,7 @@ namespace Fortuitous.Json
                 var slot = pack.Slots[i];
                 var poolName = Register(slot.Pool, pack.Name, poolNames, byName, pools);
 
-                UpgradeDocument? upgrade = null;
-
-                if (slot.Upgrade is { } rule)
-                {
-                    upgrade = new UpgradeDocument
-                    {
-                        Numerator = rule.Numerator,
-                        Denominator = rule.Denominator,
-                        Pool = Register(rule.Pool, pack.Name, poolNames, byName, pools),
-                        Pity = rule.Pity is null
-                            ? null
-                            : new PityDocument
-                            {
-                                CounterKey = rule.Pity.CounterKey,
-                                Threshold = rule.Pity.Threshold,
-                            },
-                    };
-                }
+                var upgrade = WriteUpgrade(slot.Upgrade, pack.Name, poolNames, byName, pools);
 
                 // One entry per slot rather than collapsing runs into a count. Detecting runs
                 // would make the output depend on how slots happened to be adjacent, and 'count'
@@ -162,6 +148,43 @@ namespace Fortuitous.Json
                 Name = pack.Name,
                 Pools = pools,
                 Slots = slots,
+            };
+        }
+
+        /// <summary>
+        /// Writes an upgrade and every tier above it, registering each tier's pool.
+        /// </summary>
+        /// <remarks>
+        /// Recursive over the chain rather than over the first tier only. A writer that stopped
+        /// at the first tier would produce a document that loads without error and opens
+        /// differently — the failure mode round-tripping exists to catch, and the one a golden
+        /// file would report as a determinism break.
+        /// </remarks>
+        private static UpgradeDocument? WriteUpgrade(
+            SlotUpgrade? rule,
+            string packName,
+            Dictionary<CardPool, string> poolNames,
+            Dictionary<string, CardPool> byName,
+            List<PoolDocument> pools)
+        {
+            if (rule is null)
+            {
+                return null;
+            }
+
+            return new UpgradeDocument
+            {
+                Numerator = rule.Numerator,
+                Denominator = rule.Denominator,
+                Pool = Register(rule.Pool, packName, poolNames, byName, pools),
+                Pity = rule.Pity is null
+                    ? null
+                    : new PityDocument
+                    {
+                        CounterKey = rule.Pity.CounterKey,
+                        Threshold = rule.Pity.Threshold,
+                    },
+                Upgrade = WriteUpgrade(rule.Upgrade, packName, poolNames, byName, pools),
             };
         }
 

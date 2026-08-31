@@ -194,6 +194,33 @@ Absent both, v1 ships without it and documents within-pack duplicates as expecte
 >
 > **Verified against the product that triggered it:** the *Bloomburrow* simulation's duplicate-common rate falls from **23.197% to 0.000%** over 200,000 packs, with every published figure still reproduced.
 
+#### Upgrades chain
+
+A slot's upgrade may carry an upgrade of its own, so one slot can be several tiers deep:
+
+```
+rare  --1 in 8-->  mythic  --1 in 25-->  secret
+       pity: 30              pity: 200
+```
+
+Until this existed a slot carried **exactly one two-way branch**, and the ordinary shape of a modern trading-card product had to flatten into a single weighted pool. That cost two things: every card reported the same pool in provenance, so a product could not tell a mythic pull from a secret one in its own analytics; and because `PityRule` hangs off `SlotUpgrade`, only one tier per slot could carry bad-luck protection — "guaranteed mythic every 30, guaranteed secret every 200" was not expressible at all.
+
+> **BUILT 2026-08-31 (ROADMAP post-1.0 item 1).** Five questions were recorded when the item was written, deliberately left open so the work would start from the problem rather than from a shape somebody liked. Each is answered here with the argument, not the preference.
+>
+> **Chain, not list.** `SlotUpgrade.Upgrade` nests; `PackSlot.Upgrades` was rejected. The chain reads the way the product does — "if it upgraded, it might upgrade again" — and, decisively, it keeps each tier's odds **relative to the tier below**, which is how published odds sheets are written. A flat list cannot say whether "1 in 25" means of all packs or of mythics, and the ambiguity would be resolved differently by each author reading it. The chain says one in twenty-five *mythics*, and nothing else.
+>
+> **A tier is reached when the tier below it fires, and one upgrade roll is consumed per tier reached.** This is the one change to a documented property, and it is the reason the item said the draw order "must be decided deliberately rather than fallen into". A chained slot consumes a *variable* number of upgrade rolls — between one and the chain's depth. That is still deterministic given the same inputs, which is what §5.1 promises; `NextBounded`'s rejection loop already consumes a variable number of raw draws for the same reason. What it is **not** is a draw taken conditionally on an outcome the engine has already decided, which is the thing CONTRIBUTING §4 forbids and which pity still obeys.
+>
+> **A slot with one upgrade consumes exactly one roll, as it always did.** The M5.1 precedent applies unchanged: a feature that invalidated persisted seeds to buy a shape nobody had asked for would not be worth having. All six golden files pinned before this change are **byte-identical** after it, and the seventh pins the new behaviour.
+>
+> **Pity is per tier, and counts attempts at that tier.** Each tier carries its own rule and its own counter key. §4.2's "attempts, not packs" rule is what settles the reading: an attempt at the second tier happens when the second tier is reached, so "guaranteed at 30" on a second tier means thirty mythics rather than thirty packs — which is consistent with that tier's odds already being relative to the tier below. A guarantee *below* still reaches the tier above it: "reached" means the lower tier fired, not that it fired on its roll, or a player whose protection finally paid out would be denied the tier above and the guarantee would be worth less than the same result arrived at by luck.
+>
+> **Two tiers of one chain may not share a counter key**, and that is a build-time error. Sharing a key *between slots* stays deliberate and documented (§4.2). Within one chain there is no coherent reading — the lower tier firing zeroes the counter, and the tier above writes it again inside the same slot resolution, so it records neither tier's misses. Knowable when the pack is built, therefore reported when the pack is built (§7.1).
+>
+> **Composition needed no new thinking**, exactly as predicted: whichever pool the chain lands on feeds the existing reshaping path — removal, then duplicate protection, then the single selection roll — unchanged. The chain decides *which* pool; it takes no part in what happens to that pool afterwards.
+>
+> **Additive throughout.** Four members added across two assemblies, nothing removed or changed: `SlotUpgrade.Upgrade` and its five-argument constructor, `OpenedCard.UpgradeTier`, and `OpeningResultAssert.UpgradedToTier`.
+
 ### 4.2 Opening is a pure function
 
 ```
@@ -205,6 +232,8 @@ Pity counters, owned-collection state, and bad-luck protection arrive as an **ex
 **State goes out as well as in.** Counters advance during an opening, so the result carries them back out (`UpdatedPityCounters`); the engine holds nothing between openings. A caller who ignores them leaves the guarantee frozen at its first attempt, which is indistinguishable from bad luck.
 
 **Pity thresholds count attempts, not packs.** An attempt is one slot resolving an upgrade that carries the rule. A pack with two slots sharing a counter key advances it twice, so "guaranteed at 12" is not "guaranteed every 12 packs" unless the pack has exactly one such slot. Attempts are the honest unit — the alternative would make a guarantee depend on a pack's shape rather than on the rule.
+
+> **Read through an upgrade chain (§4.1), this rule settles the deeper tiers without needing a new one.** A tier is attempted when it is reached, and it is reached when the tier below it fires — so a guarantee on a second tier counts *mythics*, not packs, which is consistent with that tier's odds already being stated relative to the tier below. A slot can therefore advance two counters in one resolution, and in opposite directions: the lower tier firing zeroes its counter while the tier above misses and advances its own. `PackDefinition.PityCounterKeys` walks the whole chain for exactly this reason — a chain-blind implementation would hand a consumer half the keys, and the storage check below would pass while the deeper guarantee silently never arrived.
 
 **Counter keys are free strings, and a pack must be able to declare them.** Keys are addressed by name rather than by slot so that several slots, and several products, can deliberately share one guarantee — and because a counter outlives any particular pack definition in the caller's storage. The cost is a silent failure mode: a key that does not match what was persisted reads as zero misses forever, which again looks exactly like bad luck.
 
@@ -222,7 +251,9 @@ Pity counters, owned-collection state, and bad-luck protection arrive as an **ex
 
 ### 4.3 Result carries provenance
 
-`OpeningResult` returns the cards **plus how each was obtained**: source slot, pool, whether an upgrade fired and whether it was a roll or a pity rule, and what duplicate protection did to the draw.
+`OpeningResult` returns the cards **plus how each was obtained**: source slot, pool, whether an upgrade fired and whether it was a roll or a pity rule, how far up the slot's upgrade chain it went, and what duplicate protection did to the draw.
+
+> **The tier is reported structurally, not only by pool name.** Each tier of a chain is its own pool, so `PoolName` already distinguishes them — but only to somebody who knows the product's pool names, which makes "how often does the chain go all the way" a string-matching question against content. `UpgradeTier` answers it directly: 0 for no upgrade, 1 for the slot's own, 2 for the tier nested in that. `UpgradeSource` describes **that** tier — the one that produced the card — because "was this a lucky pull or did my protection pay out" is a question about the card in the player's hand. The tiers below it fired by definition, or the chain would not have reached this one; how each of *them* fired is deliberately not reported, on §11.1 grounds. Widening that later is additive.
 
 This serves reveal sequencing, analytics, audit trails, and "why did I get this?" debugging — **without core owning any presentation**. Result order is **authoring/slot order**; core defines no reveal ordering.
 
@@ -470,6 +501,12 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 
 | Date | Decision | Section | Direction |
 |---|---|---|---|
+| 2026-08-31 | Upgrades **chain** (`SlotUpgrade.Upgrade`) rather than listing on the slot, so each tier's odds stay relative to the tier below | §4.1, ROADMAP 1 | New — the first post-1.0 item, built |
+| 2026-08-31 | **One upgrade roll per tier reached**, so a chained slot consumes a variable number of draws; a single-upgrade slot consumes exactly one, and all six existing golden files are byte-identical | §4.1, §5.3 rule 4 | **Revised** — the draw order was documented as one roll per slot |
+| 2026-08-31 | Pity is **per tier** and counts attempts at that tier; a guarantee below still reaches the tier above | §4.1, §4.2 | New — follows from "attempts, not packs" |
+| 2026-08-31 | Two tiers of one chain sharing a pity counter key is a **build-time error**; sharing between slots stays legitimate | §4.1, §7.1 | New |
+| 2026-08-31 | `OpenedCard.UpgradeTier` reports the tier structurally; `UpgradeSource` describes that tier only, and per-tier history is not reported | §4.3, §11.1 | New |
+| 2026-08-31 | Content schema **version 2**: one optional nested field. Version 1 is still read; a document may not use a field newer than the version it declares | §7, CONTRIBUTING | New — the first schema bump |
 | 2026-08-29 | Individually identifiable instances deferred to post-v1; v1 is fungible-only | §1, §2.4 | **Revised** — reverses a binding v1 decision |
 | 2026-08-29 | Within-pack duplicates stay possible; without-replacement deferred to M5 against a recorded trigger | §4.1 | Confirmed, with a trigger attached |
 | 2026-08-29 | Pity thresholds count *attempts*, not packs | §4.2 | New — documents shipped behaviour |
@@ -501,6 +538,7 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 | 2026-08-31 | First published version is **`1.0.0-rc.1`**, not `1.0.0`: no device build and no external consumer have happened, and the `-rc` is what those two facts sound like as a version | §9, M8 | New |
 | 2026-08-31 | An `AlgorithmId` bump is a **major version** whatever SemVer permits, and is the changelog's opening line | §5.2, M8 | New — written down before it was needed |
 | 2026-08-31 | Coverage measured and gated over **core and `Fortuitous.Json` only**, generated code excluded; floors are a ratchet, not a target | §7.2 shape | New — `coverlet.collector` had been referenced but never collected |
+| 2026-08-31 | A rarity absent from the ladder raises a **`RarityNotOnLadder` diagnostic**, reported once per tier with a printing count; still not an error, because unranked tiers are legitimate | §2.5, §7.1 | New |
 | 2026-08-30 | Per-slot duplicate-protection opt-out **decided, not adopted**: v1 is context-level. Parked twice on triggers nobody fired; re-triggered on a consumer asking | §4.2, §12 Q3 | **Resolved** — by argument, the evidence having never been sought |
 | 2026-08-30 | Draw-without-replacement **built** as an opt-in pool property; reshapes before the single roll, so no extra draws and no seed invalidated | §4.1, M5.1 | Implemented as specified |
 | 2026-08-30 | Exhausting a without-replacement pool is a build-time error; duplicate protection's runtime `Exhausted` precedent deliberately not followed | §4.1, §7.1 | New |

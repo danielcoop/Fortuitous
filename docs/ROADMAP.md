@@ -109,7 +109,7 @@ The fastest way to find where the model breaks.
 
 - [x] Import a real set from Scryfall — *Bloomburrow* (`set:blb is:booster`), 261 playable printings plus 20 seasonal basics, matching the published 261-card main set exactly.
 - [x] Reconstruct that product's actual pack structure — the Play Booster, from Wizards' "Collecting Bloomburrow".
-- [x] Compare simulated pull rates against published odds — 200,000 packs in [`examples/Fortuitous.Example.RealWorld`](../examples/Fortuitous.Example.RealWorld).
+- [x] Compare simulated pull rates against published odds — 200,000 packs in [`examples/10-real-product-validation`](../examples/10-real-product-validation).
 - [x] Record every place the model resisted, and decide: fix, document, or accept — **[docs/M5-FINDINGS.md](M5-FINDINGS.md)**.
 
 **Three questions arrive here with their triggers already written down**, so they are settled by evidence rather than by whoever feels strongest at the time:
@@ -242,18 +242,396 @@ The release itself. Everything before this made the library correct; this makes 
 
 ---
 
-## Post-v1 (not scheduled)
+## M9 — rc.2: close the windows that are closing
 
-- **Content manifest tooling** — baseline format, verify command, CI recipe (ARCHITECTURE §7.2). Deferred so the format is not designed against a moving schema.
-- **Per-slot duplicate-protection opt-out** — decided against for v1 on 2026-08-30 (§4.2, §12 Q3), on the argument that protection describes the player rather than the pack. Additive if it ever arrives: an optional argument on a slot. **Retriggered by a consumer whose product protects some slots and not others** — a person asking, rather than a document somebody has to go and find.
-- **Individually identifiable instances** (ARCHITECTURE §2.4) — deferred from v1 on 2026-08-29. The collection read surface becomes a mixed bag of counts and instances; the count-shaped v1 interface is the fungible half of it, which is what makes this additive rather than breaking. M5 supplied no evidence either way; the test remains a set carrying serialized inserts.
-- **Serial/mint numbering** — layered on instance identity, and therefore behind it.
-- **`Fortuitous.Trading`** — transfer, marketplace, tradeable/locked states.
-- **`Fortuitous.Play`** — gameplay. The largest possible expansion; viable only while `Card` stays data-shaped.
+**The organising principle is what stops being possible, not what is most wanted.** `1.0.0-rc.1`
+carries no compatibility promise, so this is the last release where a *breaking* change costs
+nothing. Exactly one item below is breaking. The rest are here because they are cheap, and because
+shipping them in an rc means the first consumer meets the finished shape rather than the shape that
+was convenient.
 
-### Candidate packages — exploration, not commitments
+Ordered by how much is lost by skipping it.
 
-Two areas raised on 2026-08-30, recorded here so they are considered rather than assumed. **Neither is decided, and nothing below is a plan.** What follows is the shape each would take, the specific place each collides with a decision already made, and the trigger that would move it out of this section.
+- [ ] **1. Namespaces: flat `Fortuitous`, or one per domain area.** *Breaking. Expires at 1.0.0.*
+  The only decision on this list that cannot be revisited later — after the tag it is a package
+  deprecation and a type-forwarding shim. 42 public types currently sit in a single flat namespace
+  while the source sits in six domain folders. Costed both ways in
+  [STRUCTURE-REVIEW.md](STRUCTURE-REVIEW.md) D2, which recommends **keeping it flat and recording
+  that as a decision** rather than leaving it an accident. **Blocked on the owner**; everything else
+  here can proceed without it.
+
+- [ ] **2. Document the generator's thread-safety contract.** *Docs only. Highest value per word on
+  this list.* `Xoshiro256StarStar` holds four mutable `ulong` fields with no synchronisation, and
+  **nothing anywhere says so.** ASP.NET Core is a named integration target (§9), registering a
+  generator as a DI singleton is the natural move, and doing it silently destroys reproducibility
+  with no exception and no signal — the exact failure class this library exists to prevent. §6 and
+  [DETERMINISM.md](DETERMINISM.md) warn at length about *collections* mutating mid-opening; the
+  omission is conspicuous by comparison, and in an API this exhaustively documented, silence reads
+  as "no hazard here".
+
+- [ ] **3. A content identifier on `OpeningReplayRecord`.** *Additive: one optional property.* The
+  contract has four terms — seed, content, algorithm version, context (§5.1). The record carries
+  `AlgorithmId` (algorithm), `Ownership` and `PityCountersRead` (context); the seed is explicitly
+  the consumer's to persist. **Content is the one term with nothing recorded at all.** Ship a
+  content patch and every persisted seed replays differently, silently. Core cannot compute the
+  identifier — it owns no content — but it can carry one the consumer supplies, which is the
+  difference between a promise and a checkable promise. Also the missing input for verifiable
+  openings, below.
+
+- [ ] **4. `Rarity`-typed overloads on the authoring surface.** *Additive.* `WithRarityLadder`,
+  `AddCard`, and `CardFilter.Rarity`/`RarityAtLeast`/`RarityBetween` all take `string`, so the
+  validated `Rarity` struct cannot be used where it would help. Overloads let a consumer keep tier
+  names in one `static class` and get compile-time safety without reflection, without a casing
+  mismatch against JSON content, and without the rename hazard a C# enum introduces. Enum overloads
+  were considered and rejected — see the note below.
+
+- [ ] **5. Error-path tests for `PoolReader`.** *No API change.* At **66% line coverage** it is the
+  lowest real figure in either measured package, and the uncovered lines are largely error paths —
+  dangling pool references, odds-and-weights conflicts, malformed entries. §7.1 promises that every
+  document error names the failing path; that promise is only true where a test exercises it, and an
+  untested error branch is exactly where a confusing message hides. See [COVERAGE.md](COVERAGE.md).
+
+- [ ] **6. A structure audit test.** *Test only.* Enforce the dependency direction between the
+  domain folders the way `SelectionPathAuditTests` enforces the determinism rules — on every build,
+  with an allowlist that makes an exception a recorded decision. It buys the guarantee an assembly
+  split is usually reached for, at none of its cost ([STRUCTURE-REVIEW.md](STRUCTURE-REVIEW.md) D6).
+
+- [ ] **7. A glossary, and name `Catalogue` as the aggregate root.** *Docs only.* The ubiquitous
+  language is already consistent and load-bearing in error messages; it is simply not written down
+  in one place. `Catalogue`'s invariants are enforced at construction but never *called* invariants,
+  so a contributor can add a validation elsewhere without noticing they have split the consistency
+  boundary ([STRUCTURE-REVIEW.md](STRUCTURE-REVIEW.md) D5).
+
+- [ ] **8. Frame `RecordingCardCollection.AddOpening` explicitly.** *One sentence.* It is the
+  write-side fold, shipped in the package meant for test doubles, and reads as an endorsed write
+  path. Say what it is, or promote it deliberately — but not by accident
+  ([STRUCTURE-REVIEW.md](STRUCTURE-REVIEW.md) D3).
+
+**Exit criteria:** the namespace question is answered either way; nothing that would be harder after
+a 1.0 tag remains undone.
+
+> **Why enum overloads are not on this list.** They are technically fine — `where T : struct, Enum`
+> compiles at this `LangVersion` — and they fail on three specifics. `Tier.Mythic.ToString()` is
+> `"Mythic"` while all content and examples use `"mythic"`, and `Rarity` compares ordinally, so an
+> enum-authored catalogue and a JSON-authored one silently disagree. `Enum.ToString()` is
+> metadata-dependent under IL2CPP stripping — the same category as the M4-to-M6 regression, on the
+> primary target, unverifiable before a device build. And renaming an enum member is a
+> compile-time-safe refactor that silently changes the persisted string, so the type safety hides
+> the very hazard it appears to remove. Above all, **enums can only protect code-authored content**;
+> the JSON path, which is how a real game ships content, gets nothing. `RarityNotOnLadder` (M8)
+> protects both paths and cost no API at all.
+
+---
+
+## M10 — 1.0.0: verification, not code
+
+**Nothing in this milestone is a feature.** Every item is a form of "has this actually run somewhere
+that is not this machine?" — which is the whole content of the `-rc` suffix
+([VERSIONING.md](VERSIONING.md)).
+
+- [ ] **1. CI green on the release commit.** The ARM64 legs have never seen M5.1 or M7, and the
+  coverage job added in M8 has never run at all. The cross-platform golden-file check is the
+  strongest determinism evidence this project has, and it is currently evidence about an older
+  commit.
+- [ ] **2. A Unity IL2CPP device build**, exercising content loading. This is the single strongest
+  reason the version says `-rc`: the M4-to-M6 serialization regression passed every test, matched
+  every golden file byte for byte, and would have failed here and nowhere else.
+- [ ] **3. A Godot AOT export**, for the same reason.
+- [ ] **4. One real consumer shipping something.** Not a checkbox that can be ticked alone — but
+  most of ARCHITECTURE §12 and the list below defer on triggers of the form *"a consumer asks"*,
+  and those triggers cannot fire with no consumers. Everything downstream is waiting on this.
+- [ ] **5. Tag `1.0.0`** and clear `VersionSuffix`.
+
+**Exit criteria:** the two device builds have happened, CI is green on the tagged commit, and the
+`-rc` suffix has nothing left to mean.
+
+---
+
+## Post-1.0, in priority order
+
+Ordering rationale is in each entry. Items further down are frequently *blocked* by items above
+rather than merely less important — where that is true it is stated.
+
+### 1 — Multi-tier upgrade slots — **BUILT 2026-08-31**
+
+> **Shipped the day it was ranked.** The five questions below were recorded before any code was
+> written, deliberately, so the work would start from the problem rather than from a shape
+> somebody liked. They are kept here as they were asked, each followed by the answer and the
+> argument that produced it; the decisions themselves live in ARCHITECTURE §4.1 and §13.
+>
+> **Cost:** four public members across two assemblies, nothing removed or changed. All six golden
+> files pinned before the change are byte-identical after it, and a seventh pins a three-deep
+> chain across twenty packs. 266 tests passing; coverage 86.4% line on core, up from the floor.
+>
+> **It landed before the 1.0 tag rather than after it.** This list is ordered by priority and is
+> not gated on the tag — and an additive change is cheapest to make while the release is still a
+> candidate, because the alternative is shipping 1.0 knowing the most ordinary product shape is
+> unavailable. M8's remaining items are unaffected: no device build, no external consumer, and
+> nothing here changes `AlgorithmId`.
+
+**Ranked first on 2026-08-31, over instance identity, on an adoption argument.** Both were credible
+firsts and the roadmap carried them tied: one removes a blocker to *adoption*, the other removes a
+blocker to *four other items on this list*. The tie broke toward adoption because the library has
+**no consumers**, and almost every remaining trigger in ARCHITECTURE §12 and on this list is of the
+form *"a consumer asks"*. A trigger that needs a consumer cannot fire without one, so the fastest
+route to the rest of the roadmap is to stop being unusable for the most ordinary product shape.
+
+#### The limitation
+
+`PackSlot.Upgrade` is a single optional `SlotUpgrade`, and `SlotUpgrade` does not nest. A slot
+therefore carries **exactly one two-way branch**:
+
+```
+rare pool  --1 in 8-->  mythic pool          one PityRule, on that branch
+```
+
+The ordinary shape of a modern Pokémon or Yu-Gi-Oh product is three deep:
+
+```
+rare  --1 in 8-->  mythic  --1 in 25-->  secret
+       pity: 30              pity: 200
+```
+
+Today that must flatten into one weighted pool, which costs two things. Every card reports the same
+pool name in provenance, so a product cannot tell a mythic pull from a secret one in its own
+analytics. And because `PityRule` hangs off `SlotUpgrade`, **only one tier per slot can carry
+bad-luck protection** — "guaranteed mythic every 30, guaranteed secret every 200" is not
+expressible at all.
+
+#### The questions it had to answer, and how each was answered
+
+Recorded before the work started, so it began from the problem rather than from a shape somebody
+liked. The questions are as they were asked; the answers were written after.
+
+- **Chain or list.** A nested `SlotUpgrade.Upgrade`, or an ordered `PackSlot.Upgrades`. The chain
+  reads the way the product does — "if it upgraded, it might upgrade again" — and keeps each tier's
+  odds relative to the tier below, which is how odds sheets are written. The list is flatter but
+  makes "1 in 25" ambiguous between *of all packs* and *of mythics*.
+
+  > **Chain.** The ambiguity decided it: a flat list leaves "1 in 25" to be resolved differently by
+  > each author who reads it, and a pack format whose central number means two things is worse than
+  > a slightly deeper one. `SlotUpgrade.Upgrade` says one in twenty-five *mythics* and cannot say
+  > anything else.
+
+- **Draw order, which is contractual (CONTRIBUTING §4).** Today one upgrade roll is consumed per
+  slot, unconditionally, even when pity will override it. With N tiers the natural implementation
+  rolls the next tier only when the previous fired — a *variable* number of draws per slot. That is
+  still deterministic given the same inputs, but it is a change to a documented property and must be
+  decided deliberately rather than fallen into.
+
+  > **One roll per tier reached; the variable count is accepted, and CONTRIBUTING §4 rewritten to
+  > say so.** The rule that actually protects the contract is not "a fixed number of draws" — it is
+  > "the same inputs consume the same draws", and `NextBounded`'s rejection loop already consumes a
+  > variable number of raw draws under that same reading. What stays forbidden is unchanged and is
+  > still obeyed: a mechanic that decides an outcome must not take a draw of its own, which is why
+  > pity still overrides a roll already consumed rather than skipping it.
+
+- **Opt-in, on M5.1's precedent.** A slot with one upgrade must consume exactly the draws it does
+  today and produce byte-identical golden files, or the feature invalidates every persisted seed to
+  buy a shape nobody had yet asked for. This is the constraint that made without-replacement
+  shippable after the freeze, and it applies unchanged.
+
+  > **Held, and it is the load-bearing result.** A slot with one upgrade rolls once, as it always
+  > did. All six pre-existing golden files are byte-identical, which is the same claim over whole
+  > pack outcomes rather than over a draw count. The new golden file adds its tier marker only past
+  > the first tier, precisely so the old files did not have to be regenerated for formatting — a
+  > golden file regenerated on reflex protects nothing.
+
+- **What provenance reports.** `OpenedCard.PoolName` already distinguishes the tiers for free, since
+  each tier is its own pool. What it cannot currently say is *which* tier fired —
+  `UpgradeSource` is `None`/`Roll`/`Pity` with no depth.
+
+  > **`OpenedCard.UpgradeTier`**, an int: 0, 1, 2. `UpgradeSource` was left alone — widening an
+  > enum shipped in a public API is permanent, and the depth is not a *kind* of source. It
+  > describes the tier that produced the card; how the tiers below it fired is deliberately not
+  > reported, on §11.1 grounds, and adding it later is additive.
+
+- **Pity keys.** Each tier carries its own `PityRule` and counter key.
+  `PackDefinition.PityCounterKeys` already collects distinct keys across slots, so it extends
+  without change — worth confirming rather than assuming.
+
+  > **Confirmed to be wrong, which is why it was worth confirming.** The collection read
+  > `slots[i].Upgrade?.Pity` — one level — so it would have returned half the keys of a chained
+  > pack and a consumer's storage check would have passed while the deeper guarantee silently never
+  > arrived. It now walks the chain. The one genuinely new rule is that two tiers of *one chain*
+  > may not share a key: the lower tier firing zeroes the counter and the tier above writes it
+  > again inside the same slot resolution, so it records neither tier's misses. Refused when the
+  > pack is built. Sharing between separate slots is untouched.
+
+Composition needs no new thinking: whichever pool the chain lands on feeds the existing reshaping
+path (removal, then duplicate protection, then the single selection roll) unchanged.
+
+> **Confirmed on contact.** The reshaping path was not edited at all — the chain resolves to a
+> pool and hands it over, which is the whole interaction.
+
+**Additive**, so it does not disturb the frozen surface.
+
+> **Four members added, none removed or changed:** `SlotUpgrade.Upgrade`, its five-argument
+> constructor, `OpenedCard.UpgradeTier`, and `OpeningResultAssert.UpgradedToTier`. A fifth
+> parameter on the existing `SlotUpgrade` constructor would have been the smaller-looking option
+> and was rejected: an optional parameter changes a signature rather than adding one.
+>
+> **One thing was not additive and had to be decided on its own terms: the content schema.** The
+> nested field is a schema change, and CONTRIBUTING requires a version bump plus a decision about
+> what the loader does with the old version. Version 2 reads version 1 unchanged — it added an
+> optional field and changed the meaning of nothing — and refuses a document that *uses* the new
+> field while declaring version 1, which would otherwise load here and be silently misread by the
+> build it claims to target. This is the first schema bump, so it also set the precedent.
+
+**What would have reversed the ranking:** a consumer arriving with a storage or trading requirement
+before this shipped. It did not arrive, and the entry below is now first.
+
+### 2 — Individually identifiable instances (ARCHITECTURE §2.4)
+
+Deferred from v1 on 2026-08-29. The collection read surface becomes a mixed bag of counts and
+instances; the count-shaped v1 interface is the fungible half, which is what makes this additive
+rather than breaking. M5 supplied no evidence either way.
+
+**The bottleneck on this list.** Serial numbering, tokenisation, trading and a storage schema are
+all downstream — a storage package shipped before this decision ships a schema known to need
+migrating, and tokenisation cannot begin at all, because a non-fungible token is an instance by
+definition. It is second rather than first only because four things being blocked by it is not the
+same as four things being *wanted*, and none of the four has a consumer asking yet either.
+
+### 3 — Content manifest tooling (ARCHITECTURE §7.2)
+
+Baseline format, verify command, CI recipe. Deferred originally so the format was not designed
+against a moving schema; the schema has now been frozen through a release.
+
+Ranked below the two above because **M9's content identifier does the acute half of the job** — it
+lets a consumer record *which* content an opening ran against. The manifest does the other half:
+diffing two content versions to catch undeclared drift, chiefly regeneration re-mint, where a
+generator silently mints fresh ids without recording aliases. Valuable, narrower, and the alias
+decision (§3.4) already covers the worst case by catching id reuse at load time.
+
+### 4 — `Fortuitous.Storage` / `Fortuitous.EntityFrameworkCore`
+
+**Blocked on instance identity**, which decides the schema. The full analysis is retained below —
+the write side has been hand-rolled three times in this repository, and the four things a real EF
+implementation must get right are already recorded. Targets `net8.0`+, which is principled rather
+than accidental: a game must load its content, but a game does not run EF Core.
+
+### 5 — Verifiable openings (commit-reveal)
+
+**Not blocked on instance identity** — it verifies an opening, not an owner — but it *is* blocked on
+a canonical content hash, which is item 3, and on a canonical replay serialization that §5.4
+deliberately declined to define. Nearly free once those exist, and §5.4 already names server-side
+verification as a stated use case. See the analysis retained below.
+
+### 6 — Make pool reshaping itself cheaper
+
+M7 removed the *redundant* reshaping; a protected opening still costs **21× an unprotected one**
+(14.5 µs against 668 ns) because reshaping an 81-entry pool is genuinely expensive. It is now done
+the fewest times a correct implementation can. Making it cheaper is a different question, it has no
+measurement behind it, and §10's posture is that it stays here until it does.
+
+### 7 — Serial / mint numbering
+
+Layered on instance identity, and therefore strictly behind it.
+
+### 8 — `Fortuitous.Trading`
+
+Transfer, marketplace, tradeable/locked states. Behind instance identity. Requires core to own
+mutation and transactions, which is why it is a package rather than a feature (§1).
+
+### 9 — `Fortuitous.Play`
+
+Gameplay. The largest possible expansion, and viable only while `Card` stays data-shaped — which is
+a property to keep protecting, not a milestone to schedule.
+
+### Unranked: per-slot duplicate-protection opt-out
+
+Decided against for v1 on 2026-08-30 (§4.2, §12 Q3), on the argument that protection describes the
+player rather than the pack. Additive if it ever arrives: an optional argument on a slot.
+**Unranked deliberately** — it is not waiting for a slot in a queue, it is waiting for a consumer
+whose product protects some slots and not others. A person asking, rather than a document somebody
+has to go and find.
+
+---
+
+## Not scheduled — an agent harness with an orchestrator, for development
+
+**Recorded to be considered rather than assumed. Nothing here is decided, and none of it is a
+plan.** It describes how Fortuitous might be *developed*, not anything it would ship, so it blocks
+no release and appears on no milestone.
+
+[Everything Claude Code](https://github.com/affaan-m/everything-claude-code) (ECC) is the reference
+point: an open-source agent harness for Claude Code — specialised sub-agents, a skill library, hooks
+that fire on tool events, rules that always apply, and MCP configuration, arranged as a layered
+pipeline from command intake through agent dispatch to output validation. **Adopting it wholesale is
+out of proportion to a three-package library**; what is worth keeping on the list is its shape.
+
+### Why the shape is a fit here specifically
+
+This repository already runs on encodable discipline — the determinism rules of CONTRIBUTING §4, the
+"default to `internal`" rule, the golden files, the approved API listings, the coverage floors, the
+requirement that a deferred question carries a trigger. Most of it currently lives as **prose in
+`CLAUDE.md` that a contributor is trusted to have read.** Rules and hooks are the mechanism for
+making that enforced rather than remembered, which is the argument `SelectionPathAuditTests` already
+makes about the determinism audit: *an audit performed once is a fact about one afternoon; an audit
+that runs on every build is a property of the codebase.*
+
+### What an orchestrator would actually be for
+
+Not decomposing the work. The consistent shape of every milestone here is **change → prove the
+contract still holds → record the decision → attach a trigger if something was deferred**, and the
+first step is the one that checks itself: it compiles, the tests run, the failure is immediate. The
+drift lives in the last three. An orchestrator's job would be to make that tail happen every time
+rather than when somebody remembers — dispatching the verification and the recording, not splitting
+the implementation.
+
+Three roles are the candidates, and each has an actual near-miss behind it rather than a job title:
+
+- **Adversarial verification.** M7's without-replacement exclusion was proved by deliberately
+  routing those pools through the cache and confirming three tests failed with the predicted
+  symptom. **Nothing in the repository forced that**; it was a choice, and a guard nobody has seen
+  fire is a guard nobody has checked.
+- **Cold-context review.** The golden files and approved listings are the safety net, and they are
+  currently read by whoever wrote the change. This is the one role whose separation is principled:
+  its value comes from *not* sharing the author's assumptions.
+- **Documentation discipline.** Whether every decision got a §13 row, whether a deferral's trigger
+  is one that arrives on its own — this repository's own meta-rule, violated twice historically
+  before per-slot duplicate protection was settled by argument instead.
+
+### What would deliberately not be taken
+
+- **The full role pipeline** — requirement validator, planner, coder, tester, doc writer as separate
+  stages. Two reasons, both specific to this codebase. **The tests here are design artefacts:**
+  M7's differential test works by building a pack whose slots hold *equal-but-distinct* pool objects
+  so they miss an identity-keyed cache, which is underivable from a specification — it required
+  knowing how the cache was keyed. And **the docs here are reasoning, not description:** the
+  benchmark note explaining that M7 over-delivered because M6's instrument held the uncommon slots
+  fixed in *both* rows is not in the diff.
+- **Framework skill packs.** Irrelevant to a dependency-free `netstandard2.1` library.
+- **Parallel implementation agents.** The seams here are folder-deep, not assembly-deep — `Opening/`
+  builds `CardPool` through an internal constructor ([STRUCTURE-REVIEW.md](STRUCTURE-REVIEW.md)
+  §3.1). Two agents working the pool-reshaping path concurrently share one safety net, and the
+  golden files would then report a failure neither could be assigned. That is the M5.1-before-M7
+  argument, made for humans and holding harder for agents.
+
+### Triggers
+
+- **A second contributor**, at which point the discipline stops being one person's habit and the
+  cost of it living in prose becomes real.
+- **A real seam arriving** — `Fortuitous.Storage`, `Trading` or `Play` as separate assemblies with
+  independent suites, which is the point parallel work becomes possible rather than merely parallel.
+- **A defect that a named role would demonstrably have caught**, with the miss named by a person
+  rather than the role named by a framework.
+
+> **If any of this is ever built, the deterministic layers come first.** Rules, hooks and commands
+> are checkable, cheap, and run every time; an agent is stochastic, costs a cold start, and runs
+> when somebody invokes it. **Anything expressible as a check should be a check** — which is also
+> why the count is three roles rather than sixty: that is how much of the work here is judgement
+> rather than procedure.
+
+---
+
+## Reference: the two candidate packages in detail
+
+Supporting analysis for items 4 and 5 above, written on 2026-08-30 and kept because the collisions
+it identifies have not changed. **Neither package is committed.**
+
+Two areas recorded here so they are considered rather than assumed. **Neither is decided, and nothing below is a plan.** What follows is the shape each would take, the specific place each collides with a decision already made, and the trigger that would move it out of this section.
 
 > **They share a prerequisite, and it is already on this list.** Both a storage schema and anything token-shaped have to know whether a collection is *counts* or *instances* — ARCHITECTURE §2.4, deferred post-v1. A storage package shipped before that decision ships a schema known to need migrating; tokenisation cannot begin before it at all, because a non-fungible token is an instance by definition. **Instance identity is the gate on both**, which makes it the more valuable thing to settle first.
 
@@ -319,6 +697,9 @@ This one is worth noting is *not blocked* on instance identity. It verifies an o
 - **The feature (M5.1) precedes the optimisation (M7)**, even though both rewrite the same pool-reshaping path. They share one safety net — the golden files — and if that net catches something while both are in flight, "the new pool property changed a draw, as intended" and "the cache is wrong" are indistinguishable from the diff. Separated, each has exactly one explanation.
 - **The optimisation (M7) precedes the tag (M8)** although it changes no API and could ship as a patch. The cost of waiting is not technical: it is that consumers size their infrastructure against the first number they see.
 - **`Fortuitous.Scenarios` ships with M1, not later**, because every subsequent milestone is tested through it.
+
+- **Adoption outranked the bottleneck, post-1.0.** Multi-tier upgrade slots and instance identity were ranked tied, and the tie broke toward the one that unblocks *users* rather than the one that unblocks four other roadmap items. The reasoning is that this list is largely gated on triggers of the form "a consumer asks", and those cannot fire with no consumers — so clearing the most likely reason a real product cannot adopt the library is what makes the rest of the roadmap reachable. Recorded with what would reverse it: a person arriving with a storage or trading requirement outranks an inference drawn from product structure.
+
 - **Open questions carry written triggers, not intentions.** Three decisions were parked until M5 (ARCHITECTURE §12), each naming the evidence that would settle it, recorded *before* the evidence arrived — a question deferred without a trigger is not deferred, it is forgotten, and it gets decided under deadline by whoever is holding it.
 
   All three are now closed, and the way they closed is the more useful lesson. One fired cleanly on evidence (within-pack duplicates). One found no evidence either way and its deferral stands, with the evidence source named for next time (instance identity). And one was **settled by argument after its trigger failed twice** — per-slot duplicate protection could never have been answered by the physical product M5 examined, and its re-scoped trigger named a digital product nobody then went looking for. A trigger that names a document somebody must go and find is a trigger that quietly does not exist. Its replacement names a person asking, which is a thing that arrives on its own.

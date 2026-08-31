@@ -56,7 +56,7 @@ public sealed class GoldenWriter
                 .Append(Pad("slot=" + card.SlotName, 20))
                 .Append(Pad("pool=" + card.PoolName, 24))
                 .Append(Pad("card=" + card.Card.Id.Value, 20))
-                .Append(Pad("upgrade=" + card.UpgradeSource, 16))
+                .Append(Pad("upgrade=" + card.UpgradeSource + Tier(card), 16))
                 .Append("dup=").Append(card.DuplicateProtection)
                 .Append('\n');
         }
@@ -70,6 +70,18 @@ public sealed class GoldenWriter
     }
 
     public string ToText() => _text.ToString();
+
+    /// <summary>
+    /// The upgrade chain tier, as <c>@2</c>, written only past the first tier.
+    /// </summary>
+    /// <remarks>
+    /// A column of its own would have rewritten every pre-existing golden file to add "tier=1"
+    /// or "tier=0" to lines whose behaviour had not changed — and a golden file that gets
+    /// regenerated for formatting is one nobody reads carefully afterwards. Written this way,
+    /// every file pinned before multi-tier upgrades existed is byte-identical after them, which
+    /// is itself the evidence that the feature is opt-in.
+    /// </remarks>
+    private static string Tier(OpenedCard card) => card.UpgradeTier > 1 ? "@" + card.UpgradeTier : string.Empty;
 
     private static string Counters(PityCounters counters)
     {

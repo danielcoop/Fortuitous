@@ -1,5 +1,5 @@
 using Fortuitous;
-using Fortuitous.Example.RealWorld;
+using Fortuitous.Examples.RealProduct;
 using Fortuitous.Json;
 
 // Modelling a real product end to end (ROADMAP M5): real card data from Scryfall, a pack

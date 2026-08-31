@@ -29,7 +29,8 @@ namespace Fortuitous
             string slotName,
             string poolName,
             UpgradeSource upgradeSource = UpgradeSource.None,
-            DuplicateProtectionOutcome duplicateProtection = DuplicateProtectionOutcome.NotApplied)
+            DuplicateProtectionOutcome duplicateProtection = DuplicateProtectionOutcome.NotApplied,
+            int upgradeTier = 0)
         {
             Card = card ?? throw new ArgumentNullException(nameof(card));
             SlotIndex = slotIndex;
@@ -37,6 +38,7 @@ namespace Fortuitous
             PoolName = poolName ?? throw new ArgumentNullException(nameof(poolName));
             UpgradeSource = upgradeSource;
             DuplicateProtection = duplicateProtection;
+            UpgradeTier = upgradeTier;
         }
 
         /// <summary>The printing drawn.</summary>
@@ -55,7 +57,30 @@ namespace Fortuitous
         public bool WasUpgraded => UpgradeSource != UpgradeSource.None;
 
         /// <summary>Whether the upgrade came from the roll or from bad-luck protection.</summary>
+        /// <remarks>
+        /// It describes the <b>tier named by <see cref="UpgradeTier"/></b> — the one that
+        /// actually produced this card. In a chain, a lower tier may have fired on its roll and
+        /// the one above it on pity, or the reverse; what a player is asking when they ask this
+        /// question is why they got <i>this</i> card, and the answer is what the last tier did.
+        /// The lower tiers fired by definition, or the chain would not have reached this one.
+        /// </remarks>
         public UpgradeSource UpgradeSource { get; }
+
+        /// <summary>
+        /// How far up the slot's upgrade chain this card came from: 0 for none, 1 for the slot's
+        /// own upgrade, 2 for the tier nested in that, and so on (ARCHITECTURE.md §4.3).
+        /// </summary>
+        /// <remarks>
+        /// <see cref="PoolName"/> already distinguishes the tiers, since each is its own pool,
+        /// but only by name — a product reading provenance for analytics would have to know its
+        /// own pool names to tell a mythic pull from a secret one. This says it structurally.
+        /// <para>
+        /// A slot with a single upgrade reports 1 when it fires and 0 when it does not, which is
+        /// exactly <see cref="WasUpgraded"/>; the value only carries new information for a slot
+        /// authored with more than one tier.
+        /// </para>
+        /// </remarks>
+        public int UpgradeTier { get; }
 
         /// <summary>What duplicate protection did to this draw, if anything.</summary>
         public DuplicateProtectionOutcome DuplicateProtection { get; }
@@ -66,10 +91,14 @@ namespace Fortuitous
         /// </returns>
         public override string ToString()
         {
+            // The tier is named only past the first, so a single-upgrade slot reads exactly as
+            // it always has and the extra word appears only where it says something.
+            var tier = UpgradeTier > 1 ? $" to tier {UpgradeTier}" : string.Empty;
+
             var origin = UpgradeSource switch
             {
-                UpgradeSource.Roll => $" (upgraded, pool '{PoolName}')",
-                UpgradeSource.Pity => $" (upgraded by pity, pool '{PoolName}')",
+                UpgradeSource.Roll => $" (upgraded{tier}, pool '{PoolName}')",
+                UpgradeSource.Pity => $" (upgraded{tier} by pity, pool '{PoolName}')",
                 _ => $" (pool '{PoolName}')",
             };
 

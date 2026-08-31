@@ -19,8 +19,20 @@ namespace Fortuitous.Json
     /// </remarks>
     internal static class ContentReader
     {
-        /// <summary>The only schema version this build understands.</summary>
-        internal const int SupportedSchemaVersion = 1;
+        /// <summary>The schema version this build writes, and the newest it reads.</summary>
+        internal const int CurrentSchemaVersion = 2;
+
+        /// <summary>
+        /// The oldest schema version this build reads.
+        /// </summary>
+        /// <remarks>
+        /// Version 1 is read unchanged rather than migrated, because version 2 added one
+        /// optional field and changed the meaning of none: a version-1 document says exactly
+        /// what it always said. What the version gate still does is refuse the reverse — a
+        /// document claiming version 1 while using a version-2 field, which would otherwise load
+        /// on this build and be silently misread by the version-1 build it claims to target.
+        /// </remarks>
+        internal const int MinimumSchemaVersion = 1;
 
         internal static LoadedContent Read(ContentDocument document)
         {
@@ -38,19 +50,42 @@ namespace Fortuitous.Json
             {
                 throw new JsonContentException(
                     "Document has no 'schemaVersion'. Every content document must declare one, so that a " +
-                    $"document outlives the code that wrote it. This build reads version {SupportedSchemaVersion}.");
+                    $"document outlives the code that wrote it. This build reads versions " +
+                    $"{MinimumSchemaVersion} to {CurrentSchemaVersion}.");
             }
 
-            if (document.SchemaVersion != SupportedSchemaVersion)
+            if (document.SchemaVersion > CurrentSchemaVersion)
             {
                 throw new JsonContentException(
-                    $"Document declares schema version {document.SchemaVersion}, but this build reads version " +
-                    $"{SupportedSchemaVersion}. " +
-                    (document.SchemaVersion > SupportedSchemaVersion
-                        ? "It was written by a newer version of Fortuitous. Upgrade rather than guessing at fields " +
-                          "this build does not know about."
-                        : "Older versions are refused rather than migrated silently; no migration path exists yet " +
-                          "because no earlier version was ever published."));
+                    $"Document declares schema version {document.SchemaVersion}, but this build reads up to " +
+                    $"version {CurrentSchemaVersion}. It was written by a newer version of Fortuitous. Upgrade " +
+                    "rather than guessing at fields this build does not know about.");
+            }
+
+            if (document.SchemaVersion < MinimumSchemaVersion)
+            {
+                throw new JsonContentException(
+                    $"Document declares schema version {document.SchemaVersion}, which this build no longer " +
+                    $"reads; the oldest it reads is {MinimumSchemaVersion}.");
+            }
+        }
+
+        /// <summary>
+        /// Refuses a document that uses a field newer than the version it declares.
+        /// </summary>
+        /// <remarks>
+        /// The version number is a claim about what a reader must understand, so a document may
+        /// not quietly outrun its own claim. Without this a document written by hand at version
+        /// 1 with a nested upgrade would load correctly here and be misread — a whole tier of a
+        /// pack missing — by the version-1 build it says it targets.
+        /// </remarks>
+        private static void RequireVersion(int declared, int required, string feature, string path)
+        {
+            if (declared < required)
+            {
+                throw new JsonContentException(
+                    $"{path} uses {feature}, which is schema version {required}, but the document declares " +
+                    $"version {declared}. Raise 'schemaVersion' to {required}.");
             }
         }
 
@@ -179,13 +214,17 @@ namespace Fortuitous.Json
 
             for (var i = 0; i < documents.Count; i++)
             {
-                packs.Add(BuildPack(documents[i], catalogue, $"packs[{i}]"));
+                packs.Add(BuildPack(documents[i], catalogue, $"packs[{i}]", document.SchemaVersion));
             }
 
             return packs;
         }
 
-        private static PackDefinition BuildPack(PackDocument document, Catalogue catalogue, string path)
+        private static PackDefinition BuildPack(
+            PackDocument document,
+            Catalogue catalogue,
+            string path,
+            int schemaVersion)
         {
             var name = Require(document.Name, $"{path}.name");
             var builder = new PackDefinitionBuilder(catalogue, name);
@@ -219,7 +258,7 @@ namespace Fortuitous.Json
 
             for (var i = 0; i < slots.Count; i++)
             {
-                AddSlot(builder, slots[i], pools, name, $"{path}.slots[{i}]");
+                AddSlot(builder, slots[i], pools, name, $"{path}.slots[{i}]", schemaVersion);
             }
 
             return builder.Build();
@@ -230,7 +269,8 @@ namespace Fortuitous.Json
             SlotDocument slot,
             Dictionary<string, CardPool> pools,
             string packName,
-            string path)
+            string path,
+            int schemaVersion)
         {
             var name = Require(slot.Name, $"{path}.name");
             var pool = ResolvePool(Require(slot.Pool, $"{path}.pool"), pools, packName, $"{path}.pool");
@@ -242,34 +282,60 @@ namespace Fortuitous.Json
                     $"{path}.count is {count}. A slot count must be greater than zero; omit the slot instead.");
             }
 
-            SlotUpgrade? upgrade = null;
-
-            if (slot.Upgrade is { } document)
-            {
-                var upgradePath = $"{path}.upgrade";
-                var upgradePool = ResolvePool(
-                    Require(document.Pool, $"{upgradePath}.pool"),
-                    pools,
-                    packName,
-                    $"{upgradePath}.pool");
-
-                PityRule? pity = null;
-
-                if (document.Pity is { } pityDocument)
-                {
-                    pity = Build(
-                        () => new PityRule(
-                            Require(pityDocument.CounterKey, $"{upgradePath}.pity.counterKey"),
-                            pityDocument.Threshold),
-                        $"{upgradePath}.pity");
-                }
-
-                upgrade = Build(
-                    () => new SlotUpgrade(document.Numerator, document.Denominator, upgradePool, pity),
-                    upgradePath);
-            }
+            var upgrade = BuildUpgrade(slot.Upgrade, pools, packName, $"{path}.upgrade", schemaVersion);
 
             builder.AddSlots(count, name, pool, upgrade);
+        }
+
+        /// <summary>
+        /// Reads one tier of an upgrade chain, and the tiers above it (ARCHITECTURE.md §4.1).
+        /// </summary>
+        /// <remarks>
+        /// Recursive, and deliberately built from the top down: a <c>SlotUpgrade</c> is
+        /// immutable and takes the tier above it at construction, so the innermost tier is the
+        /// one finished first. Depth is bounded by the document, and a chain cannot be cyclic
+        /// because JSON nesting cannot be.
+        /// </remarks>
+        private static SlotUpgrade? BuildUpgrade(
+            UpgradeDocument? document,
+            Dictionary<string, CardPool> pools,
+            string packName,
+            string path,
+            int schemaVersion)
+        {
+            if (document is null)
+            {
+                return null;
+            }
+
+            var upgradePool = ResolvePool(
+                Require(document.Pool, $"{path}.pool"),
+                pools,
+                packName,
+                $"{path}.pool");
+
+            PityRule? pity = null;
+
+            if (document.Pity is { } pityDocument)
+            {
+                pity = Build(
+                    () => new PityRule(
+                        Require(pityDocument.CounterKey, $"{path}.pity.counterKey"),
+                        pityDocument.Threshold),
+                    $"{path}.pity");
+            }
+
+            SlotUpgrade? next = null;
+
+            if (document.Upgrade is not null)
+            {
+                RequireVersion(schemaVersion, 2, "a nested upgrade tier", $"{path}.upgrade");
+                next = BuildUpgrade(document.Upgrade, pools, packName, $"{path}.upgrade", schemaVersion);
+            }
+
+            return Build(
+                () => new SlotUpgrade(document.Numerator, document.Denominator, upgradePool, pity, next),
+                path);
         }
 
         private static CardPool ResolvePool(

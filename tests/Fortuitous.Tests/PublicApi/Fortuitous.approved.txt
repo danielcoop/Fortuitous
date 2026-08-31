@@ -115,6 +115,7 @@ sealed class Fortuitous.OpenedCard
     property Fortuitous.UpgradeSource UpgradeSource { get; }
     property bool WasUpgraded { get; }
     property int SlotIndex { get; }
+    property int UpgradeTier { get; }
     property string PoolName { get; }
     property string SlotName { get; }
     string ToString()
@@ -210,8 +211,10 @@ sealed class Fortuitous.SetDefinition
 
 sealed class Fortuitous.SlotUpgrade
     .ctor(uint numerator, uint denominator, Fortuitous.CardPool pool, Fortuitous.PityRule pity = default)
+    .ctor(uint numerator, uint denominator, Fortuitous.CardPool pool, Fortuitous.PityRule pity, Fortuitous.SlotUpgrade upgrade)
     property Fortuitous.CardPool Pool { get; }
     property Fortuitous.PityRule Pity { get; }
+    property Fortuitous.SlotUpgrade Upgrade { get; }
     property uint Denominator { get; }
     property uint Numerator { get; }
     string ToString()

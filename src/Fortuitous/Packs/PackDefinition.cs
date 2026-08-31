@@ -48,7 +48,8 @@ namespace Fortuitous
         public IReadOnlyList<PackSlot> Slots => _slots;
 
         /// <summary>
-        /// The distinct pity counter keys this pack advances, in slot order (ARCHITECTURE.md §4.2).
+        /// The distinct pity counter keys this pack advances, in slot order — and within a slot,
+        /// up its upgrade chain (ARCHITECTURE.md §4.2).
         /// </summary>
         /// <remarks>
         /// Exposed so a consumer can check, at load time, that the keys a pack expects are the
@@ -90,7 +91,9 @@ namespace Fortuitous
         /// The count is an <b>upper bound</b>: an upgrade pool is only drawn from when the
         /// upgrade fires, so counting every slot that <i>could</i> reach the pool is
         /// conservative. Conservative is the right direction — it refuses a pack that might
-        /// exhaust rather than one that certainly will.
+        /// exhaust rather than one that certainly will. Upgrade chains make it looser still,
+        /// since only one tier of a chain can supply a given draw, and that is the same
+        /// direction of error.
         /// </para>
         /// </remarks>
         private static void ValidateWithoutReplacementPools(string name, PackSlot[] slots)
@@ -103,9 +106,11 @@ namespace Fortuitous
             {
                 Count(draws, slots[i].Pool);
 
-                if (slots[i].Upgrade is { } counted)
+                // Every tier of the chain, not just the first: a tier deeper in is still a pool
+                // this slot can draw from, so the upper bound has to include it.
+                for (var tier = slots[i].Upgrade; tier is not null; tier = tier.Upgrade)
                 {
-                    Count(draws, counted.Pool);
+                    Count(draws, tier.Pool);
                 }
             }
 
@@ -113,9 +118,9 @@ namespace Fortuitous
             {
                 Check(name, draws, slots[i].Pool);
 
-                if (slots[i].Upgrade is { } checked_)
+                for (var tier = slots[i].Upgrade; tier is not null; tier = tier.Upgrade)
                 {
-                    Check(name, draws, checked_.Pool);
+                    Check(name, draws, tier.Pool);
                 }
             }
         }
@@ -157,14 +162,22 @@ namespace Fortuitous
 
             for (var i = 0; i < slots.Length; i++)
             {
-                var pity = slots[i].Upgrade?.Pity;
-
-                if (pity is null || keys.Contains(pity.CounterKey, StringComparer.Ordinal))
+                // Every tier of the chain carries its own rule and its own counter, so this
+                // walks the chain rather than reading the first tier. Multi-tier upgrades are
+                // the reason the plural in this method's name became load-bearing: a slot can
+                // now advance two counters, and a consumer validating their storage against
+                // this list would otherwise be handed only half of what the pack expects.
+                for (var tier = slots[i].Upgrade; tier is not null; tier = tier.Upgrade)
                 {
-                    continue;
-                }
+                    var pity = tier.Pity;
 
-                keys.Add(pity.CounterKey);
+                    if (pity is null || keys.Contains(pity.CounterKey, StringComparer.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    keys.Add(pity.CounterKey);
+                }
             }
 
             return keys.Count == 0 ? Array.Empty<string>() : keys.ToArray();

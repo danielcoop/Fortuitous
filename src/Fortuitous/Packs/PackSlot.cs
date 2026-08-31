@@ -30,7 +30,12 @@ namespace Fortuitous
         /// <summary>The pool drawn from when no upgrade fires.</summary>
         public CardPool Pool { get; }
 
-        /// <summary>The optional upgrade/replacement rule.</summary>
+        /// <summary>The optional upgrade/replacement rule — the first tier of its chain.</summary>
+        /// <remarks>
+        /// An upgrade may carry an upgrade of its own (<see cref="SlotUpgrade.Upgrade"/>), so a
+        /// slot can be several tiers deep. This property is the tier attempted first; the ones
+        /// above it are reached only when it fires.
+        /// </remarks>
         public SlotUpgrade? Upgrade { get; }
 
         /// <summary>Returns <see cref="Name"/>.</summary>

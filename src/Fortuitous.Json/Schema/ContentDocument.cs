@@ -297,6 +297,22 @@ namespace Fortuitous.Json
         public string? Pool { get; set; }
 
         public PityDocument? Pity { get; set; }
+
+        /// <summary>
+        /// The next tier up, attempted only when this one fires. <b>Schema version 2.</b>
+        /// </summary>
+        /// <remarks>
+        /// Nested rather than listed on the slot, so each tier's odds read relative to the tier
+        /// below — <c>1 in 25</c> means one in twenty-five mythics, which is how an odds sheet
+        /// writes it and what a flat list could not disambiguate (ARCHITECTURE.md §4.1).
+        /// <para>
+        /// A document declaring <c>schemaVersion 1</c> may not use this field. The version
+        /// number is a claim about what a reader needs to understand the document, and a
+        /// version-1 reader silently ignoring a whole tier of a pack would be exactly the quiet
+        /// wrongness the number exists to prevent.
+        /// </para>
+        /// </remarks>
+        public UpgradeDocument? Upgrade { get; set; }
     }
 
     /// <summary>

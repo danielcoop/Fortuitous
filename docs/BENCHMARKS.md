@@ -10,6 +10,10 @@ first measurement has something to confirm".
 claim carrying only the *after* number is not a measurement, and the before/after pair is the whole
 evidence that M7 did what it said it would.
 
+A third run follows them, taken when multi-tier upgrade slots changed the selection loop. It moved
+nothing, which is the only interesting thing about it — but a table that no longer matches a run is
+worse than no table, so it is recorded rather than assumed.
+
 Run it yourself with:
 
 ```
@@ -64,6 +68,30 @@ BenchmarkDotNet 0.15.8, ShortRun (3 warmup, 3 iterations)**
 | `Open_with_duplicate_protection` | 14,510 ns | 21.75 | 28.71 KB | 17.98 |
 | `Open_one_slot_from_a_protected_pool` | 14,457 ns | 21.67 | 28.29 KB | 17.72 |
 | `Open_seven_slots_sharing_a_protected_pool` | 14,402 ns | 21.58 | 28.71 KB | 17.98 |
+
+### After — multi-tier upgrade slots
+
+Re-run because the change touched the selection loop: resolving a slot's upgrade became a walk up
+a chain rather than a single `if`. The pack measured here has a **single-upgrade** rare slot, which
+is the case that had to stay free — a chained slot legitimately does more work, and no existing
+pack has one.
+
+**2026-08-31 · AMD Ryzen 9 5900X · Windows 11 26200 (25H2) · .NET 10.0.5 · X64 RyuJIT x86-64-v3 ·
+BenchmarkDotNet 0.15.8, ShortRun (3 warmup, 3 iterations)**
+
+| Method | Mean | Ratio | Allocated | Alloc ratio |
+|---|---:|---:|---:|---:|
+| `Open_with_no_context` | 639.6 ns | 1.00 | 1.60 KB | 1.00 |
+| `Open_with_pity_counters` | 666.5 ns | 1.04 | 1.94 KB | 1.22 |
+| `Open_with_duplicate_protection` | 13,881 ns | 21.71 | 28.71 KB | 17.98 |
+| `Open_one_slot_from_a_protected_pool` | 13,523 ns | 21.15 | 28.29 KB | 17.72 |
+| `Open_seven_slots_sharing_a_protected_pool` | 14,344 ns | 22.44 | 28.71 KB | 17.98 |
+
+**The allocation column is identical to M7's in every row** — 1.60, 1.94, 28.71, 28.29, 28.71 KB —
+which is the useful reading. The time column drifts a few percent downward against a three-iteration
+job whose error bars are wider than the drift, so it says nothing; allocation on this harness does
+not drift, and an unchanged allocation profile is what "the loop does the same work" looks like
+when the work is a null check either way.
 
 ## What it says
 

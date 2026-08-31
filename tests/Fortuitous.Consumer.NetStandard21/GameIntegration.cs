@@ -47,10 +47,15 @@ namespace Fortuitous.Consumer
             var foils = builder.Pool("foils", CardFilter.Any.FromSet("emberfall").Variant("foil"));
             var chase = builder.Pool("chase", CardFilter.Any.FromSet("emberfall").Tagged("chase"));
 
+            // Two tiers on one slot, each with its own guarantee: the rare slot becomes a chase
+            // 1 in 8, and a chase becomes a foil chase 1 in 5 of those. The five-argument
+            // constructor is the one a C# 8 caller has to be able to reach.
+            var foilChase = new SlotUpgrade(1, 5, foils, new PityRule("foil-chase", 12), null);
+
             _booster = builder
                 .AddSlots(2, "common", commons)
                 .AddSlot("foil", foils)
-                .AddSlot("rare", rares, new SlotUpgrade(1, 8, chase, new PityRule("chase", 10)))
+                .AddSlot("rare", rares, new SlotUpgrade(1, 8, chase, new PityRule("chase", 10), foilChase))
                 .Build();
         }
 
@@ -92,6 +97,12 @@ namespace Fortuitous.Consumer
             return result;
         }
 
+        /// <summary>
+        /// Asserts how far up its chain the rare slot went, the way a game's own test would.
+        /// </summary>
+        public void AssertRareSlotReached(OpeningResult result, int tier) =>
+            OpeningResultAssert.UpgradedToTier(result, 3, tier);
+
         /// <summary>Reads provenance off a result, the way a reveal sequence would (§4.3).</summary>
         public string Describe(OpeningResult result)
         {
@@ -100,7 +111,9 @@ namespace Fortuitous.Consumer
             foreach (var opened in result.Cards)
             {
                 var mark = opened.WasUpgraded
-                    ? opened.UpgradeSource == UpgradeSource.Pity ? " (pity)" : " (upgraded)"
+                    ? opened.UpgradeSource == UpgradeSource.Pity
+                        ? " (pity, tier " + opened.UpgradeTier + ")"
+                        : " (upgraded, tier " + opened.UpgradeTier + ")"
                     : string.Empty;
 
                 text += opened.Card.Name + mark + "\n";

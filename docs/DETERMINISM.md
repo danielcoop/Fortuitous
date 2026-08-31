@@ -73,7 +73,7 @@ divergence appears on someone else's machine or someone else's phone.
 | Integer arithmetic only in the selection path | JIT-level FMA contraction, vectorisation and `Math` intrinsics differ across platforms. A weight comparison near a boundary resolves differently on ARM than on x64 |
 | No unordered iteration feeding pools or content order | `Dictionary`/`HashSet` enumeration order is not a specified order. Dictionaries are for lookup; ordered arrays are what selection walks |
 | Ordinal string comparison only | Culture-sensitive comparison makes identity depend on the machine's locale |
-| Draw order is contractual: per slot, upgrade roll then selection roll | Any change reshuffles every value downstream, so every persisted seed replays differently |
+| Draw order is contractual: per slot, one upgrade roll per tier of the slot's upgrade chain that is *reached*, then the selection roll | Any change reshuffles every value downstream, so every persisted seed replays differently. A chained slot consumes a variable count — deterministic given the same inputs, which is what the contract asks — and a slot with a single upgrade rolls exactly once, as it always has |
 | `Xoshiro256StarStar`'s output and `RandomSource.NextBounded`'s rejection behaviour are public API | Rejection consumes a *variable* number of raw draws, so changing it shifts the whole sequence. Changing either requires bumping `AlgorithmId` |
 
 `SelectionPathAuditTests` enforces the first three against the core source on every build, and

@@ -32,7 +32,7 @@ So:
 | A new **opt-in** pool or slot property, off by default | **Minor** | M5.1's precedent: turning it on changes results, leaving it off changes nothing, and every pre-existing golden file came through byte-identical |
 | A public type or member added | **Minor** | Additive to the approved listing, and permanent once shipped |
 | A public type or member removed or changed | **Major** | Breaks compilation |
-| A `Fortuitous.Json` schema version bump | **Major** if old documents stop loading; **minor** if they still do | The schema is the committed contract, not the DTOs (§8) |
+| A `Fortuitous.Json` schema version bump | **Major** if old documents stop loading; **minor** if they still do | The schema is the committed contract, not the DTOs (§8). Version 2's precedent: one optional field added, version 1 read unchanged, therefore minor |
 | A new `CatalogueDiagnostic` code | **Minor** | Diagnostics are non-fatal and additive; content that was valid stays valid |
 | Performance work with byte-identical golden files | **Patch** | M7's precedent |
 | Documentation, tests, benchmarks | **Patch** | |

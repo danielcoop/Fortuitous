@@ -1,4 +1,4 @@
-namespace Fortuitous.Example.ConsoleApp;
+namespace Fortuitous.Examples.InteractiveConsole;
 
 /// <summary>
 /// Console rendering. Presentation lives entirely here: Fortuitous returns what was drawn and
@@ -26,10 +26,16 @@ internal static class Display
             Console.Write($"  {name}");
             Console.WriteLine();
 
+            // A slot can be several tiers deep, so provenance says how far up it went as well as
+            // how the last tier fired. Tier 1 is the slot's own upgrade; tier 2 is the one
+            // nested in it.
+            var tier = opened.UpgradeTier > 1 ? $" to tier {opened.UpgradeTier}" : string.Empty;
+
             var origin = opened.UpgradeSource switch
             {
-                UpgradeSource.Roll => $"upgraded, drew from pool '{opened.PoolName}'",
-                UpgradeSource.Pity => $"upgraded by bad-luck protection, drew from pool '{opened.PoolName}'",
+                UpgradeSource.Roll => $"upgraded{tier}, drew from pool '{opened.PoolName}'",
+                UpgradeSource.Pity =>
+                    $"upgraded{tier} by bad-luck protection, drew from pool '{opened.PoolName}'",
                 _ => $"pool '{opened.PoolName}'",
             };
 
@@ -153,6 +159,10 @@ internal static class Display
         Console.WriteLine("  Turn 'protection' on and the collection becomes part of that context: the");
         Console.WriteLine("  same seed then produces a different pack as your collection fills up.");
         Console.WriteLine();
+        Console.WriteLine("  The rare slot is two tiers deep: mythic 1 in 8, and then the secret tier");
+        Console.WriteLine("  1 in 4 of THOSE — with a separate guarantee on each. Try 'open emberfall");
+        Console.WriteLine("  12345' for one that goes all the way up.");
+        Console.WriteLine();
     }
 
     internal static void Error(string message)
@@ -174,6 +184,7 @@ internal static class Display
 
         Console.ForegroundColor = rarity.Value switch
         {
+            "secret" => ConsoleColor.Red,
             "mythic" => ConsoleColor.Magenta,
             "rare" => ConsoleColor.Yellow,
             "uncommon" => ConsoleColor.Cyan,

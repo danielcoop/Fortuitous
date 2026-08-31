@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Fortuitous.Example.RealWorld;
+namespace Fortuitous.Examples.RealProduct;
 
 /// <summary>
 /// Prints the comparison between simulated rates and published odds.

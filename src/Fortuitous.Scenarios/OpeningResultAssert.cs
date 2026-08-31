@@ -98,6 +98,28 @@ namespace Fortuitous.Scenarios
             }
         }
 
+        /// <summary>
+        /// Asserts how far up its upgrade chain a slot went: 0 for no upgrade, 1 for the slot's
+        /// own upgrade, 2 for the tier nested in that.
+        /// </summary>
+        /// <remarks>
+        /// The assertion a multi-tier slot needs. <see cref="Upgraded"/> only says that
+        /// <i>something</i> fired, which for a three-deep slot is the question already answered
+        /// by the card being unusual — what a test wants to pin is which tier produced it.
+        /// </remarks>
+        public static void UpgradedToTier(OpeningResult result, int slotIndex, int tier)
+        {
+            var card = FromSlot(result, slotIndex);
+
+            if (card.UpgradeTier != tier)
+            {
+                throw new OpeningAssertionException(
+                    $"Expected slot {slotIndex} ('{card.SlotName}') to reach upgrade tier {tier}, but it reached " +
+                    $"tier {card.UpgradeTier} — it drew '{card.Card.Id}' from pool '{card.PoolName}' " +
+                    $"({card.UpgradeSource}).");
+            }
+        }
+
         /// <summary>Asserts a slot's upgrade came from bad-luck protection rather than the roll.</summary>
         public static void UpgradedByPity(OpeningResult result, int slotIndex)
         {
@@ -217,6 +239,15 @@ namespace Fortuitous.Scenarios
                 {
                     throw new OpeningAssertionException(
                         $"Openings differ at slot {i}: upgrade source {a.UpgradeSource} vs {b.UpgradeSource}.");
+                }
+
+                // Two openings that landed on the same pool by different routes up a chain are
+                // not the same opening, and a round-trip that lost a tier would otherwise pass
+                // here as long as the pools happened to line up.
+                if (a.UpgradeTier != b.UpgradeTier)
+                {
+                    throw new OpeningAssertionException(
+                        $"Openings differ at slot {i}: upgrade tier {a.UpgradeTier} vs {b.UpgradeTier}.");
                 }
 
                 if (a.DuplicateProtection != b.DuplicateProtection)

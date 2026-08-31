@@ -36,6 +36,7 @@ static class Fortuitous.Scenarios.OpeningResultAssert
     static void Provenance(Fortuitous.OpeningResult result, int slotIndex, string slotName, string poolName)
     static void Upgraded(Fortuitous.OpeningResult result, int slotIndex)
     static void UpgradedByPity(Fortuitous.OpeningResult result, int slotIndex)
+    static void UpgradedToTier(Fortuitous.OpeningResult result, int slotIndex, int tier)
 
 static class Fortuitous.Scenarios.RandomSources
     property Fortuitous.IRandomSource AlwaysHighest { get; } (static)

@@ -1,0 +1,235 @@
+# Fortuitous golden file
+# scenario:  booster-multi-tier
+# algorithm: xoshiro256**/1
+#
+# Twenty packs whose rare slot upgrades into mythics and then again into the promo
+# tier, each tier carrying its own pity rule. Pins the variable number of upgrade
+# rolls a chained slot consumes, both counters advancing at their own rates, and the
+# tier that produced each card (the @2 on an upgrade column).
+#
+# A diff here means an opening that already existed now produces something
+# different. Unless the algorithm line above changed too, that is a determinism
+# break: every seed a consumer persisted would replay to different cards.
+#
+# Content is frozen in GoldenContent.cs. Regenerate with
+# FORTUITOUS_REGENERATE_GOLDEN=1 (the run then fails on purpose).
+
+pack 0
+  [0] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=NotApplied
+  [1] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=NotApplied
+  [2] slot=common         pool=alpha:common       card=alpha-c2       upgrade=None    dup=NotApplied
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=NotApplied
+  [4] slot=rare           pool=alpha:rare         card=alpha-r1       upgrade=None    dup=NotApplied
+  counters-after: alpha:mythic=3 alpha:secret=1
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=2
+  replay-ownership: alpha:common{} alpha:uncommon{} alpha:rare{}
+
+pack 1
+  [0] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Applied
+  [1] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Applied
+  [2] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Applied
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u1       upgrade=None    dup=Applied
+  [4] slot=rare           pool=alpha:secret       card=alpha-p1       upgrade=Roll@2  dup=NotApplied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=3
+  replay-ownership: alpha:common{alpha-c2x1,alpha-c3x1,alpha-c4x1} alpha:uncommon{alpha-u2x1} alpha:secret{}
+
+pack 2
+  [0] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c2       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:secret       card=alpha-p1       upgrade=Roll@2  dup=Exhausted
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: alpha:common{alpha-c1x3,alpha-c2x1,alpha-c3x1,alpha-c4x1} alpha:uncommon{alpha-u1x1,alpha-u2x1} alpha:secret{alpha-p1x1}
+
+pack 3
+  [0] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c2       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:mythic       card=alpha-m1       upgrade=Roll    dup=NotApplied
+  counters-after: alpha:secret=1
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: alpha:common{alpha-c1x4,alpha-c2x2,alpha-c3x2,alpha-c4x1} alpha:uncommon{alpha-u1x1,alpha-u2x2} alpha:mythic{}
+
+pack 4
+  [0] slot=common         pool=alpha:common       card=alpha-c2       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u1       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:mythic       card=alpha-m1       upgrade=Roll    dup=Exhausted
+  counters-after: alpha:secret=2
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: alpha:common{alpha-c1x5,alpha-c2x3,alpha-c3x3,alpha-c4x1} alpha:uncommon{alpha-u1x1,alpha-u2x3} alpha:mythic{alpha-m1x1}
+
+pack 5
+  [0] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u1       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:rare         card=alpha-r2       upgrade=None    dup=Applied
+  counters-after: alpha:mythic=1 alpha:secret=2
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: alpha:common{alpha-c1x6,alpha-c2x4,alpha-c3x3,alpha-c4x2} alpha:uncommon{alpha-u1x2,alpha-u2x3} alpha:rare{alpha-r1x1}
+
+pack 6
+  [0] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:rare         card=alpha-r1       upgrade=None    dup=Exhausted
+  counters-after: alpha:mythic=2 alpha:secret=2
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=1
+  replay-ownership: alpha:common{alpha-c1x6,alpha-c2x4,alpha-c3x4,alpha-c4x4} alpha:uncommon{alpha-u1x3,alpha-u2x3} alpha:rare{alpha-r1x1,alpha-r2x1}
+
+pack 7
+  [0] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u1       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:rare         card=alpha-r2       upgrade=None    dup=Exhausted
+  counters-after: alpha:mythic=3 alpha:secret=2
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=2
+  replay-ownership: alpha:common{alpha-c1x7,alpha-c2x4,alpha-c3x5,alpha-c4x5} alpha:uncommon{alpha-u1x3,alpha-u2x4} alpha:rare{alpha-r1x2,alpha-r2x1}
+
+pack 8
+  [0] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c2       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c2       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u1       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:secret       card=alpha-p1       upgrade=Pity@2  dup=Exhausted
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=3
+  replay-ownership: alpha:common{alpha-c1x7,alpha-c2x4,alpha-c3x6,alpha-c4x7} alpha:uncommon{alpha-u1x4,alpha-u2x4} alpha:secret{alpha-p1x2}
+
+pack 9
+  [0] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:rare         card=alpha-r1       upgrade=None    dup=Exhausted
+  counters-after: alpha:mythic=1
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: alpha:common{alpha-c1x7,alpha-c2x6,alpha-c3x6,alpha-c4x8} alpha:uncommon{alpha-u1x5,alpha-u2x4} alpha:rare{alpha-r1x2,alpha-r2x2}
+
+pack 10
+  [0] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c2       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:rare         card=alpha-r1       upgrade=None    dup=Exhausted
+  counters-after: alpha:mythic=2
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=1
+  replay-ownership: alpha:common{alpha-c1x8,alpha-c2x6,alpha-c3x7,alpha-c4x9} alpha:uncommon{alpha-u1x5,alpha-u2x5} alpha:rare{alpha-r1x3,alpha-r2x2}
+
+pack 11
+  [0] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:secret       card=alpha-p1       upgrade=Roll@2  dup=Exhausted
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=2
+  replay-ownership: alpha:common{alpha-c1x8,alpha-c2x7,alpha-c3x9,alpha-c4x9} alpha:uncommon{alpha-u1x5,alpha-u2x6} alpha:secret{alpha-p1x3}
+
+pack 12
+  [0] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u1       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:rare         card=alpha-r1       upgrade=None    dup=Exhausted
+  counters-after: alpha:mythic=1
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: alpha:common{alpha-c1x11,alpha-c2x7,alpha-c3x9,alpha-c4x9} alpha:uncommon{alpha-u1x5,alpha-u2x7} alpha:rare{alpha-r1x4,alpha-r2x2}
+
+pack 13
+  [0] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c2       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c2       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u1       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:rare         card=alpha-r2       upgrade=None    dup=Exhausted
+  counters-after: alpha:mythic=2
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=1
+  replay-ownership: alpha:common{alpha-c1x11,alpha-c2x7,alpha-c3x10,alpha-c4x11} alpha:uncommon{alpha-u1x6,alpha-u2x7} alpha:rare{alpha-r1x5,alpha-r2x2}
+
+pack 14
+  [0] slot=common         pool=alpha:common       card=alpha-c2       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u1       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:rare         card=alpha-r1       upgrade=None    dup=Exhausted
+  counters-after: alpha:mythic=3
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=2
+  replay-ownership: alpha:common{alpha-c1x12,alpha-c2x9,alpha-c3x10,alpha-c4x11} alpha:uncommon{alpha-u1x7,alpha-u2x7} alpha:rare{alpha-r1x5,alpha-r2x3}
+
+pack 15
+  [0] slot=common         pool=alpha:common       card=alpha-c2       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u1       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:secret       card=alpha-p1       upgrade=Roll@2  dup=Exhausted
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=3
+  replay-ownership: alpha:common{alpha-c1x13,alpha-c2x10,alpha-c3x11,alpha-c4x11} alpha:uncommon{alpha-u1x8,alpha-u2x7} alpha:secret{alpha-p1x4}
+
+pack 16
+  [0] slot=common         pool=alpha:common       card=alpha-c2       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c2       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:secret       card=alpha-p1       upgrade=Roll@2  dup=Exhausted
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: alpha:common{alpha-c1x14,alpha-c2x11,alpha-c3x11,alpha-c4x12} alpha:uncommon{alpha-u1x9,alpha-u2x7} alpha:secret{alpha-p1x5}
+
+pack 17
+  [0] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u1       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:rare         card=alpha-r1       upgrade=None    dup=Exhausted
+  counters-after: alpha:mythic=1
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: alpha:common{alpha-c1x14,alpha-c2x13,alpha-c3x12,alpha-c4x12} alpha:uncommon{alpha-u1x9,alpha-u2x8} alpha:rare{alpha-r1x6,alpha-r2x3}
+
+pack 18
+  [0] slot=common         pool=alpha:common       card=alpha-c1       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c3       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u1       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:secret       card=alpha-p1       upgrade=Roll@2  dup=Exhausted
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  alpha:mythic=1
+  replay-ownership: alpha:common{alpha-c1x15,alpha-c2x13,alpha-c3x12,alpha-c4x14} alpha:uncommon{alpha-u1x10,alpha-u2x8} alpha:secret{alpha-p1x6}
+
+pack 19
+  [0] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=alpha:common       card=alpha-c2       upgrade=None    dup=Exhausted
+  [2] slot=common         pool=alpha:common       card=alpha-c4       upgrade=None    dup=Exhausted
+  [3] slot=uncommon       pool=alpha:uncommon     card=alpha-u2       upgrade=None    dup=Exhausted
+  [4] slot=rare           pool=alpha:mythic       card=alpha-m1       upgrade=Roll    dup=Exhausted
+  counters-after: alpha:secret=1
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: alpha:common{alpha-c1x16,alpha-c2x13,alpha-c3x13,alpha-c4x15} alpha:uncommon{alpha-u1x11,alpha-u2x8} alpha:mythic{alpha-m1x2}

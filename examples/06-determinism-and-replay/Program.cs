@@ -1,0 +1,247 @@
+using System.Collections.Generic;
+using Fortuitous;
+
+// ---------------------------------------------------------------------------------------------
+// 06 — Determinism, and replaying an opening you did not run
+//
+// Covers: the four terms of the determinism contract, the replay record, verifying an opening
+// server-side, and plugging in your own generator.
+// ---------------------------------------------------------------------------------------------
+
+var catalogue = new CatalogueBuilder()
+    .WithRarityLadder("common", "uncommon", "rare", "mythic")
+    .AddSet("emberfall", "Emberfall", set => set
+        .AddCard("ember-001", "Ember Moth", "common")
+        .AddCard("ember-002", "Cinder Vole", "common")
+        .AddCard("ember-003", "Ash Newt", "common")
+        .AddCard("ember-004", "Soot Finch", "common")
+        .AddCard("ember-010", "Kiln Warden", "uncommon")
+        .AddCard("ember-011", "Flue Serpent", "uncommon")
+        .AddCard("ember-020", "Forge Herald", "rare")
+        .AddCard("ember-021", "Slag Colossus", "rare")
+        .AddCard("ember-030", "Ignis, the First Flame", "mythic"))
+    .Build();
+
+var builder = new PackDefinitionBuilder(catalogue, "Emberfall Booster");
+var emberfall = CardFilter.Any.FromSet("emberfall");
+
+var pack = builder
+    .AddSlots(3, "common", builder.Pool("commons", emberfall.Rarity("common")))
+    .AddSlot("uncommon", builder.Pool("uncommons", emberfall.Rarity("uncommon")))
+    .AddSlot(
+        "rare",
+        builder.Pool("rares", emberfall.Rarity("rare")),
+        new SlotUpgrade(1, 4, builder.Pool("mythics", emberfall.Rarity("mythic")),
+            new PityRule("mythic", threshold: 5)))
+    .Build();
+
+Section("The contract has FOUR terms, not one");
+
+// same seed + same content + same algorithm version + same CONTEXT -> same result.
+//
+// The fourth term is the one people forget. Duplicate protection reshapes a pool before the
+// selection roll, which changes the pool's total weight, which changes the bound handed to the
+// generator. A seed alone is not enough to replay an opening.
+var context = new OpeningContext(
+    CardCollections.Owning("ember-001", "ember-020"),
+    PityCounters.From(("mythic", 3u)),
+    DuplicateProtection.ExcludeOwned);
+
+const ulong Seed = 20260831;
+
+var first = PackOpener.Open(pack, context, new Xoshiro256StarStar(Seed));
+var again = PackOpener.Open(pack, context, new Xoshiro256StarStar(Seed));
+
+Console.WriteLine($"  seed {Seed}, run once  : {Cards(first)}");
+Console.WriteLine($"  seed {Seed}, run twice : {Cards(again)}");
+Console.WriteLine($"  identical{new string(' ', 15)}: {Cards(first) == Cards(again)}");
+Console.WriteLine();
+
+// Change ONE term of the context and the same seed is a different opening. This is the contract
+// working, not an exception to it.
+var otherPlayer = new OpeningContext(
+    CardCollections.Owning("ember-002", "ember-020"),
+    PityCounters.From(("mythic", 3u)),
+    DuplicateProtection.ExcludeOwned);
+
+Console.WriteLine($"  same seed, other player: {Cards(PackOpener.Open(pack, otherPlayer, new Xoshiro256StarStar(Seed)))}");
+Console.WriteLine();
+Console.WriteLine("  So: persist the CONTEXT alongside the seed, or you cannot replay.");
+
+Section("The generator is specified, and says which one it is");
+
+// Core ships its own PRNG rather than using System.Random, whose seeded sequence Microsoft
+// explicitly declines to guarantee across .NET versions. A seed persisted today has to mean the
+// same thing in three years.
+var random = new Xoshiro256StarStar(Seed);
+
+Console.WriteLine($"  AlgorithmId  {random.AlgorithmId}");
+Console.WriteLine($"  raw draws    {random.Next()}, {random.Next()}, {random.Next()}");
+Console.WriteLine($"  bounded      {new Xoshiro256StarStar(Seed).NextBounded(6)} (0..5, unbiased " +
+                  "by rejection rather than by modulo)");
+Console.WriteLine();
+Console.WriteLine("  The algorithm id is stamped onto every result. It exists so a replay can");
+Console.WriteLine("  REFUSE rather than silently diverge once the generator has moved on.");
+
+Section("The replay record: what the engine actually read");
+
+// Naively, replaying an opening means reproducing the player's entire collection as it stood —
+// unbounded, and absurd to store per opening for a mature player. But the engine only ever asks
+// about the pools it touched, so what actually influenced the outcome is small and bounded by
+// pack size.
+// Nullable on the type, never null in practice: PackOpener.Open always supplies one, and the
+// nullability exists only for a result built by hand rather than by the engine.
+OpeningReplayRecord record = first.ReplayRecord!;
+
+Console.WriteLine($"  AlgorithmId       {record.AlgorithmId}");
+Console.WriteLine($"  PityCountersRead  {Counters(record.PityCountersRead)}   <- as READ, not as updated");
+Console.WriteLine($"  UpdatedCounters   {Counters(first.UpdatedPityCounters)}   <- what to store for next time");
+Console.WriteLine();
+Console.WriteLine("  Ownership the opening read, per pool:");
+
+foreach (PoolOwnership pool in record.Ownership)
+{
+    var entries = pool.Owned.Count == 0
+        ? "(nothing owned)"
+        : string.Join(", ", pool.Owned.Select((OwnedEntry e) => $"{e.Card.Value} x{e.Count}"));
+
+    Console.WriteLine($"    {pool.PoolName,-12} {entries}");
+}
+
+Console.WriteLine();
+Console.WriteLine("  Note the record holds only pools this pack TOUCHED, and only the cards in them");
+Console.WriteLine("  the player owned. Replay becomes \"store a handful of ids\" instead of");
+Console.WriteLine("  \"snapshot the player\".");
+
+Section("Verifying an opening server-side");
+
+// The shape of a server-side check: the client sends what it claims happened, the server
+// re-runs it from the persisted inputs and compares. Everything needed is either the caller's
+// by construction (pack, seed) or on the record.
+var claim = new StoredOpening(
+    PackName: pack.Name,
+    Seed: Seed,
+    AlgorithmId: record.AlgorithmId,
+    OwnedIds: new[] { "ember-001", "ember-020" },
+    CountersAsRead: new[] { ("mythic", 3u) },
+    Protection: DuplicateProtection.ExcludeOwned,
+    Cards: first.Cards.Select(c => c.Card.Id.Value).ToArray());
+
+Console.WriteLine($"  claimed: {string.Join(" ", claim.Cards)}");
+Console.WriteLine($"  verdict: {Verify(claim)}");
+
+// Tamper with one card and the verification fails.
+var tampered = claim with { Cards = new[] { "ember-030", "ember-030", "ember-030", "ember-011", "ember-021" } };
+Console.WriteLine();
+Console.WriteLine($"  claimed: {string.Join(" ", tampered.Cards)}");
+Console.WriteLine($"  verdict: {Verify(tampered)}");
+
+// A record stamped by a generator the server does not run is refused rather than replayed.
+var wrongAlgorithm = claim with { AlgorithmId = "xoshiro256**/2" };
+Console.WriteLine();
+Console.WriteLine($"  stamped: {wrongAlgorithm.AlgorithmId}");
+Console.WriteLine($"  verdict: {Verify(wrongAlgorithm)}");
+
+Section("Bringing your own generator");
+
+// IRandomSource asks for one thing: a bounded draw. Deriving from RandomSource instead gives
+// you the unbiased reduction for free and asks only for raw 64 bits.
+//
+// Your generator MUST report its own algorithm id. A source that borrowed another's id would
+// stamp every opening with a lie, and the failure would surface years later when somebody tried
+// to replay one.
+var custom = new SplitMix64(Seed);
+var fromCustom = PackOpener.Open(pack, context, custom);
+
+Console.WriteLine($"  {custom.AlgorithmId,-16} {Cards(fromCustom)}");
+Console.WriteLine($"  {random.AlgorithmId,-16} {Cards(first)}");
+Console.WriteLine();
+Console.WriteLine("  Same seed, same content, same context, different generator: a different");
+Console.WriteLine($"  opening, and the record says so ({fromCustom.ReplayRecord!.AlgorithmId}).");
+
+Console.WriteLine();
+Console.WriteLine("Next: 07-json-content.");
+
+string Verify(StoredOpening stored)
+{
+    // Refuse rather than replay: the same seed against a different generator is a different
+    // opening wearing the same number.
+    if (stored.AlgorithmId != new Xoshiro256StarStar(0).AlgorithmId)
+    {
+        return $"REFUSED — recorded under '{stored.AlgorithmId}', this server runs " +
+               $"'{new Xoshiro256StarStar(0).AlgorithmId}'";
+    }
+
+    var replayContext = new OpeningContext(
+        CardCollections.Owning(stored.OwnedIds),
+        PityCounters.From(stored.CountersAsRead),
+        stored.Protection);
+
+    var replayed = PackOpener.Open(pack, replayContext, new Xoshiro256StarStar(stored.Seed));
+    var actual = replayed.Cards.Select(c => c.Card.Id.Value).ToArray();
+
+    return actual.SequenceEqual(stored.Cards)
+        ? "verified"
+        : $"MISMATCH — replay produced {string.Join(" ", actual)}";
+}
+
+static string Cards(OpeningResult result) =>
+    string.Join(" ", result.Cards.Select(c => c.Card.Id.Value.Replace("ember-", string.Empty)));
+
+static string Counters(PityCounters counters) =>
+    counters.Keys.Count == 0
+        ? "(none)"
+        : string.Join(" ", counters.Keys.Select(k => $"{k}={counters.MissesFor(k)}"));
+
+static void Section(string title)
+{
+    Console.WriteLine();
+    Console.WriteLine($"== {title} ".PadRight(95, '='));
+    Console.WriteLine();
+}
+
+/// <summary>What a consumer would persist in order to replay one opening later.</summary>
+/// <remarks>
+/// Core deliberately does not define this type. Bundling pack id, seed, context and result into
+/// one sealed envelope would require core to have opinions about how packs and players are
+/// identified in your system — which is persistence policy, and core owns none. It hands back
+/// the pieces; assembling them is yours.
+/// </remarks>
+internal sealed record StoredOpening(
+    string PackName,
+    ulong Seed,
+    string AlgorithmId,
+    string[] OwnedIds,
+    (string Key, uint Misses)[] CountersAsRead,
+    DuplicateProtection Protection,
+    string[] Cards);
+
+/// <summary>
+/// A second generator, to show that the seam is real: derive from <see cref="RandomSource"/> and
+/// supply raw 64-bit output.
+/// </summary>
+/// <remarks>
+/// SplitMix64, which core also uses to seed xoshiro. Note the distinct algorithm id — that is
+/// not decoration. Every result this produces is stamped with it, so an opening from this
+/// generator can never be mistaken for one that replays under xoshiro.
+/// </remarks>
+internal sealed class SplitMix64 : RandomSource
+{
+    private ulong _state;
+
+    internal SplitMix64(ulong seed) => _state = seed;
+
+    public override string AlgorithmId => "splitmix64/1";
+
+    public override ulong Next()
+    {
+        unchecked
+        {
+            _state += 0x9E3779B97F4A7C15UL;
+            var z = _state;
+            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+            z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+            return z ^ (z >> 31);
+        }
+    }
+}

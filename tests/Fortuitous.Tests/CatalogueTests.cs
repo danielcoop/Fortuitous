@@ -176,6 +176,105 @@ public class CatalogueTests
         Assert.Single(catalogue.Diagnostics);
     }
 
+    /// <summary>The typo that is otherwise invisible in the content and at runtime.</summary>
+    /// <remarks>
+    /// A card authored "comon" is accepted as an unranked tier, never satisfies a comparison
+    /// filter, and is simply never drawn — no exception and no empty pool, because the real
+    /// commons are still in the catalogue. That is precisely what a load-time suspicion is for.
+    /// </remarks>
+    [Fact]
+    public void A_rarity_absent_from_the_ladder_is_reported()
+    {
+        var catalogue = new CatalogueBuilder()
+            .WithRarityLadder("common", "uncommon", "rare")
+            .AddSet("s", "Set", set => set
+                .AddCard("a", "A", "common")
+                .AddCard("b", "B", "comon"))
+            .Build();
+
+        var diagnostic = Assert.Single(catalogue.Diagnostics);
+        Assert.Equal("RarityNotOnLadder", diagnostic.Code);
+        Assert.Contains("'comon'", diagnostic.Message, StringComparison.Ordinal);
+        Assert.Contains("1 printing", diagnostic.Message, StringComparison.Ordinal);
+        Assert.Contains("'b'", diagnostic.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// One line per tier, not one per card — and the count is what tells a side tier from a typo.
+    /// </summary>
+    /// <remarks>
+    /// Fifty basic lands reported fifty times would teach the reader to skip the list, which is
+    /// how a diagnostic stops protecting anyone. Reporting each distinct tier once, with how many
+    /// printings use it, keeps a legitimate side tier to a single line and makes the typo stand
+    /// out by carrying one printing where the side tier carries dozens.
+    /// </remarks>
+    [Fact]
+    public void Off_ladder_rarities_are_reported_once_per_tier_with_a_count()
+    {
+        var catalogue = new CatalogueBuilder()
+            .WithRarityLadder("common", "rare")
+            .AddSet("s", "Set", set => set
+                .AddCard("l1", "Plains", "land")
+                .AddCard("l2", "Island", "land")
+                .AddCard("l3", "Forest", "land")
+                .AddCard("typo", "Oops", "comon"))
+            .Build();
+
+        Assert.Equal(2, catalogue.Diagnostics.Count);
+
+        var land = Assert.Single(catalogue.Diagnostics, d => d.Message.Contains("'land'", StringComparison.Ordinal));
+        Assert.Contains("3 printings", land.Message, StringComparison.Ordinal);
+
+        var typo = Assert.Single(catalogue.Diagnostics, d => d.Message.Contains("'comon'", StringComparison.Ordinal));
+        Assert.Contains("1 printing", typo.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>A tier differing from a ladder entry only by case is never deliberate.</summary>
+    [Fact]
+    public void A_rarity_differing_from_a_ladder_tier_only_by_case_says_so()
+    {
+        var catalogue = new CatalogueBuilder()
+            .WithRarityLadder("common", "rare")
+            .AddSet("s", "Set", set => set.AddCard("a", "A", "Common"))
+            .Build();
+
+        var diagnostic = Assert.Single(catalogue.Diagnostics);
+        Assert.Equal("RarityNotOnLadder", diagnostic.Code);
+        Assert.Contains("only by case", diagnostic.Message, StringComparison.Ordinal);
+        Assert.Contains("'common'", diagnostic.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>An empty ladder means every tier is unranked by design, so nothing is suspicious.</summary>
+    /// <remarks>
+    /// Reporting every rarity in a catalogue that declared no ladder would be reporting the
+    /// configuration back to the person who chose it.
+    /// </remarks>
+    [Fact]
+    public void A_catalogue_with_no_ladder_reports_no_rarity_diagnostics()
+    {
+        var catalogue = new CatalogueBuilder()
+            .AddSet("s", "Set", set => set
+                .AddCard("a", "A", "common")
+                .AddCard("b", "B", "whatever"))
+            .Build();
+
+        Assert.Empty(catalogue.Diagnostics);
+    }
+
+    /// <summary>The diagnostic reports; it never rejects. Unranked tiers stay legitimate.</summary>
+    [Fact]
+    public void An_off_ladder_rarity_is_still_usable_content()
+    {
+        var catalogue = new CatalogueBuilder()
+            .WithRarityLadder("common", "rare")
+            .AddSet("s", "Set", set => set.AddCard("p", "Promo", "promo"))
+            .Build();
+
+        Assert.NotEmpty(catalogue.Diagnostics);
+        Assert.Single(catalogue.Cards);
+        Assert.False(catalogue.RarityLadder.IsRanked(new Rarity("promo")));
+    }
+
     [Fact]
     public void Clean_content_produces_no_diagnostics()
     {

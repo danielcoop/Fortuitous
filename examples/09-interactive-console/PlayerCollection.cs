@@ -1,4 +1,4 @@
-namespace Fortuitous.Example.ConsoleApp;
+namespace Fortuitous.Examples.InteractiveConsole;
 
 /// <summary>
 /// The player's collection, held in memory for the lifetime of the process.

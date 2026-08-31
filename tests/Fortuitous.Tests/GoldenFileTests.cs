@@ -140,6 +140,48 @@ public class GoldenFileTests
         GoldenFile.Verify("booster-prefer-new", writer.ToText());
     }
 
+    /// <summary>
+    /// A three-deep upgrade chain, pinned across a run of packs (ROADMAP post-1.0 item 1).
+    /// </summary>
+    /// <remarks>
+    /// A single opening would pin which pool a chain landed on and nothing else. What actually
+    /// needed pinning is the arithmetic across packs: a slot consumes one upgrade roll per tier
+    /// it <i>reaches</i>, and a tier that is never reached never advances its counter — so the
+    /// second tier's guarantee counts mythics rather than packs, and the two counters move at
+    /// completely different rates. Twenty packs from one generator is the only shape that shows
+    /// it, and it is the shape a run of draws would break first.
+    /// </remarks>
+    [Fact]
+    public void A_multi_tier_upgrade_chain_is_pinned()
+    {
+        var catalogue = GoldenContent.Catalogue();
+        var pack = GoldenContent.TieredBooster(catalogue);
+
+        var random = new Xoshiro256StarStar(seed: 20260831);
+        var collection = new Scenarios.RecordingCardCollection();
+        var counters = PityCounters.From((GoldenContent.MythicCounter, 2u), (GoldenContent.SecretCounter, 1u));
+
+        var writer = Writer(
+            "booster-multi-tier",
+            "Twenty packs whose rare slot upgrades into mythics and then again into the promo\n" +
+            "tier, each tier carrying its own pity rule. Pins the variable number of upgrade\n" +
+            "rolls a chained slot consumes, both counters advancing at their own rates, and the\n" +
+            "tier that produced each card (the @2 on an upgrade column).");
+
+        for (var i = 0; i < 20; i++)
+        {
+            var context = new OpeningContext(collection, counters, DuplicateProtection.ExcludeOwned);
+            var result = PackOpener.Open(pack, context, random);
+
+            counters = result.UpdatedPityCounters;
+            collection.AddOpening(result);
+
+            writer.Write($"pack {i}", result);
+        }
+
+        GoldenFile.Verify("booster-multi-tier", writer.ToText());
+    }
+
     [Fact]
     public void The_odds_authored_chase_pool_is_pinned()
     {

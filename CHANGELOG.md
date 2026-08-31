@@ -32,6 +32,9 @@ complete. See [Why a release candidate](#why-a-release-candidate) below.
   persisted collection silently.
 - `RarityLadder` for declared ordering, with unranked side tiers that never satisfy a comparison
   filter.
+- Load-time diagnostics for the mistakes that are otherwise invisible: `CaseOnlyIdCollision`,
+  `CaseOnlyAbstractCardCollision`, and `RarityNotOnLadder` — the last catching a rarity typo that
+  would otherwise be accepted as an unranked tier and silently never drawn.
 
 ### Packs and opening
 
@@ -41,14 +44,20 @@ complete. See [Why a release candidate](#why-a-release-candidate) below.
   method adds an alternative within its axis; the axes are ANDed.
 - `PackDefinition`, `PackSlot`, and `SlotUpgrade` — "the rare slot becomes a mythic 1 in 8", as an
   exact integer ratio.
+- **Multi-tier upgrades.** A `SlotUpgrade` may carry an upgrade of its own, so one slot can read
+  `rare -> mythic -> secret` with each tier's odds relative to the tier below and **its own pity
+  rule**. A slot with a single upgrade consumes exactly the draws it always did, so no persisted
+  seed is affected; a chained slot consumes one upgrade roll per tier it reaches.
 - `PityRule` bad-luck protection, counting attempts, with counters held by the consumer and returned
-  on the result.
+  on the result. On a chain, each tier counts attempts at *that* tier — a guarantee on the second
+  tier counts mythics, not packs.
 - `DuplicateProtection` — `ExcludeOwned` and `PreferNew(factor)`, reshaping the pool before the
   single selection roll rather than rejecting and redrawing.
 - `CardPool.DrawsWithoutReplacement` — opt-in, so no persisted seed is invalidated by its existence.
 - `PackOpener.Open(pack, context, rng)` as a pure function. State arrives on `OpeningContext` and
   leaves on `OpeningResult`.
-- Per-card provenance: slot index, slot name, pool name, `UpgradeSource`, `DuplicateProtectionOutcome`.
+- Per-card provenance: slot index, slot name, pool name, `UpgradeSource`, `UpgradeTier`,
+  `DuplicateProtectionOutcome`.
 
 ### Determinism
 
@@ -68,12 +77,17 @@ complete. See [Why a release candidate](#why-a-release-candidate) below.
   properties are rejected rather than ignored, and every document error names the failing path.
 - Writing normalises pools to explicit entries: round-tripping preserves behaviour, not authoring
   shape.
+- **Schema version 2**: an `upgrade` may nest an `upgrade`, for multi-tier slots. Version 1
+  documents are read unchanged — the field is optional and the meaning of nothing else moved — and
+  a document that uses the field while declaring version 1 is refused with the path and the version
+  it needs, rather than loading here and being silently misread by the build it claims to target.
+  `JsonContent.SchemaVersion` is the version this build writes and the newest it reads.
 
 ### Test support
 
 - `Fortuitous.Scenarios` — `ScriptedRandomSource`, `RandomSources.AlwaysLowest`/`AlwaysHighest`,
-  `RecordingCardCollection`, and `OpeningResultAssert`. State the outcome you want instead of
-  hunting for a seed that produces it.
+  `RecordingCardCollection`, and `OpeningResultAssert` (including `UpgradedToTier`, for chained
+  slots). State the outcome you want instead of hunting for a seed that produces it.
 
 ### Platform
 
@@ -93,10 +107,17 @@ complete. See [Why a release candidate](#why-a-release-candidate) below.
   share one across concurrent openings.
 - **`AbstractCardId` carries no stability guarantee.** Resolved deliberately — see below.
 
+### Privacy
+
+- **Fortuitous collects and transmits nothing.** No telemetry, no network access, no analytics, in
+  any configuration — there is no flag because there is nothing to switch off. Core takes no package
+  dependencies at all. If you are filling in an app-store privacy declaration or a console
+  networking questionnaire, this library contributes nothing to it.
+
 ### Why a release candidate
 
 Two things are genuinely unverified rather than merely unlisted, and both are recorded in
-[PLATFORMS.md](PLATFORMS.md): **no Unity or Godot device build has ever run**, and nothing outside
+[docs/PLATFORMS.md](docs/PLATFORMS.md): **no Unity or Godot device build has ever run**, and nothing outside
 this repository has consumed the library. The M4-to-M6 serialization regression would have failed
 first on a device and nowhere else, which is the standing argument for not calling this `1.0.0`
 until a device has run it.

@@ -20,8 +20,14 @@ namespace Fortuitous.Json
     /// </remarks>
     public static class JsonContent
     {
-        /// <summary>The schema version this build reads and writes.</summary>
-        public static int SchemaVersion => ContentReader.SupportedSchemaVersion;
+        /// <summary>The schema version this build writes, and the newest one it reads.</summary>
+        /// <remarks>
+        /// Older versions are still read: version 2 added one optional field — a nested upgrade
+        /// tier — and changed the meaning of nothing, so a version-1 document says exactly what
+        /// it always said. Writing always emits this version, because writing normalises and the
+        /// declared version describes the document produced rather than the one it came from.
+        /// </remarks>
+        public static int SchemaVersion => ContentReader.CurrentSchemaVersion;
 
         /// <summary>
         /// Reads a document into a validated catalogue and its packs.

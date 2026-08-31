@@ -3,7 +3,7 @@
 **Product modelled:** *Bloomburrow* Play Booster (Magic: The Gathering, Wizards of the Coast, August 2024).
 **Card data:** [Scryfall](https://scryfall.com), `set:blb is:booster` — 261 playable printings (81 common, 100 uncommon, 60 rare, 20 mythic) plus 20 seasonal full-art basics. Matches the published 261-card main set exactly.
 **Pack structure and odds:** ["Collecting Bloomburrow"](https://magic.wizards.com/en/news/feature/collecting-bloomburrow), Wizards of the Coast.
-**Simulation:** [`examples/Fortuitous.Example.RealWorld`](../examples/Fortuitous.Example.RealWorld) — 200,000 packs, seed 20260829.
+**Simulation:** [`examples/10-real-product-validation`](../examples/10-real-product-validation) — 200,000 packs, seed 20260829.
 
 > This milestone exists to be failed. Its purpose (ROADMAP) is to be *the milestone most likely to invalidate earlier decisions* — so a clean sweep would have meant the test was too easy, not that the model was right.
 
