@@ -23,12 +23,12 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md) §13. This file is deliberately short
 | M9 | Close the windows that are closing | ⬜ Next |
 | M10 | Tag `1.0.0` | ⬜ To do |
 | M11 | Multi-tier upgrade slots | ✅ Done — landed early |
-| M12 | Individually identifiable instances | ⏸ Waiting |
+| M12 | Individually identifiable instances | ⬜ Planned — [plan](M12-PLAN.md) |
 | M13 | Content manifest tooling | ⏸ Waiting |
 | M14 | `Fortuitous.Storage` | ⏸ Blocked on M12 |
 | M15 | Verifiable openings | ⏸ Blocked on M13 |
 | M16 | Cheaper pool reshaping | ⏸ Waiting on a measurement |
-| M17 | Serial / mint numbering | ⏸ Blocked on M12 |
+| M17 | `Fortuitous.Minting` | ⏸ Blocked on M12 |
 | M18 | `Fortuitous.Trading` | ⏸ Blocked on M12 |
 | M19 | `Fortuitous.Play` | ⏸ Waiting |
 
@@ -254,17 +254,25 @@ added, none removed; all six pre-existing golden files byte-identical. 273 tests
 > additive change is cheapest while the release is still a candidate. Nothing in it changes
 > `AlgorithmId`.
 
-## M12 — Individually identifiable instances ⏸
+## M12 — Individually identifiable instances ⬜
 
-**Goal.** A collection is currently a count per printing. Some products need to know *which* copy.
+**Goal.** A printing can declare that there are only 500 of it and that its copies are told apart.
+Today a collection is a count per printing and nothing below that is expressible.
 
-**Waiting on:** a consumer with a storage, trading or serial-numbering requirement. M5 looked and
-found no evidence either way — *Bloomburrow* has no serialized parallels — so the deferral stands
-rather than being resolved by intuition.
+- [ ] `CardDefinition` declares its print run — fungible, tracked-unlimited, or tracked and limited
+- [ ] Duplicate protection stops suppressing printings whose copies are genuinely distinct
+- [ ] Content schema version 3, so documents can express both
+- [ ] Golden file pinning the protection rule; the seven existing ones must not move
 
-**Why it matters beyond itself:** M14, M17 and M18 are all downstream, and tokenisation cannot begin
-at all, because a non-fungible token is an instance by definition. Additive when it arrives: the
-count-shaped interface is the fungible half.
+**Done when:** a serialized `/500` insert is expressible in code and in JSON, and no existing seed
+produces a different opening.
+
+**Full plan, with the decisions and their reasoning: [M12-PLAN.md](M12-PLAN.md).**
+
+> **It assigns nobody a serial number.** That is M17, and it stays outside core because allocation
+> from finite global state under concurrency is not something a pure function can do. M12 is the
+> half that makes M17 possible — and the half that unblocks M14, whose only blocker was the
+> counts-or-instances schema question.
 
 ## M13 — Content manifest tooling ⏸
 
@@ -307,9 +315,17 @@ is genuinely expensive.
 a correct implementation can. Making the reshape itself cheaper is a different question, and
 ARCHITECTURE §10's posture is that optimisation follows measurement.
 
-## M17 — Serial / mint numbering ⏸
+## M17 — `Fortuitous.Minting` ⏸
 
-**Blocked on:** M12. Layered directly on instance identity.
+**Goal.** Assign the `#47 of 500` — allocation, exhaustion, concurrency and idempotency.
+
+**Blocked on:** M12, which declares that a print run exists at all.
+
+**A package, not a feature.** Minting is allocation from finite, persisted, concurrently accessed
+state, so it cannot happen *during* an opening without ending the pure-function property and
+breaking replay. It runs as a second step against the result. Core is not involved and takes no
+reference to it — the shape §8 already describes, where a package is where the opinion core refuses
+is allowed to live. Seam and the four problems it owns: [M12-PLAN.md](M12-PLAN.md).
 
 ## M18 — `Fortuitous.Trading` ⏸
 

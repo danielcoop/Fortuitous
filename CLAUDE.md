@@ -8,9 +8,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `docs/MILESTONE-NOTES.md` is history: why each milestone went the way it did. Read it when you need the reasoning behind a decision, not to find out what is done — where it and the roadmap disagree, the roadmap is right. **Keep the roadmap short.** New rationale belongs in the notes or in ARCHITECTURE §13, not in the plan; the roadmap grew to 715 lines once by accumulating retrospectives and stopped being usable as a roadmap.
 
-Several things are **excluded with rationale** rather than merely missing — cross-slot pack constraints, reveal ordering, serial numbering, trading, gameplay, consumer data on `CardDefinition`, and (as of 2026-08-29) **individually identifiable instances**: v1 is fungible-only, a collection is a count per printing. Re-adding one is a design decision, not an implementation detail.
+Several things are **excluded with rationale** rather than merely missing — cross-slot pack constraints, reveal ordering, serial numbering, trading, gameplay, consumer data on `CardDefinition`, and (as of 2026-08-29) **individually identifiable instances**: v1 is fungible-only, a collection is a count per printing. Re-adding one is a design decision, not an implementation detail. Instances are post-v1, not abandoned: ROADMAP M12 plans them as an *additive* change (`docs/M12-PLAN.md`), and serial-number assignment stays out of core entirely (M17).
 
-ARCHITECTURE §13 is the decision log — reversals are recorded there and in place, never silently rewritten. Questions parked in §12 carry **written triggers**; don't settle one on intuition, check its trigger. One remains open and blocks a 1.0 tag: `AbstractCardId` stability rules (ROADMAP M8). A trigger that names a document somebody must go and find is a trigger that does not exist — per-slot duplicate protection was parked twice that way before being decided on the argument instead (§4.2, 2026-08-30).
+**Where things stand:** the version is `1.0.0-rc.1`, unpublished, and the public API is frozen. What is left before `1.0.0` is owner work: M8's last step is **publishing**, which is the owner's to run — never tag, pack or push a package. M9 is the last window for a *breaking* change (the flat-namespace question, blocked on the owner) plus additive and docs-only items.
+
+ARCHITECTURE §13 is the decision log — reversals are recorded there and in place, never silently rewritten. Questions parked in §12 carry **written triggers**; don't settle one on intuition, check its trigger. The only one still open is manifest fingerprint scope (deferred to M13); it does not block 1.0. A trigger that names a document somebody must go and find is a trigger that does not exist — per-slot duplicate protection was parked twice that way before being decided on the argument instead (§4.2, 2026-08-30).
 
 ## Commands
 
@@ -33,6 +35,8 @@ pwsh ./scripts/Check-Coverage.ps1
 # Without the filter the switcher stops and asks which benchmarks to run.
 dotnet run -c Release --project benchmarks/Fortuitous.Benchmarks -- --filter "*"
 ```
+
+CI (`.github/workflows/ci.yml`) builds and tests in **Release**. `ContinuousIntegrationBuild` (repository-relative source paths) switches on only when `GITHUB_ACTIONS=true`, and only for `src/` projects, so path-dependent behaviour cannot be reproduced locally without setting that variable.
 
 No separate lint step: `Directory.Build.props` sets `TreatWarningsAsErrors` and `EnforceCodeStyleInBuild`, and the three shipped projects set `GenerateDocumentationFile` — so `dotnet build` enforces `.editorconfig` style rules, validates every `<see cref>`, and fails on an undocumented public member (CS1591).
 
