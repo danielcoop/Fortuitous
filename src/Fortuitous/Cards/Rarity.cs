@@ -1,6 +1,6 @@
 using System;
 
-namespace Fortuitous
+namespace Fortuitous.Cards
 {
     /// <summary>
     /// A rarity label. Open and user-defined, never a fixed enum (ARCHITECTURE.md §2.5).

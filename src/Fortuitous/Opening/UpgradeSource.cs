@@ -1,4 +1,4 @@
-namespace Fortuitous
+namespace Fortuitous.Opening
 {
     /// <summary>
     /// Why a slot drew from its upgrade pool — part of provenance (ARCHITECTURE.md §4.3).

@@ -21,6 +21,11 @@ Why a release candidate rather than `1.0.0`: **no Unity or Godot device build ha
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download) to build. The library targets `netstandard2.1` so it can be consumed from Unity and Godot.
 
 ```csharp
+using Fortuitous.Cards;       // catalogue, cards, sets
+using Fortuitous.Opening;     // PackOpener, OpeningContext
+using Fortuitous.Packs;       // pack definitions, pools, odds
+using Fortuitous.Randomness;  // Xoshiro256StarStar
+
 var catalogue = new CatalogueBuilder()
     .WithRarityLadder("common", "uncommon", "rare", "mythic")
     .AddSet("base", "Base Set", set => set

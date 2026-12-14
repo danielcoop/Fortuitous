@@ -1,3 +1,4 @@
+using Fortuitous.Cards;
 using Fortuitous.Json;
 
 namespace Fortuitous.Tests.Json;

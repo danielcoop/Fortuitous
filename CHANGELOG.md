@@ -19,6 +19,13 @@ predates it.**
 First public release, as a release candidate. The public surface is frozen and pinned; the engine is
 complete. See [Why a release candidate](#why-a-release-candidate) below.
 
+### Namespaces
+
+Core is organised into one namespace per component, matching its source folders:
+`Fortuitous.Cards`, `Fortuitous.Packs`, `Fortuitous.Opening`, `Fortuitous.Collections` and
+`Fortuitous.Randomness`. `Fortuitous.Json` and `Fortuitous.Scenarios`
+keep their own. Which type lives where is in [ARCHITECTURE §8.1](docs/ARCHITECTURE.md).
+
 ### Content authoring
 
 - `CardId`, `SetId`, `Rarity`, `VariantDescriptor`, `AbstractCardId` — validated value types with

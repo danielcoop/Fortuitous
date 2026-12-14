@@ -1,6 +1,6 @@
 using System;
 
-namespace Fortuitous
+namespace Fortuitous.Cards
 {
     /// <summary>
     /// Identifies a set. A card printing belongs to exactly one set (ARCHITECTURE.md §2.1).

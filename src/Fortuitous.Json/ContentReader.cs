@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Cards;
+using Fortuitous.Packs;
 
 namespace Fortuitous.Json
 {

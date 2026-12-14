@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Fortuitous
+namespace Fortuitous.Cards
 {
     /// <summary>
     /// A publisher-side grouping of card printings, fixed at authoring time.

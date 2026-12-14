@@ -1,4 +1,4 @@
-using Fortuitous;
+using Fortuitous.Cards;
 
 // ---------------------------------------------------------------------------------------------
 // 02 — The catalogue, and what identity means

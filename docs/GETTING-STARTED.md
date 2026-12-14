@@ -29,6 +29,17 @@ Read [DETERMINISM.md](DETERMINISM.md) before you persist a seed anywhere.
 | `Fortuitous.Json` | Versioned content schema, source-generated converters, loader and writer |
 | `Fortuitous.Scenarios` | Scripted randomness and provenance assertions — reference it from your test project |
 
+Core is split into one namespace per component, so the `using` lines at the top of a file say which
+parts of the engine it touches:
+
+| Namespace | What you reach for it for |
+|---|---|
+| `Fortuitous.Cards` | Cards, sets and the catalogue: `CatalogueBuilder`, `Catalogue`, `CardDefinition`, `CardId`, `Rarity` |
+| `Fortuitous.Packs` | Pack shapes: `PackDefinitionBuilder`, pools, filters, `Odds`, upgrades and pity rules |
+| `Fortuitous.Opening` | Opening a pack and reading the result: `PackOpener`, `OpeningContext`, `OpeningResult` |
+| `Fortuitous.Collections` | Telling the engine what the player owns: `ICardCollection`, `OwnedCards` |
+| `Fortuitous.Randomness` | The generator: `Xoshiro256StarStar`, `IRandomSource` |
+
 All three target **`netstandard2.1`**, which is a deliberate choice rather than a legacy one: Unity
 runs a .NET Standard 2.1 API profile and Godot 4.2+ targets .NET 8, and neither can consume a
 `net10.0` assembly. Anything that runs .NET Standard 2.1 or newer can consume all three.

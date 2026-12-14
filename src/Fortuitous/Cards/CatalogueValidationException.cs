@@ -1,6 +1,6 @@
 using System;
 
-namespace Fortuitous
+namespace Fortuitous.Cards
 {
     /// <summary>
     /// Thrown when content violates a load-time invariant (ARCHITECTURE.md §7.1).

@@ -1,4 +1,6 @@
-﻿namespace Fortuitous.Tests.Content;
+﻿using Fortuitous.Cards;
+
+namespace Fortuitous.Tests.Cards;
 
 /// <summary>
 /// Load-time validation and alias resolution (ARCHITECTURE §3.4, §7.1).

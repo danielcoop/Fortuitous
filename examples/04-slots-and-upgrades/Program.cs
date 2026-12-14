@@ -1,4 +1,8 @@
-using Fortuitous;
+using Fortuitous.Cards;
+using Fortuitous.Collections;
+using Fortuitous.Opening;
+using Fortuitous.Packs;
+using Fortuitous.Randomness;
 
 // ---------------------------------------------------------------------------------------------
 // 04 — Slots, upgrades and bad-luck protection

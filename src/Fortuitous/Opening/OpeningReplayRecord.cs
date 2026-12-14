@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Cards;
+using Fortuitous.Packs;
+using Fortuitous.Randomness;
 
-namespace Fortuitous
+namespace Fortuitous.Opening
 {
     /// <summary>
     /// What an opening actually read, so it can be produced again (ARCHITECTURE.md §5.4).

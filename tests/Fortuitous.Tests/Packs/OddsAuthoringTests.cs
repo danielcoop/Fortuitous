@@ -1,3 +1,7 @@
+using Fortuitous.Cards;
+using Fortuitous.Opening;
+using Fortuitous.Packs;
+
 namespace Fortuitous.Tests.Packs;
 
 /// <summary>

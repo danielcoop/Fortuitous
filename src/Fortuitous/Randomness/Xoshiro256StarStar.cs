@@ -1,4 +1,4 @@
-namespace Fortuitous
+namespace Fortuitous.Randomness
 {
     /// <summary>
     /// The default deterministic generator: xoshiro256** seeded via SplitMix64.

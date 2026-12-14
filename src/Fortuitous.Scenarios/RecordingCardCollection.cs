@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Cards;
+using Fortuitous.Collections;
+using Fortuitous.Opening;
 
 namespace Fortuitous.Scenarios
 {

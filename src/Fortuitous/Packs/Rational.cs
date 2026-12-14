@@ -1,4 +1,4 @@
-namespace Fortuitous
+namespace Fortuitous.Packs
 {
     /// <summary>
     /// An exact non-negative rational, always held in lowest terms.

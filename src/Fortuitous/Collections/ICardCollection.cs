@@ -1,6 +1,7 @@
 using System.Collections.Generic;
+using Fortuitous.Cards;
 
-namespace Fortuitous
+namespace Fortuitous.Collections
 {
     /// <summary>
     /// The read surface Fortuitous needs over what a player owns (ARCHITECTURE.md §6).

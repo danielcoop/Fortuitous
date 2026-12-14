@@ -1,4 +1,5 @@
-namespace Fortuitous
+
+namespace Fortuitous.Cards
 {
     /// <summary>
     /// The outcome of an explicit id resolution, reporting whether a retired id was redirected

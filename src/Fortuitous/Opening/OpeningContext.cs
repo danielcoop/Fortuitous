@@ -1,6 +1,7 @@
 using System;
+using Fortuitous.Collections;
 
-namespace Fortuitous
+namespace Fortuitous.Opening
 {
     /// <summary>
     /// Caller-supplied state an opening may read (ARCHITECTURE.md §4.2).

@@ -1,4 +1,5 @@
 using System.Text;
+using Fortuitous.Opening;
 
 namespace Fortuitous.Tests.Golden;
 

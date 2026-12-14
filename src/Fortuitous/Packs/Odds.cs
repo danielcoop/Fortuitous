@@ -1,6 +1,6 @@
 using System;
 
-namespace Fortuitous
+namespace Fortuitous.Packs
 {
     /// <summary>
     /// A designer-facing share of a pool, written as <c>1 in N</c> (ARCHITECTURE.md §4.4).

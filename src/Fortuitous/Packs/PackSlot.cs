@@ -1,6 +1,6 @@
 using System;
 
-namespace Fortuitous
+namespace Fortuitous.Packs
 {
     /// <summary>
     /// One position in a pack. Slots are independent of one another (ARCHITECTURE.md §4.1).

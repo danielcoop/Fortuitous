@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Cards;
 
-namespace Fortuitous
+namespace Fortuitous.Opening
 {
     /// <summary>
     /// How many consecutive times each pity-protected upgrade has missed (ARCHITECTURE.md §4.2).

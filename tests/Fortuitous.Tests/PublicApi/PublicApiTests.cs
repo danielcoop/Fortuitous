@@ -1,6 +1,9 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
+using Fortuitous.Opening;
+using Fortuitous.Packs;
+using Fortuitous.Randomness;
 
 namespace Fortuitous.Tests.PublicApi;
 

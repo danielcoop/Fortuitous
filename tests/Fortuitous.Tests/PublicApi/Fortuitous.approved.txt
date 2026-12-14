@@ -4,115 +4,108 @@
 # changed is a breaking change; a line added is a new commitment.
 # Regenerate with FORTUITOUS_REGENERATE_PUBLIC_API=1 once the change is intended.
 
-abstract class Fortuitous.RandomSource : Fortuitous.IRandomSource
+abstract class Fortuitous.Randomness.RandomSource : Fortuitous.Randomness.IRandomSource
     property string AlgorithmId { get; }
     ulong Next()
     ulong NextBounded(ulong exclusiveUpperBound)
 
-enum Fortuitous.DuplicateProtectionMode
+enum Fortuitous.Opening.DuplicateProtectionMode
     ExcludeOwned = 1
     None = 0
     PreferNew = 2
 
-enum Fortuitous.DuplicateProtectionOutcome
+enum Fortuitous.Opening.DuplicateProtectionOutcome
     Applied = 1
     Exhausted = 2
     NotApplied = 0
 
-enum Fortuitous.UpgradeSource
+enum Fortuitous.Opening.UpgradeSource
     None = 0
     Pity = 2
     Roll = 1
 
-interface Fortuitous.ICardCollection
-    Fortuitous.OwnedCards GetOwned(IReadOnlyList<Fortuitous.CardId> ids)
+interface Fortuitous.Collections.ICardCollection
+    Fortuitous.Collections.OwnedCards GetOwned(IReadOnlyList<Fortuitous.Cards.CardId> ids)
 
-interface Fortuitous.IRandomSource
+interface Fortuitous.Randomness.IRandomSource
     property string AlgorithmId { get; }
     ulong NextBounded(ulong exclusiveUpperBound)
 
-sealed class Fortuitous.CardDefinition
-    .ctor(Fortuitous.CardId id, string name, Fortuitous.SetId set, Fortuitous.Rarity rarity, Fortuitous.VariantDescriptor? variant = default, Fortuitous.AbstractCardId? abstractCard = default, IReadOnlyList<string> tags = default, IReadOnlyList<Fortuitous.CardId> previousIds = default)
-    property Fortuitous.AbstractCardId? AbstractCard { get; }
-    property Fortuitous.CardId Id { get; }
-    property Fortuitous.Rarity Rarity { get; }
-    property Fortuitous.SetId Set { get; }
-    property Fortuitous.VariantDescriptor? Variant { get; }
-    property IReadOnlyList<Fortuitous.CardId> PreviousIds { get; }
+sealed class Fortuitous.Cards.CardDefinition
+    .ctor(Fortuitous.Cards.CardId id, string name, Fortuitous.Cards.SetId set, Fortuitous.Cards.Rarity rarity, Fortuitous.Cards.VariantDescriptor? variant = default, Fortuitous.Cards.AbstractCardId? abstractCard = default, IReadOnlyList<string> tags = default, IReadOnlyList<Fortuitous.Cards.CardId> previousIds = default)
+    property Fortuitous.Cards.AbstractCardId? AbstractCard { get; }
+    property Fortuitous.Cards.CardId Id { get; }
+    property Fortuitous.Cards.Rarity Rarity { get; }
+    property Fortuitous.Cards.SetId Set { get; }
+    property Fortuitous.Cards.VariantDescriptor? Variant { get; }
+    property IReadOnlyList<Fortuitous.Cards.CardId> PreviousIds { get; }
     property IReadOnlyList<string> Tags { get; }
     property string Name { get; }
     string ToString()
 
-sealed class Fortuitous.CardFilter
-    Fortuitous.CardFilter FromSet(string setId)
-    Fortuitous.CardFilter Rarity(params string[] rarities)
-    Fortuitous.CardFilter RarityAtLeast(string minimum)
-    Fortuitous.CardFilter RarityBetween(string minimum, string maximum)
-    Fortuitous.CardFilter Tagged(params string[] tags)
-    Fortuitous.CardFilter Variant(params string[] variants)
-    Fortuitous.CardFilter WithoutVariant()
-    IReadOnlyList<Fortuitous.CardDefinition> SelectFrom(Fortuitous.Catalogue catalogue)
-    bool Matches(Fortuitous.CardDefinition card, Fortuitous.RarityLadder ladder)
-    property Fortuitous.CardFilter Any { get; } (static)
-    string ToString()
+sealed class Fortuitous.Cards.Catalogue
+    Fortuitous.Cards.CardResolution Resolve(Fortuitous.Cards.CardId id)
+    bool TryGetCard(Fortuitous.Cards.CardId id, Fortuitous.Cards.CardDefinition& card)
+    property Fortuitous.Cards.RarityLadder RarityLadder { get; }
+    property IReadOnlyList<Fortuitous.Cards.CardDefinition> Cards { get; }
+    property IReadOnlyList<Fortuitous.Cards.CatalogueDiagnostic> Diagnostics { get; }
+    property IReadOnlyList<Fortuitous.Cards.SetDefinition> Sets { get; }
 
-sealed class Fortuitous.CardPool
-    bool TryGetOdds(int entryIndex, Fortuitous.Odds& odds)
-    property IReadOnlyList<Fortuitous.CardId> CardIds { get; }
-    property IReadOnlyList<Fortuitous.PoolEntry> Entries { get; }
-    property bool DrawsWithoutReplacement { get; }
-    property string Name { get; }
-    property ulong TotalWeight { get; }
-    string ToString()
-
-sealed class Fortuitous.CardPoolBuilder
-    .ctor(Fortuitous.Catalogue catalogue, string name)
-    Fortuitous.CardPool Build()
-    Fortuitous.CardPoolBuilder Add(Fortuitous.CardDefinition card, Fortuitous.Odds odds)
-    Fortuitous.CardPoolBuilder Add(Fortuitous.CardDefinition card, uint weight = default)
-    Fortuitous.CardPoolBuilder Add(string cardId, Fortuitous.Odds odds)
-    Fortuitous.CardPoolBuilder Add(string cardId, uint weight = default)
-    Fortuitous.CardPoolBuilder AddAll(Fortuitous.CardFilter filter, Fortuitous.Odds combinedOdds)
-    Fortuitous.CardPoolBuilder AddAll(Fortuitous.CardFilter filter, uint weight = default)
-    Fortuitous.CardPoolBuilder Rest(Fortuitous.CardFilter filter)
-    Fortuitous.CardPoolBuilder WithoutReplacement()
-
-sealed class Fortuitous.Catalogue
-    Fortuitous.CardResolution Resolve(Fortuitous.CardId id)
-    bool TryGetCard(Fortuitous.CardId id, Fortuitous.CardDefinition& card)
-    property Fortuitous.RarityLadder RarityLadder { get; }
-    property IReadOnlyList<Fortuitous.CardDefinition> Cards { get; }
-    property IReadOnlyList<Fortuitous.CatalogueDiagnostic> Diagnostics { get; }
-    property IReadOnlyList<Fortuitous.SetDefinition> Sets { get; }
-
-sealed class Fortuitous.CatalogueBuilder
+sealed class Fortuitous.Cards.CatalogueBuilder
     .ctor()
-    Fortuitous.Catalogue Build()
-    Fortuitous.CatalogueBuilder AddSet(string id, string name, Action<Fortuitous.SetBuilder> configure)
-    Fortuitous.CatalogueBuilder WithRarityLadder(params string[] ascending)
+    Fortuitous.Cards.Catalogue Build()
+    Fortuitous.Cards.CatalogueBuilder AddSet(string id, string name, Action<Fortuitous.Cards.SetBuilder> configure)
+    Fortuitous.Cards.CatalogueBuilder WithRarityLadder(params string[] ascending)
 
-sealed class Fortuitous.CatalogueDiagnostic
+sealed class Fortuitous.Cards.CatalogueDiagnostic
     .ctor(string code, string message)
     property string Code { get; }
     property string Message { get; }
     string ToString()
 
-sealed class Fortuitous.CatalogueValidationException : Exception
+sealed class Fortuitous.Cards.CatalogueValidationException : Exception
     .ctor(string message)
     .ctor(string message, Exception innerException)
 
-sealed class Fortuitous.DuplicateProtection
-    property Fortuitous.DuplicateProtection ExcludeOwned { get; } (static)
-    property Fortuitous.DuplicateProtection None { get; } (static)
-    property Fortuitous.DuplicateProtectionMode Mode { get; }
-    property uint Factor { get; }
-    static Fortuitous.DuplicateProtection PreferNew(uint factor)
+sealed class Fortuitous.Cards.RarityLadder
+    .ctor(IReadOnlyList<Fortuitous.Cards.Rarity> ascending)
+    bool IsAtLeast(Fortuitous.Cards.Rarity rarity, Fortuitous.Cards.Rarity minimum)
+    bool IsRanked(Fortuitous.Cards.Rarity rarity)
+    bool TryGetRank(Fortuitous.Cards.Rarity rarity, Int32& rank)
+    property Fortuitous.Cards.RarityLadder Empty { get; } (static)
+    property IReadOnlyList<Fortuitous.Cards.Rarity> Ranked { get; }
+
+sealed class Fortuitous.Cards.SetBuilder
+    Fortuitous.Cards.SetBuilder AddCard(string id, string name, string rarity, string variant = default, string abstractCard = default, IReadOnlyList<string> tags = default, IReadOnlyList<string> previousIds = default)
+
+sealed class Fortuitous.Cards.SetDefinition
+    .ctor(Fortuitous.Cards.SetId id, string name, IReadOnlyList<Fortuitous.Cards.CardDefinition> cards)
+    property Fortuitous.Cards.SetId Id { get; }
+    property IReadOnlyList<Fortuitous.Cards.CardDefinition> Cards { get; }
+    property string Name { get; }
     string ToString()
 
-sealed class Fortuitous.OpenedCard
-    property Fortuitous.CardDefinition Card { get; }
-    property Fortuitous.DuplicateProtectionOutcome DuplicateProtection { get; }
-    property Fortuitous.UpgradeSource UpgradeSource { get; }
+sealed class Fortuitous.Collections.OwnedCards
+    bool Owns(Fortuitous.Cards.CardId id)
+    int CountOf(Fortuitous.Cards.CardId id)
+    property Fortuitous.Collections.OwnedCards None { get; } (static)
+    property int DistinctOwned { get; }
+    static Fortuitous.Collections.OwnedCards FromCounts(IReadOnlyList<KeyValuePair<Fortuitous.Cards.CardId, int>> counts)
+    static Fortuitous.Collections.OwnedCards Of(params Fortuitous.Cards.CardId[] ids)
+    string ToString()
+
+sealed class Fortuitous.Opening.DuplicateProtection
+    property Fortuitous.Opening.DuplicateProtection ExcludeOwned { get; } (static)
+    property Fortuitous.Opening.DuplicateProtection None { get; } (static)
+    property Fortuitous.Opening.DuplicateProtectionMode Mode { get; }
+    property uint Factor { get; }
+    static Fortuitous.Opening.DuplicateProtection PreferNew(uint factor)
+    string ToString()
+
+sealed class Fortuitous.Opening.OpenedCard
+    property Fortuitous.Cards.CardDefinition Card { get; }
+    property Fortuitous.Opening.DuplicateProtectionOutcome DuplicateProtection { get; }
+    property Fortuitous.Opening.UpgradeSource UpgradeSource { get; }
     property bool WasUpgraded { get; }
     property int SlotIndex { get; }
     property int UpgradeTier { get; }
@@ -120,208 +113,215 @@ sealed class Fortuitous.OpenedCard
     property string SlotName { get; }
     string ToString()
 
-sealed class Fortuitous.OpeningContext
-    .ctor(Fortuitous.ICardCollection collection = default, Fortuitous.PityCounters pityCounters = default, Fortuitous.DuplicateProtection duplicateProtection = default)
-    property Fortuitous.DuplicateProtection DuplicateProtection { get; }
-    property Fortuitous.ICardCollection Collection { get; }
-    property Fortuitous.OpeningContext Empty { get; } (static)
-    property Fortuitous.PityCounters PityCounters { get; }
+sealed class Fortuitous.Opening.OpeningContext
+    .ctor(Fortuitous.Collections.ICardCollection collection = default, Fortuitous.Opening.PityCounters pityCounters = default, Fortuitous.Opening.DuplicateProtection duplicateProtection = default)
+    property Fortuitous.Collections.ICardCollection Collection { get; }
+    property Fortuitous.Opening.DuplicateProtection DuplicateProtection { get; }
+    property Fortuitous.Opening.OpeningContext Empty { get; } (static)
+    property Fortuitous.Opening.PityCounters PityCounters { get; }
     string ToString()
 
-sealed class Fortuitous.OpeningReplayRecord
-    property Fortuitous.PityCounters PityCountersRead { get; }
-    property IReadOnlyList<Fortuitous.PoolOwnership> Ownership { get; }
+sealed class Fortuitous.Opening.OpeningReplayRecord
+    property Fortuitous.Opening.PityCounters PityCountersRead { get; }
+    property IReadOnlyList<Fortuitous.Opening.PoolOwnership> Ownership { get; }
     property string AlgorithmId { get; }
     string ToString()
 
-sealed class Fortuitous.OpeningResult
-    property Fortuitous.OpeningReplayRecord ReplayRecord { get; }
-    property Fortuitous.PackDefinition Pack { get; }
-    property Fortuitous.PityCounters UpdatedPityCounters { get; }
-    property IReadOnlyList<Fortuitous.OpenedCard> Cards { get; }
+sealed class Fortuitous.Opening.OpeningResult
+    property Fortuitous.Opening.OpeningReplayRecord ReplayRecord { get; }
+    property Fortuitous.Opening.PityCounters UpdatedPityCounters { get; }
+    property Fortuitous.Packs.PackDefinition Pack { get; }
+    property IReadOnlyList<Fortuitous.Opening.OpenedCard> Cards { get; }
     string ToString()
 
-sealed class Fortuitous.OwnedCards
-    bool Owns(Fortuitous.CardId id)
-    int CountOf(Fortuitous.CardId id)
-    property Fortuitous.OwnedCards None { get; } (static)
-    property int DistinctOwned { get; }
-    static Fortuitous.OwnedCards FromCounts(IReadOnlyList<KeyValuePair<Fortuitous.CardId, int>> counts)
-    static Fortuitous.OwnedCards Of(params Fortuitous.CardId[] ids)
+sealed class Fortuitous.Opening.PityCounters
+    property Fortuitous.Opening.PityCounters None { get; } (static)
+    property IReadOnlyList<string> Keys { get; }
+    static Fortuitous.Opening.PityCounters From(params ValueTuple<string, uint>[] counters)
+    string ToString()
+    uint MissesFor(string counterKey)
+
+sealed class Fortuitous.Opening.PoolOwnership
+    property IReadOnlyList<Fortuitous.Opening.OwnedEntry> Owned { get; }
+    property string PoolName { get; }
     string ToString()
 
-sealed class Fortuitous.PackDefinition
-    .ctor(string name, IReadOnlyList<Fortuitous.PackSlot> slots)
-    property IReadOnlyList<Fortuitous.PackSlot> Slots { get; }
+sealed class Fortuitous.Packs.CardFilter
+    Fortuitous.Packs.CardFilter FromSet(string setId)
+    Fortuitous.Packs.CardFilter Rarity(params string[] rarities)
+    Fortuitous.Packs.CardFilter RarityAtLeast(string minimum)
+    Fortuitous.Packs.CardFilter RarityBetween(string minimum, string maximum)
+    Fortuitous.Packs.CardFilter Tagged(params string[] tags)
+    Fortuitous.Packs.CardFilter Variant(params string[] variants)
+    Fortuitous.Packs.CardFilter WithoutVariant()
+    IReadOnlyList<Fortuitous.Cards.CardDefinition> SelectFrom(Fortuitous.Cards.Catalogue catalogue)
+    bool Matches(Fortuitous.Cards.CardDefinition card, Fortuitous.Cards.RarityLadder ladder)
+    property Fortuitous.Packs.CardFilter Any { get; } (static)
+    string ToString()
+
+sealed class Fortuitous.Packs.CardPool
+    bool TryGetOdds(int entryIndex, Fortuitous.Packs.Odds& odds)
+    property IReadOnlyList<Fortuitous.Cards.CardId> CardIds { get; }
+    property IReadOnlyList<Fortuitous.Packs.PoolEntry> Entries { get; }
+    property bool DrawsWithoutReplacement { get; }
+    property string Name { get; }
+    property ulong TotalWeight { get; }
+    string ToString()
+
+sealed class Fortuitous.Packs.CardPoolBuilder
+    .ctor(Fortuitous.Cards.Catalogue catalogue, string name)
+    Fortuitous.Packs.CardPool Build()
+    Fortuitous.Packs.CardPoolBuilder Add(Fortuitous.Cards.CardDefinition card, Fortuitous.Packs.Odds odds)
+    Fortuitous.Packs.CardPoolBuilder Add(Fortuitous.Cards.CardDefinition card, uint weight = default)
+    Fortuitous.Packs.CardPoolBuilder Add(string cardId, Fortuitous.Packs.Odds odds)
+    Fortuitous.Packs.CardPoolBuilder Add(string cardId, uint weight = default)
+    Fortuitous.Packs.CardPoolBuilder AddAll(Fortuitous.Packs.CardFilter filter, Fortuitous.Packs.Odds combinedOdds)
+    Fortuitous.Packs.CardPoolBuilder AddAll(Fortuitous.Packs.CardFilter filter, uint weight = default)
+    Fortuitous.Packs.CardPoolBuilder Rest(Fortuitous.Packs.CardFilter filter)
+    Fortuitous.Packs.CardPoolBuilder WithoutReplacement()
+
+sealed class Fortuitous.Packs.PackDefinition
+    .ctor(string name, IReadOnlyList<Fortuitous.Packs.PackSlot> slots)
+    property IReadOnlyList<Fortuitous.Packs.PackSlot> Slots { get; }
     property IReadOnlyList<string> PityCounterKeys { get; }
     property string Name { get; }
     string ToString()
 
-sealed class Fortuitous.PackDefinitionBuilder
-    .ctor(Fortuitous.Catalogue catalogue, string name)
-    Fortuitous.CardPool Pool(string name, Fortuitous.CardFilter filter, uint weight = default)
-    Fortuitous.CardPool Pool(string name, params ValueTuple<string, uint>[] entries)
-    Fortuitous.CardPoolBuilder PoolBuilder(string name)
-    Fortuitous.PackDefinition Build()
-    Fortuitous.PackDefinitionBuilder AddSlot(string name, Fortuitous.CardPool pool, Fortuitous.SlotUpgrade upgrade = default)
-    Fortuitous.PackDefinitionBuilder AddSlots(int count, string name, Fortuitous.CardPool pool, Fortuitous.SlotUpgrade upgrade = default)
+sealed class Fortuitous.Packs.PackDefinitionBuilder
+    .ctor(Fortuitous.Cards.Catalogue catalogue, string name)
+    Fortuitous.Packs.CardPool Pool(string name, Fortuitous.Packs.CardFilter filter, uint weight = default)
+    Fortuitous.Packs.CardPool Pool(string name, params ValueTuple<string, uint>[] entries)
+    Fortuitous.Packs.CardPoolBuilder PoolBuilder(string name)
+    Fortuitous.Packs.PackDefinition Build()
+    Fortuitous.Packs.PackDefinitionBuilder AddSlot(string name, Fortuitous.Packs.CardPool pool, Fortuitous.Packs.SlotUpgrade upgrade = default)
+    Fortuitous.Packs.PackDefinitionBuilder AddSlots(int count, string name, Fortuitous.Packs.CardPool pool, Fortuitous.Packs.SlotUpgrade upgrade = default)
 
-sealed class Fortuitous.PackSlot
-    .ctor(string name, Fortuitous.CardPool pool, Fortuitous.SlotUpgrade upgrade = default)
-    property Fortuitous.CardPool Pool { get; }
-    property Fortuitous.SlotUpgrade Upgrade { get; }
+sealed class Fortuitous.Packs.PackSlot
+    .ctor(string name, Fortuitous.Packs.CardPool pool, Fortuitous.Packs.SlotUpgrade upgrade = default)
+    property Fortuitous.Packs.CardPool Pool { get; }
+    property Fortuitous.Packs.SlotUpgrade Upgrade { get; }
     property string Name { get; }
     string ToString()
 
-sealed class Fortuitous.PityCounters
-    property Fortuitous.PityCounters None { get; } (static)
-    property IReadOnlyList<string> Keys { get; }
-    static Fortuitous.PityCounters From(params ValueTuple<string, uint>[] counters)
-    string ToString()
-    uint MissesFor(string counterKey)
-
-sealed class Fortuitous.PityRule
+sealed class Fortuitous.Packs.PityRule
     .ctor(string counterKey, uint threshold)
     property string CounterKey { get; }
     property uint Threshold { get; }
     string ToString()
 
-sealed class Fortuitous.PoolOwnership
-    property IReadOnlyList<Fortuitous.OwnedEntry> Owned { get; }
-    property string PoolName { get; }
-    string ToString()
-
-sealed class Fortuitous.RarityLadder
-    .ctor(IReadOnlyList<Fortuitous.Rarity> ascending)
-    bool IsAtLeast(Fortuitous.Rarity rarity, Fortuitous.Rarity minimum)
-    bool IsRanked(Fortuitous.Rarity rarity)
-    bool TryGetRank(Fortuitous.Rarity rarity, Int32& rank)
-    property Fortuitous.RarityLadder Empty { get; } (static)
-    property IReadOnlyList<Fortuitous.Rarity> Ranked { get; }
-
-sealed class Fortuitous.SetBuilder
-    Fortuitous.SetBuilder AddCard(string id, string name, string rarity, string variant = default, string abstractCard = default, IReadOnlyList<string> tags = default, IReadOnlyList<string> previousIds = default)
-
-sealed class Fortuitous.SetDefinition
-    .ctor(Fortuitous.SetId id, string name, IReadOnlyList<Fortuitous.CardDefinition> cards)
-    property Fortuitous.SetId Id { get; }
-    property IReadOnlyList<Fortuitous.CardDefinition> Cards { get; }
-    property string Name { get; }
-    string ToString()
-
-sealed class Fortuitous.SlotUpgrade
-    .ctor(uint numerator, uint denominator, Fortuitous.CardPool pool, Fortuitous.PityRule pity = default)
-    .ctor(uint numerator, uint denominator, Fortuitous.CardPool pool, Fortuitous.PityRule pity, Fortuitous.SlotUpgrade upgrade)
-    property Fortuitous.CardPool Pool { get; }
-    property Fortuitous.PityRule Pity { get; }
-    property Fortuitous.SlotUpgrade Upgrade { get; }
+sealed class Fortuitous.Packs.SlotUpgrade
+    .ctor(uint numerator, uint denominator, Fortuitous.Packs.CardPool pool, Fortuitous.Packs.PityRule pity = default)
+    .ctor(uint numerator, uint denominator, Fortuitous.Packs.CardPool pool, Fortuitous.Packs.PityRule pity, Fortuitous.Packs.SlotUpgrade upgrade)
+    property Fortuitous.Packs.CardPool Pool { get; }
+    property Fortuitous.Packs.PityRule Pity { get; }
+    property Fortuitous.Packs.SlotUpgrade Upgrade { get; }
     property uint Denominator { get; }
     property uint Numerator { get; }
     string ToString()
 
-sealed class Fortuitous.Xoshiro256StarStar : Fortuitous.RandomSource
+sealed class Fortuitous.Randomness.Xoshiro256StarStar : Fortuitous.Randomness.RandomSource
     .ctor(ulong seed)
     property string AlgorithmId { get; }
     ulong Next()
 
-static class Fortuitous.CardCollections
-    property Fortuitous.ICardCollection Empty { get; } (static)
-    static Fortuitous.ICardCollection FromCounts(IReadOnlyList<KeyValuePair<Fortuitous.CardId, int>> counts)
-    static Fortuitous.ICardCollection Owning(params string[] cardIds)
+static class Fortuitous.Collections.CardCollections
+    property Fortuitous.Collections.ICardCollection Empty { get; } (static)
+    static Fortuitous.Collections.ICardCollection FromCounts(IReadOnlyList<KeyValuePair<Fortuitous.Cards.CardId, int>> counts)
+    static Fortuitous.Collections.ICardCollection Owning(params string[] cardIds)
 
-static class Fortuitous.PackOpener
-    static Fortuitous.OpeningResult Open(Fortuitous.PackDefinition pack, Fortuitous.OpeningContext context, Fortuitous.IRandomSource random)
+static class Fortuitous.Opening.PackOpener
+    static Fortuitous.Opening.OpeningResult Open(Fortuitous.Packs.PackDefinition pack, Fortuitous.Opening.OpeningContext context, Fortuitous.Randomness.IRandomSource random)
 
-struct Fortuitous.AbstractCardId : IComparable<Fortuitous.AbstractCardId>, IEquatable<Fortuitous.AbstractCardId>
+struct Fortuitous.Cards.AbstractCardId : IComparable<Fortuitous.Cards.AbstractCardId>, IEquatable<Fortuitous.Cards.AbstractCardId>
     .ctor(string value)
-    bool Equals(Fortuitous.AbstractCardId other)
+    bool Equals(Fortuitous.Cards.AbstractCardId other)
     bool Equals(object obj)
-    int CompareTo(Fortuitous.AbstractCardId other)
+    int CompareTo(Fortuitous.Cards.AbstractCardId other)
     int GetHashCode()
     property bool HasValue { get; }
     property string Value { get; }
-    static bool op_Equality(Fortuitous.AbstractCardId left, Fortuitous.AbstractCardId right)
-    static bool op_Inequality(Fortuitous.AbstractCardId left, Fortuitous.AbstractCardId right)
+    static bool op_Equality(Fortuitous.Cards.AbstractCardId left, Fortuitous.Cards.AbstractCardId right)
+    static bool op_Inequality(Fortuitous.Cards.AbstractCardId left, Fortuitous.Cards.AbstractCardId right)
     string ToString()
 
-struct Fortuitous.CardId : IComparable<Fortuitous.CardId>, IEquatable<Fortuitous.CardId>
+struct Fortuitous.Cards.CardId : IComparable<Fortuitous.Cards.CardId>, IEquatable<Fortuitous.Cards.CardId>
     .ctor(string value)
-    bool Equals(Fortuitous.CardId other)
+    bool Equals(Fortuitous.Cards.CardId other)
     bool Equals(object obj)
-    int CompareTo(Fortuitous.CardId other)
+    int CompareTo(Fortuitous.Cards.CardId other)
     int GetHashCode()
     property bool HasValue { get; }
     property string Value { get; }
-    static bool op_Equality(Fortuitous.CardId left, Fortuitous.CardId right)
-    static bool op_Inequality(Fortuitous.CardId left, Fortuitous.CardId right)
+    static bool op_Equality(Fortuitous.Cards.CardId left, Fortuitous.Cards.CardId right)
+    static bool op_Inequality(Fortuitous.Cards.CardId left, Fortuitous.Cards.CardId right)
     string ToString()
 
-struct Fortuitous.CardResolution
-    property Fortuitous.CardDefinition Card { get; }
-    property Fortuitous.CardId CanonicalId { get; }
+struct Fortuitous.Cards.CardResolution
+    property Fortuitous.Cards.CardDefinition Card { get; }
+    property Fortuitous.Cards.CardId CanonicalId { get; }
     property bool Found { get; }
     property bool WasRedirected { get; }
 
-struct Fortuitous.Odds : IEquatable<Fortuitous.Odds>
-    bool Equals(Fortuitous.Odds other)
+struct Fortuitous.Cards.Rarity : IComparable<Fortuitous.Cards.Rarity>, IEquatable<Fortuitous.Cards.Rarity>
+    .ctor(string value)
+    bool Equals(Fortuitous.Cards.Rarity other)
+    bool Equals(object obj)
+    int CompareTo(Fortuitous.Cards.Rarity other)
+    int GetHashCode()
+    property bool HasValue { get; }
+    property string Value { get; }
+    static bool op_Equality(Fortuitous.Cards.Rarity left, Fortuitous.Cards.Rarity right)
+    static bool op_Inequality(Fortuitous.Cards.Rarity left, Fortuitous.Cards.Rarity right)
+    string ToString()
+
+struct Fortuitous.Cards.SetId : IComparable<Fortuitous.Cards.SetId>, IEquatable<Fortuitous.Cards.SetId>
+    .ctor(string value)
+    bool Equals(Fortuitous.Cards.SetId other)
+    bool Equals(object obj)
+    int CompareTo(Fortuitous.Cards.SetId other)
+    int GetHashCode()
+    property bool HasValue { get; }
+    property string Value { get; }
+    static bool op_Equality(Fortuitous.Cards.SetId left, Fortuitous.Cards.SetId right)
+    static bool op_Inequality(Fortuitous.Cards.SetId left, Fortuitous.Cards.SetId right)
+    string ToString()
+
+struct Fortuitous.Cards.VariantDescriptor : IEquatable<Fortuitous.Cards.VariantDescriptor>
+    .ctor(string value)
+    bool Equals(Fortuitous.Cards.VariantDescriptor other)
+    bool Equals(object obj)
+    int GetHashCode()
+    property bool HasValue { get; }
+    property string Value { get; }
+    static bool op_Equality(Fortuitous.Cards.VariantDescriptor left, Fortuitous.Cards.VariantDescriptor right)
+    static bool op_Inequality(Fortuitous.Cards.VariantDescriptor left, Fortuitous.Cards.VariantDescriptor right)
+    string ToString()
+
+struct Fortuitous.Opening.OwnedEntry : IEquatable<Fortuitous.Opening.OwnedEntry>
+    bool Equals(Fortuitous.Opening.OwnedEntry other)
+    bool Equals(object obj)
+    int GetHashCode()
+    property Fortuitous.Cards.CardId Card { get; }
+    property int Count { get; }
+    static bool op_Equality(Fortuitous.Opening.OwnedEntry left, Fortuitous.Opening.OwnedEntry right)
+    static bool op_Inequality(Fortuitous.Opening.OwnedEntry left, Fortuitous.Opening.OwnedEntry right)
+    string ToString()
+
+struct Fortuitous.Packs.Odds : IEquatable<Fortuitous.Packs.Odds>
+    bool Equals(Fortuitous.Packs.Odds other)
     bool Equals(object obj)
     bool TryGetOneIn(UInt32& n)
     int GetHashCode()
     property bool HasValue { get; }
     property uint Denominator { get; }
     property uint Numerator { get; }
-    static Fortuitous.Odds OneIn(uint n)
-    static Fortuitous.Odds Ratio(uint numerator, uint denominator)
-    static bool op_Equality(Fortuitous.Odds left, Fortuitous.Odds right)
-    static bool op_Inequality(Fortuitous.Odds left, Fortuitous.Odds right)
+    static Fortuitous.Packs.Odds OneIn(uint n)
+    static Fortuitous.Packs.Odds Ratio(uint numerator, uint denominator)
+    static bool op_Equality(Fortuitous.Packs.Odds left, Fortuitous.Packs.Odds right)
+    static bool op_Inequality(Fortuitous.Packs.Odds left, Fortuitous.Packs.Odds right)
     string ToString()
 
-struct Fortuitous.OwnedEntry : IEquatable<Fortuitous.OwnedEntry>
-    bool Equals(Fortuitous.OwnedEntry other)
-    bool Equals(object obj)
-    int GetHashCode()
-    property Fortuitous.CardId Card { get; }
-    property int Count { get; }
-    static bool op_Equality(Fortuitous.OwnedEntry left, Fortuitous.OwnedEntry right)
-    static bool op_Inequality(Fortuitous.OwnedEntry left, Fortuitous.OwnedEntry right)
-    string ToString()
-
-struct Fortuitous.PoolEntry
-    property Fortuitous.CardDefinition Card { get; }
+struct Fortuitous.Packs.PoolEntry
+    property Fortuitous.Cards.CardDefinition Card { get; }
     property uint Weight { get; }
-    string ToString()
-
-struct Fortuitous.Rarity : IComparable<Fortuitous.Rarity>, IEquatable<Fortuitous.Rarity>
-    .ctor(string value)
-    bool Equals(Fortuitous.Rarity other)
-    bool Equals(object obj)
-    int CompareTo(Fortuitous.Rarity other)
-    int GetHashCode()
-    property bool HasValue { get; }
-    property string Value { get; }
-    static bool op_Equality(Fortuitous.Rarity left, Fortuitous.Rarity right)
-    static bool op_Inequality(Fortuitous.Rarity left, Fortuitous.Rarity right)
-    string ToString()
-
-struct Fortuitous.SetId : IComparable<Fortuitous.SetId>, IEquatable<Fortuitous.SetId>
-    .ctor(string value)
-    bool Equals(Fortuitous.SetId other)
-    bool Equals(object obj)
-    int CompareTo(Fortuitous.SetId other)
-    int GetHashCode()
-    property bool HasValue { get; }
-    property string Value { get; }
-    static bool op_Equality(Fortuitous.SetId left, Fortuitous.SetId right)
-    static bool op_Inequality(Fortuitous.SetId left, Fortuitous.SetId right)
-    string ToString()
-
-struct Fortuitous.VariantDescriptor : IEquatable<Fortuitous.VariantDescriptor>
-    .ctor(string value)
-    bool Equals(Fortuitous.VariantDescriptor other)
-    bool Equals(object obj)
-    int GetHashCode()
-    property bool HasValue { get; }
-    property string Value { get; }
-    static bool op_Equality(Fortuitous.VariantDescriptor left, Fortuitous.VariantDescriptor right)
-    static bool op_Inequality(Fortuitous.VariantDescriptor left, Fortuitous.VariantDescriptor right)
     string ToString()

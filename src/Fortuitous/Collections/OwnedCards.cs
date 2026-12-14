@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Cards;
 
-namespace Fortuitous
+namespace Fortuitous.Collections
 {
     /// <summary>
     /// The answer to one bulk ownership question: how many of these printings the player holds.

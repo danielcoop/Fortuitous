@@ -1,4 +1,7 @@
-using Fortuitous;
+using Fortuitous.Cards;
+using Fortuitous.Opening;
+using Fortuitous.Packs;
+using Fortuitous.Randomness;
 
 // ---------------------------------------------------------------------------------------------
 // 03 — Filters and pools

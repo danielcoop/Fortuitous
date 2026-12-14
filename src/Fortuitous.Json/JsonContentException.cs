@@ -1,4 +1,5 @@
 using System;
+using Fortuitous.Cards;
 
 namespace Fortuitous.Json
 {

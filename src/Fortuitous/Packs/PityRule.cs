@@ -1,6 +1,8 @@
 using System;
+using Fortuitous.Cards;
+using Fortuitous.Opening;
 
-namespace Fortuitous
+namespace Fortuitous.Packs
 {
     /// <summary>
     /// Bad-luck protection for a slot upgrade: guarantee the upgrade once it has missed too

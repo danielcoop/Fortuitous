@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Cards;
 
-namespace Fortuitous
+namespace Fortuitous.Packs
 {
     /// <summary>
     /// Authors a <see cref="CardPool"/> from integer weights or from <c>1 in N</c> odds

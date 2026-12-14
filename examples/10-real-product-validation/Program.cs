@@ -1,6 +1,7 @@
-using Fortuitous;
+using Fortuitous.Cards;
 using Fortuitous.Examples.RealProduct;
 using Fortuitous.Json;
+using Fortuitous.Randomness;
 
 // Modelling a real product end to end (ROADMAP M5): real card data from Scryfall, a pack
 // structure published by Wizards of the Coast, and simulated pull rates compared against the

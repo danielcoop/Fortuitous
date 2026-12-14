@@ -388,6 +388,46 @@ A checked-in manifest maps each shipped id to a fingerprint, enabling:
 >
 > **Two candidate packages exist because core refuses things, not despite it.** The write side is available to a satellite package precisely because §11.2 keeps persistence policy out of core; a canonical replay envelope is available because §5.4 declined to define one. Neither is a gap in core to be filled in later — they are the shape core's refusals leave behind, and a package is where the opinion is allowed to live.
 
+### 8.1 Namespaces: one per component
+
+Core's public types live in **one namespace per component**, and each namespace is the folder its
+source sits in:
+
+| Namespace | Holds |
+|---|---|
+| `Fortuitous.Cards` | Ids (`CardId`, `SetId`, `AbstractCardId`), `Rarity`, `VariantDescriptor`, `CardDefinition`, `Catalogue` and its builders, `RarityLadder`, diagnostics |
+| `Fortuitous.Packs` | `PackDefinition`, `PackSlot`, `SlotUpgrade`, `CardPool`, `CardFilter`, `Odds`, `PityRule` |
+| `Fortuitous.Opening` | `PackOpener`, `OpeningContext`, `OpeningResult`, `OpenedCard`, pity and duplicate protection |
+| `Fortuitous.Collections` | `ICardCollection`, `OwnedCards`, `CardCollections` |
+| `Fortuitous.Randomness` | `IRandomSource`, `RandomSource`, `Xoshiro256StarStar` |
+
+The satellite packages keep their own single namespace (`Fortuitous.Json`, `Fortuitous.Scenarios`):
+a package is already a component.
+
+> **Why per component, decided 2026-12-14 (STRUCTURE-REVIEW D2, option B).** Fortuitous is a library
+> of functionality, and its structure should be obvious to someone implementing against it: the
+> namespace a type is in says which part of the engine it belongs to, every `using` block states which
+> components a file depends on, and a new type has to answer "which component is this?" before it
+> can be written. The review recommended staying flat on the grounds that consumers navigate by type
+> name; the owner weighed that and chose legibility, while it was still free — namespaces are part of
+> the frozen surface, so after the 1.0 tag this would have been a 2.0 change. The cost is a few
+> `using` lines per consumer file.
+>
+> **`Cards`, not `Identity` and `Content`.** The first cut mirrored the old folders, with ids in
+> `Fortuitous.Identity` and the catalogue in `Fortuitous.Content`. Both names read as something else
+> to the people the library is for: "Identity" is where a game's *user* identity lives
+> (`Microsoft.AspNetCore.Identity`), and "content" is already this repository's word for a JSON
+> document (`JsonContent`, `LoadedContent`). Renaming `Identity` alone would have put `CardId` in
+> `Cards` and the card itself in `Content`. One `Fortuitous.Cards` holds the card, its ids, its set,
+> its rarity and the catalogue they live in — the namespace a newcomer would guess. It costs the ids
+> their own layer at the bottom of the dependency order, which nothing outside core could observe.
+>
+> **`Randomness`, not `Random`.** The folder was `Random/`. A namespace `Fortuitous.Random` would hide
+> `System.Random` from every file under `Fortuitous.*` — tests, examples and consumers that adopt the
+> library's own naming — and the .NET design guidelines advise against namespaces named after common
+> types for exactly that reason. The folder was renamed with it, so the rule "namespace = folder"
+> holds without exceptions.
+
 **Core takes no serialization dependency.** Types are clean and attribute-free; `Fortuitous.Json` owns the schema and its versioning.
 
 > **`Fortuitous.Json` targets `netstandard2.1`, not something higher.** The table originally permitted a higher target, on the reasoning that only core needed maximum reach. That reasoning does not survive contact with the actual use: a game loads its content, so a loader Unity and Godot cannot consume would leave the primary audience hand-writing their own — and core's whole target choice (§9) would buy them nothing. The M0 verification that the `System.Text.Json` source generator works on `netstandard2.1` exists for exactly this.
@@ -501,6 +541,7 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 
 | Date | Decision | Section | Direction |
 |---|---|---|---|
+| 2026-12-14 | Core's public types move from one flat `Fortuitous` namespace to **one namespace per component**, each matching its folder: `Cards`, `Packs`, `Opening`, `Collections`, `Randomness`. `Identity/` and `Content/` merge into `Cards/`; `Random/` becomes `Randomness/` so the namespace does not shadow `System.Random` | §8.1, STRUCTURE-REVIEW D2 | **Revised** — breaking, taken before the 1.0 tag while it was free |
 | 2026-08-31 | Upgrades **chain** (`SlotUpgrade.Upgrade`) rather than listing on the slot, so each tier's odds stay relative to the tier below | §4.1, ROADMAP M11 | New — built ahead of the 1.0 tag |
 | 2026-08-31 | **One upgrade roll per tier reached**, so a chained slot consumes a variable number of draws; a single-upgrade slot consumes exactly one, and all six existing golden files are byte-identical | §4.1, §5.3 rule 4 | **Revised** — the draw order was documented as one roll per slot |
 | 2026-08-31 | Pity is **per tier** and counts attempts at that tier; a guarantee below still reaches the tier above | §4.1, §4.2 | New — follows from "attempts, not packs" |

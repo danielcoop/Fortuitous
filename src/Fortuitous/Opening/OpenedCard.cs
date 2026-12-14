@@ -1,6 +1,7 @@
 using System;
+using Fortuitous.Cards;
 
-namespace Fortuitous
+namespace Fortuitous.Opening
 {
     /// <summary>
     /// One card from an opening, together with how it was obtained (ARCHITECTURE.md §4.3).

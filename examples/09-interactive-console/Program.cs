@@ -1,5 +1,6 @@
-using Fortuitous;
 using Fortuitous.Examples.InteractiveConsole;
+using Fortuitous.Opening;
+using Fortuitous.Randomness;
 
 var catalogue = SampleContent.BuildCatalogue();
 var packs = SampleContent.BuildPacks(catalogue);

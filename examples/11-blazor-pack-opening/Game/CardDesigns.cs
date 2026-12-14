@@ -1,3 +1,5 @@
+using Fortuitous.Cards;
+
 namespace Fortuitous.Examples.BlazorPackOpening.Game;
 
 /// <summary>How one printing looks: which 3D model is its art, its type line, its flavour.</summary>

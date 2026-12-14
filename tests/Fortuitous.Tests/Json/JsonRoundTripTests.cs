@@ -1,4 +1,9 @@
+using Fortuitous.Cards;
+using Fortuitous.Collections;
 using Fortuitous.Json;
+using Fortuitous.Opening;
+using Fortuitous.Packs;
+using Fortuitous.Randomness;
 using Fortuitous.Scenarios;
 
 namespace Fortuitous.Tests.Json;

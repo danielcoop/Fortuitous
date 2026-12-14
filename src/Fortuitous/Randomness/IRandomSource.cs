@@ -1,4 +1,6 @@
-namespace Fortuitous
+using Fortuitous.Opening;
+
+namespace Fortuitous.Randomness
 {
     /// <summary>
     /// A source of deterministic randomness (ARCHITECTURE.md §5).

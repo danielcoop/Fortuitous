@@ -1,3 +1,6 @@
+using Fortuitous.Cards;
+using Fortuitous.Packs;
+
 namespace Fortuitous.Json
 {
     /// <summary>
