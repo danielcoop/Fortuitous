@@ -199,8 +199,8 @@ Ordered by how much is lost by skipping it.
       four-term contract with nothing recorded at all. Also the missing input for M15
 - [ ] **`Rarity`-typed overloads on the authoring surface.** *Additive.* The validated struct cannot
       currently be used where it would help
-- [ ] **Error-path tests for `PoolReader`.** At 66% line coverage it is the lowest real figure in
-      either measured package, and the gaps are error paths
+- [x] **Error-path tests for `PoolReader`.** `PoolReaderTests` covers every error branch, each
+      asserting its document path; 66% to 100% line and branch
 - [x] **A structure audit test.** `StructureAuditTests` enforces namespace = folder and the
       dependency direction between components, with an allowlist for exceptions
 - [ ] **A glossary, and name `Catalogue` as the aggregate root.** *Docs only*

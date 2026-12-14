@@ -101,16 +101,15 @@ no test calls**: `GetHashCode`, `operator !=`, `CompareTo`, and `ToString` on `O
 `PoolEntry`, `AbstractCardId` and `VariantDescriptor`, plus unused constructor overloads on
 `CatalogueValidationException`. Writing tests for those would raise the number and improve nothing.
 
-Two gaps are worth a second look, and neither is urgent:
+One gap is worth a second look, and it is not urgent:
 
 - **`CardCollections` at 41%** — the in-memory collection's less-travelled paths. It ships in the
   public surface, so a consumer can reach code this repository's own tests do not.
-- **`PoolReader` at 66%, the lowest real figure in either package.** It is also the most defensive
-  code in `Fortuitous.Json` — dangling pool references, odds-and-weights conflicts, malformed
-  entries — which means the uncovered lines are largely *error paths*. Error paths are exactly where
-  an untested branch produces a confusing message instead of a clear one, and §7.1 promises that
-  every document error names the failing path. That promise is only checked where a test exercises
-  it.
 
-Neither blocks the release. Both are honest candidates for the next time somebody wants to raise the
-floor for a reason rather than for a number.
+It does not block the release. It is an honest candidate for the next time somebody wants to raise
+the floor for a reason rather than for a number.
+
+`PoolReader` used to sit here at 66%, the lowest real figure in either package, with its uncovered
+lines almost all error paths — exactly where an untested branch produces a confusing message, and
+§7.1 promises that every document error names the failing path. `PoolReaderTests` now exercises
+every branch and asserts the path in each message (100% line and branch, 2026-12-14).
