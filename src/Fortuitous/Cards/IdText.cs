@@ -1,6 +1,6 @@
 using System;
 
-namespace Fortuitous
+namespace Fortuitous.Cards
 {
     /// <summary>
     /// Shared validation for the string-backed identity types.

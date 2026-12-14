@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Cards;
 
-namespace Fortuitous
+namespace Fortuitous.Packs
 {
     /// <summary>
     /// A weighted set of printings a slot can draw from.

@@ -1,5 +1,9 @@
 using System.Collections.Generic;
-using Fortuitous;
+using Fortuitous.Cards;
+using Fortuitous.Collections;
+using Fortuitous.Opening;
+using Fortuitous.Packs;
+using Fortuitous.Randomness;
 
 // ---------------------------------------------------------------------------------------------
 // 05 — The player: collections and duplicate protection

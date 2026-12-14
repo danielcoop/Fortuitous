@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
+using Fortuitous.Cards;
 using Fortuitous.Json;
+using Fortuitous.Opening;
+using Fortuitous.Randomness;
 
 namespace Fortuitous.Tests.Guards;
 

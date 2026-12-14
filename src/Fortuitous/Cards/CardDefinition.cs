@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Fortuitous
+namespace Fortuitous.Cards
 {
     /// <summary>
     /// A specific card printing in a specific set — not an abstract card (ARCHITECTURE.md §2.1).

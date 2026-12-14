@@ -1,6 +1,7 @@
 using System;
+using Fortuitous.Opening;
 
-namespace Fortuitous
+namespace Fortuitous.Packs
 {
     /// <summary>
     /// The upgrade/replacement mechanic: with some chance, a slot draws from a different pool

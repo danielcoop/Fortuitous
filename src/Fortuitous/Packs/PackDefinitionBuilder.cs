@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Cards;
 
-namespace Fortuitous
+namespace Fortuitous.Packs
 {
     /// <summary>
     /// Code-first authoring for packs and their pools (ARCHITECTURE.md §4.1).

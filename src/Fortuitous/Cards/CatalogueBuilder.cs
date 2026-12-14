@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Fortuitous
+namespace Fortuitous.Cards
 {
     /// <summary>
     /// Code-first authoring for a <see cref="Catalogue"/> (ARCHITECTURE.md §2, §7.1).

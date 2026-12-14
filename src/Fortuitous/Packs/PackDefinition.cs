@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Opening;
 
-namespace Fortuitous
+namespace Fortuitous.Packs
 {
     /// <summary>
     /// An ordered list of slots describing what a pack contains (ARCHITECTURE.md §4.1).

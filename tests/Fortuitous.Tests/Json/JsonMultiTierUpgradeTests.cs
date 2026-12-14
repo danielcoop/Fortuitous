@@ -1,4 +1,5 @@
 using Fortuitous.Json;
+using Fortuitous.Opening;
 using Fortuitous.Scenarios;
 
 namespace Fortuitous.Tests.Json;

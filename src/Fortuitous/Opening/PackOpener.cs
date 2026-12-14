@@ -1,7 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
+using Fortuitous.Cards;
+using Fortuitous.Collections;
+using Fortuitous.Packs;
+using Fortuitous.Randomness;
 
-namespace Fortuitous
+namespace Fortuitous.Opening
 {
     /// <summary>
     /// Opens packs. Opening is a pure function of <c>(pack, context, rng)</c> (ARCHITECTURE.md §4.2).

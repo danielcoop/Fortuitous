@@ -1,6 +1,6 @@
 using System;
 
-namespace Fortuitous
+namespace Fortuitous.Cards
 {
     /// <summary>
     /// A non-fatal load-time suspicion. Errors throw; suspicions surface here (ARCHITECTURE.md §7.1).

@@ -1,3 +1,7 @@
+using Fortuitous.Cards;
+using Fortuitous.Opening;
+using Fortuitous.Packs;
+
 namespace Fortuitous.Examples.BlazorPackOpening.Game;
 
 // What crosses into the browser. The 3D stage never sees a Fortuitous type: it gets flat

@@ -206,6 +206,10 @@ assembly, and it does not require splitting the existing one.
 
 ### D2 — Namespaces: one flat `Fortuitous`, or sub-namespaces per domain area
 
+> **Decided 2026-12-14: option B**, against the recommendation below — the owner chose legibility.
+> Identity and Content merged into `Fortuitous.Cards`, and `Random` became `Randomness` to avoid
+> shadowing `System.Random`. See ARCHITECTURE §8.1.
+
 This is the live decision. Namespaces are part of the frozen surface, so it is now or 2.0.
 
 **Options**

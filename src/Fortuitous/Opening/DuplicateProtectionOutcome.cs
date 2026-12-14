@@ -1,4 +1,4 @@
-namespace Fortuitous
+namespace Fortuitous.Opening
 {
     /// <summary>
     /// What duplicate protection actually did to one draw — part of provenance

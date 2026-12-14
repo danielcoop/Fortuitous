@@ -1,4 +1,4 @@
-namespace Fortuitous
+namespace Fortuitous.Packs
 {
     /// <summary>
     /// Exact integer helpers for odds conversion.

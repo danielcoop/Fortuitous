@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Packs;
 
-namespace Fortuitous
+namespace Fortuitous.Opening
 {
     /// <summary>
     /// The outcome of opening one pack (ARCHITECTURE.md §4.3).

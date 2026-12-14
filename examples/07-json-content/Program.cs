@@ -1,5 +1,8 @@
-using Fortuitous;
+using Fortuitous.Cards;
+using Fortuitous.Collections;
 using Fortuitous.Json;
+using Fortuitous.Opening;
+using Fortuitous.Randomness;
 
 // ---------------------------------------------------------------------------------------------
 // 07 — Authoring content in JSON

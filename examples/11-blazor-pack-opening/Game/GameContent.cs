@@ -1,3 +1,6 @@
+using Fortuitous.Cards;
+using Fortuitous.Packs;
+
 namespace Fortuitous.Examples.BlazorPackOpening.Game;
 
 /// <summary>

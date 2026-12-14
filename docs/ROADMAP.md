@@ -191,10 +191,8 @@ breaking change costs nothing. Exactly one item below is breaking.
 
 Ordered by how much is lost by skipping it.
 
-- [ ] **Namespaces: flat, or one per domain area.** *Breaking — expires at the 1.0 tag.* 50 public
-      types sit in one flat namespace while the source sits in six folders.
-      [STRUCTURE-REVIEW.md](STRUCTURE-REVIEW.md) D2 recommends keeping it flat and recording that
-      as a decision. **Blocked on the owner;** nothing else here waits on it
+- [x] **Namespaces: flat, or one per domain area.** *Breaking — expired at the 1.0 tag.* Decided
+      2026-12-14: one namespace per component, matching the folders (ARCHITECTURE §8.1)
 - [ ] **Document the generator's thread-safety contract.** *Docs only, highest value per word.*
       `Xoshiro256StarStar` holds four mutable fields with no synchronisation and nothing says so.
       Registering one as a DI singleton silently destroys reproducibility

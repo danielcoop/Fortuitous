@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Fortuitous.Cards;
 
-namespace Fortuitous
+namespace Fortuitous.Packs
 {
     /// <summary>
     /// Selects the printings a pool draws from — by set, rarity, variant, and tag

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Fortuitous
+namespace Fortuitous.Cards
 {
     /// <summary>
     /// The catalogue's declared rarity ordering (ARCHITECTURE.md §2.5).

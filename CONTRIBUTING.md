@@ -112,7 +112,7 @@ Use `Fortuitous.Scenarios` rather than hunting for seeds.
 Folders mirror `src/`, except for the last three, which group by what a test *is* rather than what it covers. Namespaces follow the folders; `TestContent` and `RepositoryPath` stay at the root so every folder sees them without a `using`.
 
 ```
-Content/     the catalogue, filters, the rarity ladder
+Cards/       the catalogue, filters, the rarity ladder
 Packs/       pools, odds authoring, weighted selection, without-replacement
 Opening/     the engine — opening, upgrades, pity, duplicate protection, replay
 Json/        the versioned content schema

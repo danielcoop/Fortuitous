@@ -1,3 +1,7 @@
+using Fortuitous.Cards;
+using Fortuitous.Collections;
+using Fortuitous.Opening;
+
 namespace Fortuitous.Examples.InteractiveConsole;
 
 /// <summary>

@@ -1,6 +1,6 @@
 using System;
 
-namespace Fortuitous
+namespace Fortuitous.Randomness
 {
     /// <summary>
     /// Base class supplying the unbiased bounded reduction over a raw 64-bit generator.

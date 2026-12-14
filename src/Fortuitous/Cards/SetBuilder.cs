@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Packs;
 
-namespace Fortuitous
+namespace Fortuitous.Cards
 {
     /// <summary>
     /// Code-first authoring for the printings in one set.

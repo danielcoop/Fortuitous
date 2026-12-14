@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Cards;
 
-namespace Fortuitous
+namespace Fortuitous.Collections
 {
     /// <summary>
     /// Ready-made <see cref="ICardCollection"/> implementations for callers who do not have

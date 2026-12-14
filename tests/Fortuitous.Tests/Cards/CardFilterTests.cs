@@ -1,4 +1,9 @@
-namespace Fortuitous.Tests.Content;
+using Fortuitous.Cards;
+using Fortuitous.Opening;
+using Fortuitous.Packs;
+using Fortuitous.Randomness;
+
+namespace Fortuitous.Tests.Cards;
 
 /// <summary>
 /// Set scoping and rarity-ladder filtering (ARCHITECTURE §2.5, §4.1). Both are invisible

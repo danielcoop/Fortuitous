@@ -1,6 +1,7 @@
 ﻿using System;
+using Fortuitous.Packs;
 
-namespace Fortuitous
+namespace Fortuitous.Cards
 {
     /// <summary>
     /// Groups printings that are manifestations of the same abstract card — reprints across

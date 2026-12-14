@@ -1,4 +1,4 @@
-namespace Fortuitous
+namespace Fortuitous.Opening
 {
     /// <summary>
     /// The shapes duplicate protection can take (ARCHITECTURE.md §4.2).

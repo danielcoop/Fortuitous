@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Opening;
 
 namespace Fortuitous.Scenarios
 {

@@ -1,6 +1,7 @@
 using System;
+using Fortuitous.Cards;
 
-namespace Fortuitous
+namespace Fortuitous.Packs
 {
     /// <summary>
     /// One printing in a pool, with its integer draw weight.

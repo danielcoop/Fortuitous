@@ -1,3 +1,6 @@
+using Fortuitous.Cards;
+using Fortuitous.Opening;
+using Fortuitous.Randomness;
 using Fortuitous.Scenarios;
 
 namespace Fortuitous.Tests.Guards;

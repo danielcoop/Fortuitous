@@ -9,14 +9,14 @@ sealed class Fortuitous.Json.JsonContentException : Exception
     .ctor(string message, Exception innerException)
 
 sealed class Fortuitous.Json.LoadedContent
-    bool TryGetPack(string name, Fortuitous.PackDefinition& pack)
-    property Fortuitous.Catalogue Catalogue { get; }
-    property IReadOnlyList<Fortuitous.CatalogueDiagnostic> Diagnostics { get; }
-    property IReadOnlyList<Fortuitous.PackDefinition> Packs { get; }
+    bool TryGetPack(string name, Fortuitous.Packs.PackDefinition& pack)
+    property Fortuitous.Cards.Catalogue Catalogue { get; }
+    property IReadOnlyList<Fortuitous.Cards.CatalogueDiagnostic> Diagnostics { get; }
+    property IReadOnlyList<Fortuitous.Packs.PackDefinition> Packs { get; }
     string ToString()
 
 static class Fortuitous.Json.JsonContent
     property int SchemaVersion { get; } (static)
     static Fortuitous.Json.LoadedContent Read(string json)
-    static string Write(Fortuitous.Catalogue catalogue, IReadOnlyList<Fortuitous.PackDefinition> packs = default)
+    static string Write(Fortuitous.Cards.Catalogue catalogue, IReadOnlyList<Fortuitous.Packs.PackDefinition> packs = default)
     static string Write(Fortuitous.Json.LoadedContent content)

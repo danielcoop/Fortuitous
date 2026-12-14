@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace Fortuitous
+namespace Fortuitous.Cards
 {
     /// <summary>
     /// A validated, immutable body of content: sets, printings, and the rarity ladder.

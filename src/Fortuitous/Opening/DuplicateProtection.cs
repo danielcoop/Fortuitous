@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Collections;
+using Fortuitous.Packs;
 
-namespace Fortuitous
+namespace Fortuitous.Opening
 {
     /// <summary>
     /// How an opening should treat cards the player already owns (ARCHITECTURE.md §4.2).
