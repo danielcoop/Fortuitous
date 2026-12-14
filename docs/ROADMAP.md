@@ -20,7 +20,7 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md) §13. This file is deliberately short
 | M6 | API review and freeze | ✅ Done |
 | M7 | Pay off the redundant rebuild | ✅ Done |
 | M8 | Release preparation | 🚧 One step left, and it is yours |
-| M9 | Close the windows that are closing | ⬜ Next |
+| M9 | Close the windows that are closing | ✅ Done |
 | M10 | Tag `1.0.0` | ⬜ To do |
 | M11 | Multi-tier upgrade slots | ✅ Done — landed early |
 | M12 | Individually identifiable instances | ⬜ Planned — [plan](M12-PLAN.md) |
@@ -184,7 +184,7 @@ checked on every build rather than assumed. ✅ *208 tests.*
 > cannot be undone, so it is the owner's to run. Everything it needs is prepared and verified from
 > a local feed.
 
-## M9 — Close the windows that are closing ⬜
+## M9 — Close the windows that are closing ✅
 
 **Goal.** `1.0.0-rc.1` carries no compatibility promise, so this is the last point at which a
 breaking change costs nothing. Exactly one item below is breaking.
