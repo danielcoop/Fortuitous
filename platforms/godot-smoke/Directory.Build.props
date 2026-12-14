@@ -1,0 +1,4 @@
+<Project>
+  <!-- Deliberately empty: stops MSBuild picking up the repository's Directory.Build.props, whose
+       warnings-as-errors and code-style enforcement would apply to Godot's generated code. -->
+</Project>

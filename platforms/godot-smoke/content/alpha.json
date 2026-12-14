@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "rarityLadder": ["common", "uncommon", "rare", "mythic"],
+  "sets": [
+    {
+      "id": "alpha",
+      "name": "Alpha Set",
+      "cards": [
+        { "id": "alpha-c1", "name": "Ember Moth", "rarity": "common" },
+        { "id": "alpha-c2", "name": "Cinder Vole", "rarity": "common" },
+        { "id": "alpha-c3", "name": "Ash Newt", "rarity": "common" },
+        { "id": "alpha-c4", "name": "Soot Finch", "rarity": "common" },
+        { "id": "alpha-u1", "name": "Kiln Warden", "rarity": "uncommon" },
+        { "id": "alpha-u2", "name": "Flue Serpent", "rarity": "uncommon" },
+        { "id": "alpha-r1", "name": "Forge Herald", "rarity": "rare" },
+        { "id": "alpha-r2", "name": "Slag Colossus", "rarity": "rare" },
+        { "id": "alpha-m1", "name": "Pyre, the Unspent", "rarity": "mythic" },
+        { "id": "alpha-p1", "name": "Alpha Promo", "rarity": "promo" }
+      ]
+    },
+    {
+      "id": "beta",
+      "name": "Beta Set",
+      "cards": [
+        { "id": "beta-c1", "name": "Tide Moth", "rarity": "common" },
+        { "id": "beta-c2", "name": "Silt Vole", "rarity": "common" },
+        { "id": "beta-r1", "name": "Reef Herald", "rarity": "rare" },
+        { "id": "beta-m1", "name": "Nerath, the Unspent", "rarity": "mythic" }
+      ]
+    }
+  ],
+  "packs": [
+    {
+      "name": "Alpha Booster",
+      "pools": [
+        { "name": "alpha:common",   "filter": { "sets": ["alpha"], "rarities": ["common"] } },
+        { "name": "alpha:uncommon", "filter": { "sets": ["alpha"], "rarities": ["uncommon"] } },
+        { "name": "alpha:rare",     "filter": { "sets": ["alpha"], "rarities": ["rare"] } },
+        {
+          "name": "alpha:chase",
+          "odds": [ { "card": "alpha-m1", "oneIn": 4 } ],
+          "rest": { "sets": ["alpha"], "rarityAtLeast": "rare" }
+        }
+      ],
+      "slots": [
+        { "name": "common", "pool": "alpha:common", "count": 3 },
+        { "name": "uncommon", "pool": "alpha:uncommon" },
+        {
+          "name": "rare",
+          "pool": "alpha:rare",
+          "upgrade": {
+            "numerator": 1,
+            "denominator": 8,
+            "pool": "alpha:chase",
+            "pity": { "counterKey": "alpha:mythic", "threshold": 6 }
+          }
+        }
+      ]
+    }
+  ]
+}

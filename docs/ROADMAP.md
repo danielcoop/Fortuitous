@@ -220,7 +220,8 @@ is not this machine?* — which is the entire content of the `-rc` suffix.
       coverage job has never run
 - [ ] **A Unity IL2CPP device build**, exercising content loading. The single strongest reason the
       version still says `-rc`
-- [ ] **A Godot AOT export**, for the same reason
+- [ ] **A Godot AOT export**, for the same reason. Ready to run: [platforms/godot-smoke](../platforms/godot-smoke/README.md),
+      checked against the golden file; already passes as a fully trimmed .NET publish
 - [ ] **One real consumer shipping something.** Not tickable alone — but most of the ⏸ entries below
       wait on *a consumer asking*, and that cannot happen with no consumers
 - [ ] **Tag `1.0.0`** and clear `VersionSuffix`
