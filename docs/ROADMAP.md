@@ -205,8 +205,8 @@ Ordered by how much is lost by skipping it.
       dependency direction between components, with an allowlist for exceptions
 - [x] **A glossary, and name `Catalogue` as the aggregate root.** [GLOSSARY.md](GLOSSARY.md);
       ARCHITECTURE §2.0 lists its invariants
-- [ ] **Frame `RecordingCardCollection.AddOpening` explicitly.** *One sentence* — it is a write-side
-      fold shipped in a package meant for test doubles
+- [x] **Frame `RecordingCardCollection.AddOpening` explicitly.** Documented as a test-fixture
+      convenience, not the write side (STRUCTURE-REVIEW D3, option A)
 
 **Done when:** the namespace question is answered either way, and nothing that would be harder after
 a 1.0 tag remains undone.

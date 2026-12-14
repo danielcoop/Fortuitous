@@ -237,6 +237,9 @@ would be new namespaces regardless, so a flat core does not block them.
 
 ### D3 — The write side currently lives in the test package
 
+> **Decided 2026-12-14: option A.** `AddOpening`'s documentation now says it is a test-fixture
+> convenience and not the write-side API. The trigger for B below is unchanged.
+
 `Fortuitous.Scenarios.RecordingCardCollection.AddOpening` folds an `OpeningResult` into a player's
 counts. That is domain logic, and it is **already shipped public API** in the package intended for
 test doubles. ROADMAP records that the same fold has now been hand-rolled three times in this
