@@ -6,7 +6,7 @@ An open-source .NET library for building collectible card experiences: authoring
 
 **`1.0.0-rc.1` — release candidate.** The pack engine is real — set-scoped pools, filters across four axes, `1 in N` odds authoring, multi-tier upgrade slots (`rare → mythic → secret`, a guarantee on each tier), bad-luck protection, duplicate protection, and draw-without-replacement all work, and every card reports where it came from. Pack outcomes are pinned against golden files, the suite runs on x64 and ARM64, and **the public API is frozen and pinned to a checked-in listing** — anything added or removed is a deliberate edit to a reviewed file.
 
-Why a release candidate rather than `1.0.0`: **no Unity device build has ever run**, and nothing outside this repository has consumed the library. A serialization regression between M4 and M6 passed every test and every byte-identical round trip, and would have failed first on a device — so the `-rc` is what that unverified step sounds like as a version number. See [PLATFORMS.md](docs/PLATFORMS.md).
+Why a release candidate rather than `1.0.0`: nothing outside this repository has consumed the library yet. The other reason, a Unity device build, was settled on 2026-12-14. An IL2CPP player with stripping at High opened every pack identically to the desktop golden files. A serialization regression between M4 and M6 passed every test and would have failed first on a device, which is why that build mattered. See [PLATFORMS.md](docs/PLATFORMS.md).
 
 - [Getting started](docs/GETTING-STARTED.md) — modelling a real product, and the places the obvious move is the wrong one
 - [Glossary](docs/GLOSSARY.md) — every term the library uses, what it means here, and the type that carries it

@@ -19,7 +19,7 @@ must match the desktop golden file card for card.
 ## Run it
 
 ```powershell
-./platforms/unity-smoke/Run-UnitySmoke.ps1                 # Windows: builds, runs, exit code 0 = pass
+./platforms/unity-smoke/Run-UnitySmoke.ps1                 # Windows IL2CPP: builds, runs, exit code 0 = pass
 ./platforms/unity-smoke/Run-UnitySmoke.ps1 -Target Android # builds an APK to install yourself
 ./platforms/unity-smoke/Run-UnitySmoke.ps1 -Unity "D:/Unity/6000.0.30f1/Editor/Unity.exe"
 ./platforms/unity-smoke/Run-UnitySmoke.ps1 -Mono                    # diagnostic, see below
@@ -59,17 +59,27 @@ stripping level. Write them into ROADMAP M10 along with the commit.
   serialization fell back to reflection, or IL2CPP stripped generated metadata. Check
   PLATFORMS.md's three tests first.
 - **The player exits before printing a report.** The assemblies failed to load. Look for a
-  `FileNotFoundException` naming a `System.*` assembly in `Build/Logs/player-Windows.log`.
+  `FileNotFoundException` naming a `System.*` assembly in `Build/Logs/player-Windows-IL2CPP.log`.
 
 ## Checked so far (2026-12-14)
 
-- **Unity 6.7 (6000.7.0f1), Windows x64, Mono player, stripping High: all six checks pass**, with
-  exit code 0 (`-Mono`). The project imports and the scripts compile with no errors, and the 12
-  plugin DLLs load without duplicate-assembly conflicts.
-- The shared check passes in a fully trimmed, self-contained .NET 10 publish with reflection-based
-  JSON switched off, with zero trim warnings.
-- **IL2CPP: not yet.** This machine has neither the IL2CPP module nor the C++ workload. That run
-  is M10.
+- **Unity 6.7 (6000.7.0f1), IL2CPP player, managed stripping High, Windows x64 (AMD Ryzen 9
+  5900X): all six checks pass**, with exit code 0. This is the ROADMAP M10 build.
+- The same with the Mono backend (`-Mono`): all six pass.
+- The project imports and the scripts compile with no errors, and the 12 plugin DLLs load without
+  duplicate-assembly conflicts.
+- The shared check also passes in a fully trimmed, self-contained .NET 10 publish with
+  reflection-based JSON switched off, with zero trim warnings.
+- **Not run:** a phone. Android and iOS use the same IL2CPP conversion from C# to C++ that this
+  build exercised, but they target a different CPU and OS.
+
+Two things the first IL2CPP run found:
+
+- Unity refuses to build IL2CPP into a folder that holds a Mono build, so each backend now has its
+  own output folder (`Build/Windows-IL2CPP`, `Build/Windows-Mono`).
+- Unity Hub 4 has no command-line module installer of its own. The Unity CLI it installs does,
+  inside the Hub's Store-app storage:
+  `%LOCALAPPDATA%\Packages\UnityTechnologies.UnityHub_*\LocalCache\Local\Unity\bin\unity.exe install-modules --editor-version 6000.7.0f1 -m windows-il2cpp`.
 
 ## Project files
 

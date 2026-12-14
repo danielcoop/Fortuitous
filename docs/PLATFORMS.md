@@ -73,6 +73,12 @@ verification, and it is manual.
 
 ### Unity
 
+> **Verified 2026-12-14: Unity 6000.7.0f1, IL2CPP, managed stripping High, Windows x64 player
+> (AMD Ryzen 9 5900X).** All six checks of `platforms/shared` pass. Content loads through the
+> source-generated serializer, and packs for seeds 0–7 match the desktop golden file card for card.
+> The Mono backend passes too. **A phone has not been run.** Android and iOS share the IL2CPP
+> conversion from C# to C++ that this build exercised, but not its CPU or OS.
+
 A ready-made project does all of this in one command:
 [platforms/unity-smoke](../platforms/unity-smoke/README.md). It publishes this commit's DLLs and
 their dependency closure into `Assets/Plugins`, builds an IL2CPP player with High stripping, runs

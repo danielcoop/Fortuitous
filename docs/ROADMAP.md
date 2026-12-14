@@ -218,8 +218,9 @@ is not this machine?* — which is the entire content of the `-rc` suffix.
 
 - [ ] **CI green on the release commit.** The ARM64 legs have never seen M5.1 or M7, and the
       coverage job has never run
-- [ ] **A Unity IL2CPP device build**, exercising content loading. The single strongest reason the
-      version still says `-rc`. One command: [platforms/unity-smoke](../platforms/unity-smoke/README.md)
+- [x] **A Unity IL2CPP device build.** Passed 2026-12-14: Unity 6000.7.0f1, IL2CPP, stripping
+      High, Windows x64; every opening matches the golden file. No phone run yet
+      ([platforms/unity-smoke](../platforms/unity-smoke/README.md))
 - [ ] **One real consumer shipping something.** Not tickable alone — but most of the ⏸ entries below
       wait on *a consumer asking*, and that cannot happen with no consumers
 - [ ] **Tag `1.0.0`** and clear `VersionSuffix`

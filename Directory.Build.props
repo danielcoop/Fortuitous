@@ -19,8 +19,8 @@
 
        1.0.0-rc.1 is a prerelease: NuGet hides it from default listings and `dotnet add package`
        will not take it unless a prerelease is explicitly asked for. That is the intent. The surface is frozen and the
-       engine is finished, but nothing outside this repository has consumed it and no Unity
-       device build has happened (docs/PLATFORMS.md), so the first published number should
+       engine is finished, and a Unity IL2CPP player build has passed (2026-12-14,
+       docs/PLATFORMS.md), but nothing outside this repository has consumed it, so the first published number should
        be one that says "please try this" rather than one that says "depend on this". -->
   <PropertyGroup>
     <VersionPrefix>1.0.0</VersionPrefix>

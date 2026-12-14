@@ -85,7 +85,7 @@ coverage has no opinion about:
 | Same seed, same result, across platforms | Golden files, run on x64 **and** ARM64 |
 | No floating point or unordered iteration in the selection path | `SelectionPathAuditTests`, reading the source on every build |
 | The public surface does not move by accident | `PublicApi/*.approved.txt`, diffed every run |
-| Serialization stays AOT-safe | `PlatformConsumptionTests`, plus a manual device build that has **not** yet happened |
+| Serialization stays AOT-safe | `PlatformConsumptionTests`, plus a manual Unity IL2CPP player build (passed 2026-12-14, Windows x64; see PLATFORMS.md) |
 | The engine asks the collection once per pool | `RecordingCardCollection.Calls` |
 | The M7 cache changed no behaviour | A differential test against equal-but-distinct pool objects |
 

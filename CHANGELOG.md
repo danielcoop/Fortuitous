@@ -130,9 +130,10 @@ keep their own. Which type lives where is in [ARCHITECTURE §8.1](docs/ARCHITECT
 
 ### Why a release candidate
 
-Two things are genuinely unverified rather than merely unlisted, and both are recorded in
-[docs/PLATFORMS.md](docs/PLATFORMS.md): **no Unity device build has ever run**, and nothing outside
-this repository has consumed the library. The M4-to-M6 serialization regression would have failed
+Two things were genuinely unverified rather than merely unlisted: no Unity device build had run, and
+nothing outside this repository had consumed the library. The first is now done. A Unity 6000.7.0f1
+IL2CPP player with stripping at High passed every check on 2026-12-14
+([docs/PLATFORMS.md](docs/PLATFORMS.md)). The second still stands. The M4-to-M6 serialization regression would have failed
 first on a device and nowhere else, which is the standing argument for not calling this `1.0.0`
 until a device has run it.
 

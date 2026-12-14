@@ -75,11 +75,12 @@ unless a consumer opts in.
 
 **What the prerelease is saying.** The public surface is frozen and pinned, the engine is finished,
 pack outcomes are pinned against golden files on x64 and ARM64 — and two things listed in ROADMAP M8
-remain genuinely unverified rather than merely unlisted: **no Unity device build has ever run**, and
-nothing outside this repository has consumed the library. The `-rc` suffix is what those
-two facts sound like as a version number.
+remained genuinely unverified rather than merely unlisted: no Unity device build had run, and
+nothing outside this repository had consumed the library. The `-rc` suffix is what those two facts
+sound like as a version number. The first was settled on 2026-12-14 by a Unity IL2CPP player build
+(PLATFORMS.md). The second still stands.
 
-**What ends the prerelease.** A Unity device build on IL2CPP, per [PLATFORMS.md](PLATFORMS.md) — the manual steps CI cannot perform. The M4-to-M6 serialization
+**What ends the prerelease.** A Unity device build on IL2CPP, per [PLATFORMS.md](PLATFORMS.md) (done 2026-12-14, Windows x64) — the manual steps CI cannot perform. The M4-to-M6 serialization
 regression would have failed first on a device and nowhere else, which is the standing argument for
 not calling this `1.0.0` until a device has run it.
 

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds the Fortuitous smoke test as an IL2CPP player with High stripping, and on Windows runs it.
+    Builds the Fortuitous smoke test as a Unity player with High stripping, and on Windows runs it.
 
 .DESCRIPTION
     1. Publishes platforms/shared (the smoke check, which brings Fortuitous and Fortuitous.Json and
@@ -14,12 +14,13 @@
     Path to Unity.exe. Defaults to the newest editor under the Hub's default install folder.
 
 .PARAMETER Target
-    Windows (default) or Android. An Android build produces an APK to install on a phone yourself.
+    Windows (default) or Android. An Android build produces an APK to install on a phone yourself,
+    and is always IL2CPP: Unity has no Mono backend for ARM64.
 
 .PARAMETER Mono
-    Diagnostic only: build with the Mono backend, for a machine without IL2CPP's C++ toolchain.
-    Managed stripping is still High and the plugins still load in a real player, but this is not
-    an IL2CPP build and does not satisfy ROADMAP M10.
+    Diagnostic: build with Mono instead of IL2CPP, for a machine without the Hub's IL2CPP module or
+    Visual Studio's C++ workload. Stripping is still High, but this is not the build M10 verifies.
+    Ignored for Android, which has no Mono backend for ARM64.
 
 .EXAMPLE
     ./platforms/unity-smoke/Run-UnitySmoke.ps1
@@ -66,10 +67,10 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)." }
 Get-ChildItem $plugins -Include '*.deps.json', '*.xml' -Recurse | Remove-Item -Force
 Get-ChildItem $plugins -Filter '*.dll' | ForEach-Object { Write-Host "  $($_.Name)" }
 
-# 2. The IL2CPP player.
+# 2. The player.
 New-Item -ItemType Directory -Force $logs | Out-Null
 $buildLog = Join-Path $logs "build-$Target.log"
-$backend = if ($Mono) { 'Mono (diagnostic only, not M10)' } else { 'IL2CPP' }
+$backend = if ($Mono -and $Target -ne 'Android') { 'Mono (diagnostic, not M10)' } else { 'IL2CPP' }
 Write-Host "Building the $Target player with $backend (several minutes the first time) ..."
 $buildTarget = if ($Target -eq 'Windows') { 'Win64' } else { 'Android' }
 $unityArgs = @(
@@ -83,19 +84,22 @@ $build = Invoke-AndWait $Unity $unityArgs
 Select-String -Path $buildLog -Pattern '\[smoke-build\]' | ForEach-Object { Write-Host $_.Line }
 if ($build.ExitCode -ne 0) {
     Write-Host "Unity build failed (exit $($build.ExitCode)). Last errors from $buildLog :"
-    Select-String -Path $buildLog -Pattern 'error' | Select-Object -Last 15 | ForEach-Object { Write-Host "  $($_.Line)" }
+    Select-String -Path $buildLog -Pattern 'error|exception' |
+        Where-Object { $_.Line -notmatch 'Licensing|\[smoke-build\]|StackTraceUtility' } |
+        Select-Object -Last 15 | ForEach-Object { Write-Host "  $($_.Line)" }
     exit $build.ExitCode
 }
 
 if ($Target -eq 'Android') {
-    Write-Host "APK: $(Join-Path $project 'Build/Android/FortuitousSmoke.apk')"
+    Write-Host "APK: $(Join-Path $project 'Build/Android-IL2CPP/FortuitousSmoke.apk')"
     Write-Host "Install it with 'adb install -r <apk>', open it, and read the screen."
     exit 0
 }
 
 # 3. Run it.
-$exe = Join-Path $project 'Build/Windows/FortuitousSmoke.exe'
-$runLog = Join-Path $logs 'player-Windows.log'
+$folder = if ($Mono) { 'Windows-Mono' } else { 'Windows-IL2CPP' }
+$exe = Join-Path $project "Build/$folder/FortuitousSmoke.exe"
+$runLog = Join-Path $logs "player-$folder.log"
 Write-Host "Running $exe ..."
 $run = Invoke-AndWait $exe @('-batchmode', '-nographics', '-quit-when-done', '-logFile', "`"$runLog`"")
 
