@@ -203,7 +203,8 @@ Ordered by how much is lost by skipping it.
       asserting its document path; 66% to 100% line and branch
 - [x] **A structure audit test.** `StructureAuditTests` enforces namespace = folder and the
       dependency direction between components, with an allowlist for exceptions
-- [ ] **A glossary, and name `Catalogue` as the aggregate root.** *Docs only*
+- [x] **A glossary, and name `Catalogue` as the aggregate root.** [GLOSSARY.md](GLOSSARY.md);
+      ARCHITECTURE §2.0 lists its invariants
 - [ ] **Frame `RecordingCardCollection.AddOpening` explicitly.** *One sentence* — it is a write-side
       fold shipped in a package meant for test doubles
 

@@ -287,6 +287,9 @@ tooling of §7.2 shipping — which is the natural home for the writer if it eve
 
 ### D5 — Strategic DDD: adopt the language now, defer the structure
 
+> **Done 2026-12-14:** [GLOSSARY.md](GLOSSARY.md), and ARCHITECTURE §2.0 names `Catalogue` as the
+> aggregate root and lists its invariants.
+
 There is currently **one bounded context** — the collectible economy — and §1 draws its boundary
 explicitly, listing gameplay, trading, serial numbering and persistence as out of scope *with the
 optionality each preserves*. That is a context map written in prose. Context mapping as a formal
@@ -307,6 +310,9 @@ Neither touches code.
 ---
 
 ### D6 — Enforce the dependency rule with a source test, whichever way D1 and D2 go
+
+> **Done 2026-12-14:** `StructureAuditTests`, enforcing namespace = folder and the component
+> dependency direction of ARCHITECTURE §8.1.
 
 This repository already solved this problem once. `SelectionPathAuditTests` reads the core source on
 every build and enforces the determinism rules directly, on the argument that *"an audit performed
