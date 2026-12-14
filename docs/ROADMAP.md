@@ -197,8 +197,8 @@ Ordered by how much is lost by skipping it.
       the thread-safe thing to share instead (ARCHITECTURE §5.2)
 - [ ] **A content identifier on `OpeningReplayRecord`.** *Additive.* Content is the one term of the
       four-term contract with nothing recorded at all. Also the missing input for M15
-- [ ] **`Rarity`-typed overloads on the authoring surface.** *Additive.* The validated struct cannot
-      currently be used where it would help
+- [x] **`Rarity`-typed overloads on the authoring surface.** `WithRarityLadder`, `AddCard`,
+      `CardFilter.Rarity`/`RarityAtLeast`/`RarityBetween`; a default tier is refused
 - [x] **Error-path tests for `PoolReader`.** `PoolReaderTests` covers every error branch, each
       asserting its document path; 66% to 100% line and branch
 - [x] **A structure audit test.** `StructureAuditTests` enforces namespace = folder and the

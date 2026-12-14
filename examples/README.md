@@ -43,6 +43,7 @@ looking for one thing in particular:
 | `CatalogueValidationException` (errors) vs `CatalogueDiagnostic` (suspicions) | 02, 07 |
 | `CardFilter` — set, rarity, `RarityAtLeast`, `RarityBetween`, variant, `WithoutVariant`, tag | 03 |
 | `CardFilter.SelectFrom` / `Matches` | 03 |
+| `Rarity` overloads — tier names as constants, on the ladder, cards and filters | 03 |
 | `CardPoolBuilder` — `Add`, `AddAll`, `Rest`, `WithoutReplacement` | 03, 09 |
 | `Odds.OneIn` / `Odds.Ratio` / `TryGetOneIn`, and `CardPool.TryGetOdds` | 03, 09 |
 | `CardPool.DrawsWithoutReplacement` | 03, 07, 09, 10 |

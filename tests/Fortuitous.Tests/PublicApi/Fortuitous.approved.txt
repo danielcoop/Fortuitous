@@ -55,6 +55,7 @@ sealed class Fortuitous.Cards.CatalogueBuilder
     .ctor()
     Fortuitous.Cards.Catalogue Build()
     Fortuitous.Cards.CatalogueBuilder AddSet(string id, string name, Action<Fortuitous.Cards.SetBuilder> configure)
+    Fortuitous.Cards.CatalogueBuilder WithRarityLadder(params Fortuitous.Cards.Rarity[] ascending)
     Fortuitous.Cards.CatalogueBuilder WithRarityLadder(params string[] ascending)
 
 sealed class Fortuitous.Cards.CatalogueDiagnostic
@@ -76,6 +77,7 @@ sealed class Fortuitous.Cards.RarityLadder
     property IReadOnlyList<Fortuitous.Cards.Rarity> Ranked { get; }
 
 sealed class Fortuitous.Cards.SetBuilder
+    Fortuitous.Cards.SetBuilder AddCard(string id, string name, Fortuitous.Cards.Rarity rarity, string variant = default, string abstractCard = default, IReadOnlyList<string> tags = default, IReadOnlyList<string> previousIds = default)
     Fortuitous.Cards.SetBuilder AddCard(string id, string name, string rarity, string variant = default, string abstractCard = default, IReadOnlyList<string> tags = default, IReadOnlyList<string> previousIds = default)
 
 sealed class Fortuitous.Cards.SetDefinition
@@ -148,8 +150,11 @@ sealed class Fortuitous.Opening.PoolOwnership
 
 sealed class Fortuitous.Packs.CardFilter
     Fortuitous.Packs.CardFilter FromSet(string setId)
+    Fortuitous.Packs.CardFilter Rarity(params Fortuitous.Cards.Rarity[] rarities)
     Fortuitous.Packs.CardFilter Rarity(params string[] rarities)
+    Fortuitous.Packs.CardFilter RarityAtLeast(Fortuitous.Cards.Rarity minimum)
     Fortuitous.Packs.CardFilter RarityAtLeast(string minimum)
+    Fortuitous.Packs.CardFilter RarityBetween(Fortuitous.Cards.Rarity minimum, Fortuitous.Cards.Rarity maximum)
     Fortuitous.Packs.CardFilter RarityBetween(string minimum, string maximum)
     Fortuitous.Packs.CardFilter Tagged(params string[] tags)
     Fortuitous.Packs.CardFilter Variant(params string[] variants)

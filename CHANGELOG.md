@@ -37,6 +37,9 @@ keep their own. Which type lives where is in [ARCHITECTURE §8.1](docs/ARCHITECT
 - **Card id aliases** (`previousIds`) with silent lookup fallback, explicit `Resolve` reporting
   redirection, and load-time collision detection — the one failure mode that otherwise corrupts a
   persisted collection silently.
+- `Rarity` overloads beside every string-taking rarity method — `WithRarityLadder`, `AddCard`,
+  `CardFilter.Rarity`, `RarityAtLeast`, `RarityBetween` — so tier names can live as constants in one
+  place. Deliberately not enum overloads: renaming an enum member silently stops it matching content.
 - `RarityLadder` for declared ordering, with unranked side tiers that never satisfy a comparison
   filter.
 - Load-time diagnostics for the mistakes that are otherwise invisible: `CaseOnlyIdCollision`,

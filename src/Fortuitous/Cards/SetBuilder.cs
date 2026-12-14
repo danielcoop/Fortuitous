@@ -44,6 +44,29 @@ namespace Fortuitous.Cards
             string? variant = null,
             string? abstractCard = null,
             IReadOnlyList<string>? tags = null,
+            IReadOnlyList<string>? previousIds = null) =>
+            AddCard(id, name, new Rarity(rarity), variant, abstractCard, tags, previousIds);
+
+        /// <summary>
+        /// Adds a printing to this set, with its rarity given as a <see cref="Rarity"/> — for a
+        /// consumer who keeps tier names as constants in one place rather than repeating strings.
+        /// </summary>
+        /// <param name="id">Globally unique across the catalogue (§3.1).</param>
+        /// <param name="name">The display name. Never used for identity.</param>
+        /// <param name="rarity">The rarity <i>label</i>; see the <see cref="string"/> overload.</param>
+        /// <param name="variant">The finish or treatment; variants are separate printings (§2.2).</param>
+        /// <param name="abstractCard">Optional grouping key shared with other printings of the same card (§2.3).</param>
+        /// <param name="tags">Arbitrary tags for cycles, subsets, seasons and chase groupings.</param>
+        /// <param name="previousIds">Ids this printing was formerly known by, flat and without chains (§3.4).</param>
+        /// <returns>This builder, for chaining.</returns>
+        /// <exception cref="ArgumentException"><paramref name="rarity"/> is default-constructed.</exception>
+        public SetBuilder AddCard(
+            string id,
+            string name,
+            Rarity rarity,
+            string? variant = null,
+            string? abstractCard = null,
+            IReadOnlyList<string>? tags = null,
             IReadOnlyList<string>? previousIds = null)
         {
             CardId[]? aliases = null;
@@ -61,7 +84,7 @@ namespace Fortuitous.Cards
                 new CardId(id),
                 name,
                 _id,
-                new Rarity(rarity),
+                rarity,
                 variant is null ? (VariantDescriptor?)null : new VariantDescriptor(variant),
                 abstractCard is null ? (AbstractCardId?)null : new AbstractCardId(abstractCard),
                 tags,
