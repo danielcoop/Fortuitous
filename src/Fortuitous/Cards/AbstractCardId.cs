@@ -1,5 +1,4 @@
 ﻿using System;
-using Fortuitous.Packs;
 
 namespace Fortuitous.Cards
 {
@@ -16,7 +15,7 @@ namespace Fortuitous.Cards
     /// <c>previousIds</c> because a card id is the key a consumer stores a collection under, so
     /// reusing one silently changes what a player owns. An abstract card id is never that key:
     /// core carries it, round-trips it through <c>Fortuitous.Json</c>, and never consults it —
-    /// nothing resolves it, no <see cref="CardFilter"/> axis selects on it, and
+    /// nothing resolves it, no <see cref="Fortuitous.Packs.CardFilter"/> axis selects on it, and
     /// <see cref="Catalogue"/> holds no index over it. Reusing one merges two groupings in a
     /// consumer's own UI, which is visible and fixable by correcting content.
     /// </para>

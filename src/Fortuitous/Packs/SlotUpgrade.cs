@@ -1,5 +1,4 @@
 using System;
-using Fortuitous.Opening;
 
 namespace Fortuitous.Packs
 {
@@ -103,7 +102,7 @@ namespace Fortuitous.Packs
 
         /// <summary>
         /// The optional bad-luck protection: after enough consecutive misses the upgrade is
-        /// forced. The counter it reads lives on <see cref="OpeningContext"/>, not here.
+        /// forced. The counter it reads lives on <see cref="Fortuitous.Opening.OpeningContext"/>, not here.
         /// </summary>
         /// <remarks>
         /// <b>Attempts at this tier</b> — not packs, and not slots. A tier deeper in a chain is

@@ -58,6 +58,14 @@ namespace Fortuitous.Scenarios
         }
 
         /// <summary>Records every card an opening produced, as a player's collection would.</summary>
+        /// <remarks>
+        /// <b>A test-fixture convenience, not the write side of a collection.</b> Fortuitous ships no
+        /// API for saving an opening into a player's collection: persistence is the consumer's
+        /// (ARCHITECTURE §11.2), and this method exists so a test can play several openings in a
+        /// row. Production code should not route saves through a test double. If you need this
+        /// fold outside tests, say so in an issue: that request is the trigger for promoting it
+        /// deliberately (STRUCTURE-REVIEW D3).
+        /// </remarks>
         public RecordingCardCollection AddOpening(OpeningResult result)
         {
             if (result is null)

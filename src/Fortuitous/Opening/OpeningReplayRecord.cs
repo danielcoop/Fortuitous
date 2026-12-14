@@ -42,9 +42,11 @@ namespace Fortuitous.Opening
         internal OpeningReplayRecord(
             string algorithmId,
             IReadOnlyList<PoolOwnership> ownership,
-            PityCounters pityCountersRead)
+            PityCounters pityCountersRead,
+            string? contentId)
         {
             AlgorithmId = algorithmId;
+            ContentId = contentId;
 
             _ownership = new PoolOwnership[ownership.Count];
             for (var i = 0; i < ownership.Count; i++)
@@ -63,6 +65,17 @@ namespace Fortuitous.Opening
         /// cards it produces would be a different opening wearing the same seed.
         /// </remarks>
         public string AlgorithmId { get; }
+
+        /// <summary>
+        /// The caller's identifier for the content this opening ran against, as supplied through
+        /// <see cref="OpeningContext.WithContentId"/>; <see langword="null"/> if none was.
+        /// </summary>
+        /// <remarks>
+        /// The content term of §5.1, recorded. A replay run against content with a different id
+        /// should refuse rather than proceed, as it would on a different
+        /// <see cref="AlgorithmId"/>. A null id records nothing, so it can never prove a match.
+        /// </remarks>
+        public string? ContentId { get; }
 
         /// <summary>
         /// The ownership the opening read, one entry per pool it drew from, in the order the
@@ -85,7 +98,9 @@ namespace Fortuitous.Opening
         /// <summary>Summarises the record for logs and diagnostics.</summary>
         /// <returns>Text such as <c>xoshiro256**/1, 3 pool read(s)</c>.</returns>
         public override string ToString() =>
-            $"{AlgorithmId}, {_ownership.Length} pool read(s)";
+            ContentId is null
+                ? $"{AlgorithmId}, {_ownership.Length} pool read(s)"
+                : $"{AlgorithmId}, content {ContentId}, {_ownership.Length} pool read(s)";
     }
 
     /// <summary>

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Fortuitous.Opening;
 
 namespace Fortuitous.Packs
 {
@@ -81,7 +80,7 @@ namespace Fortuitous.Packs
         /// <b>Why this is a build-time error and not a runtime degradation.</b> Duplicate
         /// protection has an analogous situation — a player who owns everything a slot could
         /// offer — and handles it at runtime by reporting
-        /// <see cref="DuplicateProtectionOutcome.Exhausted"/> and drawing anyway. That precedent
+        /// <see cref="Fortuitous.Opening.DuplicateProtectionOutcome.Exhausted"/> and drawing anyway. That precedent
         /// deliberately does not transfer. Protection depends on the <i>player's collection</i>,
         /// which core cannot see until an opening happens; exhausting a without-replacement pool
         /// depends only on <i>content</i>, which is fully known here. A fact knowable at build

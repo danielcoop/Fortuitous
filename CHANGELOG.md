@@ -37,6 +37,9 @@ keep their own. Which type lives where is in [ARCHITECTURE §8.1](docs/ARCHITECT
 - **Card id aliases** (`previousIds`) with silent lookup fallback, explicit `Resolve` reporting
   redirection, and load-time collision detection — the one failure mode that otherwise corrupts a
   persisted collection silently.
+- `Rarity` overloads beside every string-taking rarity method — `WithRarityLadder`, `AddCard`,
+  `CardFilter.Rarity`, `RarityAtLeast`, `RarityBetween` — so tier names can live as constants in one
+  place. Deliberately not enum overloads: renaming an enum member silently stops it matching content.
 - `RarityLadder` for declared ordering, with unranked side tiers that never satisfy a comparison
   filter.
 - Load-time diagnostics for the mistakes that are otherwise invisible: `CaseOnlyIdCollision`,
@@ -74,8 +77,9 @@ keep their own. Which type lives where is in [ARCHITECTURE §8.1](docs/ARCHITECT
 - `SeedSource` — a thread-safe, singleton-safe supply of unpredictable seeds. Share it across
   requests; build a new `Xoshiro256StarStar` per opening from the seed it hands out. Generators are
   not thread-safe and must not be shared.
-- `OpeningReplayRecord` carrying the algorithm id, the ownership read per pool, and the pity counters
-  as read.
+- `OpeningReplayRecord` carrying the algorithm id, the ownership read per pool, the pity counters
+  as read, and — when supplied through `OpeningContext.WithContentId` — an id for the content the
+  opening ran against, so a replay can refuse after a content patch instead of silently diverging.
 - `PackDefinition.PityCounterKeys`, so a consumer can validate counter keys against their storage at
   load time.
 - Golden-file regression tests pinning whole pack outcomes under a non-empty context, verified on

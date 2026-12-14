@@ -18,7 +18,7 @@ people miss.
 | Term | What it is | Who holds it |
 |---|---|---|
 | **Seed** | The `ulong` a `Xoshiro256StarStar` was constructed with | The caller. The engine receives an `IRandomSource`, never a seed, so it cannot report one |
-| **Content** | The `PackDefinition` — its slots, its pools, their entries and weights, in authoring order | The caller |
+| **Content** | The `PackDefinition` — its slots, its pools, their entries and weights, in authoring order | The caller. Recorded on the result only if you name it with `OpeningContext.WithContentId` |
 | **Algorithm version** | `IRandomSource.AlgorithmId`, e.g. `xoshiro256**/1` | Reported on every result |
 | **Context** | The `OpeningContext`: collection, pity counters, duplicate-protection policy | Partly reported on every result — see §3 |
 
@@ -61,6 +61,10 @@ Persist, per opening:
    - `PityCountersRead` — the counters *as they stood when the engine read them*. Not
      `UpdatedPityCounters`, which is what they became and is what the *next* opening needs. An
      opening that fired a pity guarantee cannot be reproduced without the counter that decided it.
+   - `ContentId` — the id you supplied with `OpeningContext.WithContentId`, or `null`. Core owns no
+     content and cannot identify it, so this is the one element you must provide for it to exist.
+     Without it, a content patch makes every persisted seed replay differently with no signal; with
+     it, a replay compares the id and refuses on a mismatch, as it does on `AlgorithmId`.
 
 ## 4. What breaks it
 

@@ -191,7 +191,11 @@ namespace Fortuitous.Opening
                 pack,
                 drawn,
                 PityCounters.FromMutable(pityUpdates, context.PityCounters),
-                new OpeningReplayRecord(random.AlgorithmId, ownership, PityCounters.From(countersRead.ToArray())));
+                new OpeningReplayRecord(
+                    random.AlgorithmId,
+                    ownership,
+                    PityCounters.From(countersRead.ToArray()),
+                    context.ContentId));
         }
 
         /// <summary>

@@ -9,6 +9,7 @@ An open-source .NET library for building collectible card experiences: authoring
 Why a release candidate rather than `1.0.0`: **no Unity or Godot device build has ever run**, and nothing outside this repository has consumed the library. A serialization regression between M4 and M6 passed every test and every byte-identical round trip, and would have failed first on a device — so the `-rc` is what that unverified step sounds like as a version number. See [PLATFORMS.md](docs/PLATFORMS.md).
 
 - [Getting started](docs/GETTING-STARTED.md) — modelling a real product, and the places the obvious move is the wrong one
+- [Glossary](docs/GLOSSARY.md) — every term the library uses, what it means here, and the type that carries it
 - [The determinism guarantee](docs/DETERMINISM.md) — what it covers, what to persist to replay, what breaks it
 - [Unity and Godot](docs/PLATFORMS.md) — what CI checks, and the device build it cannot
 - [Benchmarks](docs/BENCHMARKS.md) — the performance baseline and what it decided

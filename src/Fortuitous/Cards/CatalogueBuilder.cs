@@ -36,6 +36,22 @@ namespace Fortuitous.Cards
             return this;
         }
 
+        /// <summary>
+        /// Declares the rarity ordering, least to most rare, from tiers a consumer keeps as
+        /// <see cref="Rarity"/> constants rather than repeating as strings.
+        /// </summary>
+        /// <exception cref="ArgumentException">A tier is default-constructed.</exception>
+        public CatalogueBuilder WithRarityLadder(params Rarity[] ascending)
+        {
+            if (ascending is null)
+            {
+                throw new ArgumentNullException(nameof(ascending));
+            }
+
+            _rarityLadder = new RarityLadder(ascending);
+            return this;
+        }
+
         /// <summary>Adds a set, configured through a nested builder.</summary>
         /// <param name="id">The set id.</param>
         /// <param name="name">The set's display name.</param>

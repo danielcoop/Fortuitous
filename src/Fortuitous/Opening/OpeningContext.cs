@@ -65,9 +65,53 @@ namespace Fortuitous.Opening
         /// <summary>The duplicate-protection policy in force for this opening.</summary>
         public DuplicateProtection DuplicateProtection { get; }
 
+        /// <summary>
+        /// The caller's identifier for the content this opening runs against, or <see langword="null"/>
+        /// when none was supplied. Copied onto <see cref="OpeningReplayRecord.ContentId"/>.
+        /// </summary>
+        public string? ContentId { get; }
+
+        /// <summary>
+        /// Returns this context with an identifier for the content the opening runs against —
+        /// a content version, a release number, a hash of the loaded document.
+        /// </summary>
+        /// <remarks>
+        /// Content is the one term of the determinism contract (§5.1) that nothing else records:
+        /// ship a content patch, and every persisted seed replays differently without a signal.
+        /// Core owns no content, so it cannot compute the identifier; it carries the one you supply
+        /// onto <see cref="OpeningReplayRecord.ContentId"/>, so a replay can compare it and refuse
+        /// on a mismatch, exactly as it does on <see cref="OpeningReplayRecord.AlgorithmId"/>.
+        /// <para>
+        /// Opaque to core, and compared ordinally. It does not influence selection: the same seed
+        /// under the same content gives the same cards whatever the id says.
+        /// </para>
+        /// </remarks>
+        /// <param name="contentId">Any non-blank text that changes whenever the content does.</param>
+        /// <returns>A new context; this one is unchanged.</returns>
+        /// <exception cref="ArgumentException"><paramref name="contentId"/> is null, empty or whitespace.</exception>
+        public OpeningContext WithContentId(string contentId)
+        {
+            if (string.IsNullOrWhiteSpace(contentId))
+            {
+                throw new ArgumentException("A content id must be non-blank text.", nameof(contentId));
+            }
+
+            return new OpeningContext(this, contentId);
+        }
+
+        private OpeningContext(OpeningContext source, string contentId)
+        {
+            Collection = source.Collection;
+            PityCounters = source.PityCounters;
+            DuplicateProtection = source.DuplicateProtection;
+            ContentId = contentId;
+        }
+
         /// <summary>Summarises the context for diagnostics.</summary>
         /// <returns>Text such as <c>context: prefer new x3, 1 pity counter(s)</c>.</returns>
         public override string ToString() =>
-            $"context: {DuplicateProtection}, {PityCounters}";
+            ContentId is null
+                ? $"context: {DuplicateProtection}, {PityCounters}"
+                : $"context: {DuplicateProtection}, {PityCounters}, content {ContentId}";
     }
 }

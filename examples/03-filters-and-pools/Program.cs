@@ -58,6 +58,24 @@ Console.WriteLine();
 var mothFoil = Find("ember-001f");
 Console.WriteLine($"  Matches(ember-001f, commons-without-foils) = " +
                   $"{emberfall.Rarity("common").WithoutVariant().Matches(mothFoil, catalogue.RarityLadder)}");
+Console.WriteLine();
+
+// Every rarity method also takes a Rarity, so tier names can live as constants in one place
+// (Tiers, at the bottom of this file). A typo becomes a compile error rather than an empty pool,
+// and unlike a C# enum, renaming a constant cannot silently stop it matching JSON content.
+Show("typed: Rarity(Tiers.Rare, Tiers.Mythic)", emberfall.Rarity(Tiers.Rare, Tiers.Mythic));
+Show("typed: RarityAtLeast(Tiers.Rare)", emberfall.RarityAtLeast(Tiers.Rare));
+Show("typed: RarityBetween(Uncommon, Rare)", emberfall.RarityBetween(Tiers.Uncommon, Tiers.Rare));
+
+// The authoring side takes the same constants, so content and filters cannot disagree on spelling.
+var typedCatalogue = new CatalogueBuilder()
+    .WithRarityLadder(Tiers.Uncommon, Tiers.Rare, Tiers.Mythic)
+    .AddSet("typed", "Typed", set => set
+        .AddCard("typed-001", "Lantern Keeper", Tiers.Rare)
+        .AddCard("typed-002", "Cinder Crown", Tiers.Mythic))
+    .Build();
+Console.WriteLine($"  typed catalogue, RarityAtLeast(Tiers.Mythic): " +
+                  string.Join(" ", CardFilter.Any.RarityAtLeast(Tiers.Mythic).SelectFrom(typedCatalogue).Select(c => c.Id.Value)));
 
 Section("Three ways to author a pool");
 
@@ -195,4 +213,12 @@ static void Section(string title)
     Console.WriteLine();
     Console.WriteLine($"== {title} ".PadRight(95, '='));
     Console.WriteLine();
+}
+
+/// <summary>Tier names kept in one place; WithRarityLadder and AddCard take them too.</summary>
+static class Tiers
+{
+    public static readonly Rarity Uncommon = new("uncommon");
+    public static readonly Rarity Rare = new("rare");
+    public static readonly Rarity Mythic = new("mythic");
 }

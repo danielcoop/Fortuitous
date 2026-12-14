@@ -43,6 +43,7 @@ looking for one thing in particular:
 | `CatalogueValidationException` (errors) vs `CatalogueDiagnostic` (suspicions) | 02, 07 |
 | `CardFilter` — set, rarity, `RarityAtLeast`, `RarityBetween`, variant, `WithoutVariant`, tag | 03 |
 | `CardFilter.SelectFrom` / `Matches` | 03 |
+| `Rarity` overloads — tier names as constants, on the ladder, cards and filters | 03 |
 | `CardPoolBuilder` — `Add`, `AddAll`, `Rest`, `WithoutReplacement` | 03, 09 |
 | `Odds.OneIn` / `Odds.Ratio` / `TryGetOneIn`, and `CardPool.TryGetOdds` | 03, 09 |
 | `CardPool.DrawsWithoutReplacement` | 03, 07, 09, 10 |
@@ -57,6 +58,7 @@ looking for one thing in particular:
 | `Xoshiro256StarStar`, `IRandomSource`, `RandomSource`, a custom generator | 06 |
 | `SeedSource` — share seeds, never a generator; registered as a DI singleton | 06, 09, 11 |
 | `OpeningReplayRecord`, `PoolOwnership`, server-side verification | 06 |
+| `OpeningContext.WithContentId` / `OpeningReplayRecord.ContentId` — refusing a replay after a content patch | 06 |
 | `JsonContent.Read` / `Write` / `SchemaVersion`, `LoadedContent` | 07, 10 |
 | `JsonContentException` and its document paths | 07 |
 | Schema version 2, and reading a version-1 document | 07 |

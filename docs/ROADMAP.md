@@ -20,7 +20,7 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md) §13. This file is deliberately short
 | M6 | API review and freeze | ✅ Done |
 | M7 | Pay off the redundant rebuild | ✅ Done |
 | M8 | Release preparation | 🚧 One step left, and it is yours |
-| M9 | Close the windows that are closing | ⬜ Next |
+| M9 | Close the windows that are closing | ✅ Done |
 | M10 | Tag `1.0.0` | ⬜ To do |
 | M11 | Multi-tier upgrade slots | ✅ Done — landed early |
 | M12 | Individually identifiable instances | ⬜ Planned — [plan](M12-PLAN.md) |
@@ -184,7 +184,7 @@ checked on every build rather than assumed. ✅ *208 tests.*
 > cannot be undone, so it is the owner's to run. Everything it needs is prepared and verified from
 > a local feed.
 
-## M9 — Close the windows that are closing ⬜
+## M9 — Close the windows that are closing ✅
 
 **Goal.** `1.0.0-rc.1` carries no compatibility promise, so this is the last point at which a
 breaking change costs nothing. Exactly one item below is breaking.
@@ -195,17 +195,18 @@ Ordered by how much is lost by skipping it.
       2026-12-14: one namespace per component, matching the folders (ARCHITECTURE §8.1)
 - [x] **Document the generator's thread-safety contract.** Documented, and `SeedSource` added as
       the thread-safe thing to share instead (ARCHITECTURE §5.2)
-- [ ] **A content identifier on `OpeningReplayRecord`.** *Additive.* Content is the one term of the
-      four-term contract with nothing recorded at all. Also the missing input for M15
-- [ ] **`Rarity`-typed overloads on the authoring surface.** *Additive.* The validated struct cannot
-      currently be used where it would help
-- [ ] **Error-path tests for `PoolReader`.** At 66% line coverage it is the lowest real figure in
-      either measured package, and the gaps are error paths
-- [ ] **A structure audit test.** Enforce dependency direction between folders the way
-      `SelectionPathAuditTests` enforces the determinism rules
-- [ ] **A glossary, and name `Catalogue` as the aggregate root.** *Docs only*
-- [ ] **Frame `RecordingCardCollection.AddOpening` explicitly.** *One sentence* — it is a write-side
-      fold shipped in a package meant for test doubles
+- [x] **A content identifier on `OpeningReplayRecord`.** `OpeningContext.WithContentId` carries a
+      caller-supplied id onto `OpeningReplayRecord.ContentId` (ARCHITECTURE §5.4)
+- [x] **`Rarity`-typed overloads on the authoring surface.** `WithRarityLadder`, `AddCard`,
+      `CardFilter.Rarity`/`RarityAtLeast`/`RarityBetween`; a default tier is refused
+- [x] **Error-path tests for `PoolReader`.** `PoolReaderTests` covers every error branch, each
+      asserting its document path; 66% to 100% line and branch
+- [x] **A structure audit test.** `StructureAuditTests` enforces namespace = folder and the
+      dependency direction between components, with an allowlist for exceptions
+- [x] **A glossary, and name `Catalogue` as the aggregate root.** [GLOSSARY.md](GLOSSARY.md);
+      ARCHITECTURE §2.0 lists its invariants
+- [x] **Frame `RecordingCardCollection.AddOpening` explicitly.** Documented as a test-fixture
+      convenience, not the write side (STRUCTURE-REVIEW D3, option A)
 
 **Done when:** the namespace question is answered either way, and nothing that would be harder after
 a 1.0 tag remains undone.

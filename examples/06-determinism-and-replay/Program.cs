@@ -46,10 +46,17 @@ Section("The contract has FOUR terms, not one");
 // The fourth term is the one people forget. Duplicate protection reshapes a pool before the
 // selection roll, which changes the pool's total weight, which changes the bound handed to the
 // generator. A seed alone is not enough to replay an opening.
+//
+// Content is the term nothing can see: patch a pool and every saved seed means something else.
+// Core owns no content, so it cannot identify it — but it records an id you supply, the same
+// way it records the algorithm id, so a replay can refuse on a mismatch.
+const string ContentVersion = "emberfall-2026.08";
+
 var context = new OpeningContext(
     CardCollections.Owning("ember-001", "ember-020"),
     PityCounters.From(("mythic", 3u)),
-    DuplicateProtection.ExcludeOwned);
+    DuplicateProtection.ExcludeOwned)
+    .WithContentId(ContentVersion);
 
 const ulong Seed = 20260831;
 
@@ -126,6 +133,7 @@ Section("The replay record: what the engine actually read");
 OpeningReplayRecord record = first.ReplayRecord!;
 
 Console.WriteLine($"  AlgorithmId       {record.AlgorithmId}");
+Console.WriteLine($"  ContentId         {record.ContentId}");
 Console.WriteLine($"  PityCountersRead  {Counters(record.PityCountersRead)}   <- as READ, not as updated");
 Console.WriteLine($"  UpdatedCounters   {Counters(first.UpdatedPityCounters)}   <- what to store for next time");
 Console.WriteLine();
@@ -154,6 +162,7 @@ var claim = new StoredOpening(
     PackName: pack.Name,
     Seed: Seed,
     AlgorithmId: record.AlgorithmId,
+    ContentId: record.ContentId,
     OwnedIds: new[] { "ember-001", "ember-020" },
     CountersAsRead: new[] { ("mythic", 3u) },
     Protection: DuplicateProtection.ExcludeOwned,
@@ -173,6 +182,13 @@ var wrongAlgorithm = claim with { AlgorithmId = "xoshiro256**/2" };
 Console.WriteLine();
 Console.WriteLine($"  stamped: {wrongAlgorithm.AlgorithmId}");
 Console.WriteLine($"  verdict: {Verify(wrongAlgorithm)}");
+
+// So is one opened against content the server no longer serves. Without the id, this replay
+// would run against today's pools and report a mismatch — or worse, a coincidental match.
+var oldContent = claim with { ContentId = "emberfall-2026.06" };
+Console.WriteLine();
+Console.WriteLine($"  content: {oldContent.ContentId}");
+Console.WriteLine($"  verdict: {Verify(oldContent)}");
 
 Section("Bringing your own generator");
 
@@ -202,6 +218,13 @@ string Verify(StoredOpening stored)
     {
         return $"REFUSED — recorded under '{stored.AlgorithmId}', this server runs " +
                $"'{new Xoshiro256StarStar(0).AlgorithmId}'";
+    }
+
+    // Likewise for content: the same seed against patched pools is a different opening.
+    if (stored.ContentId != ContentVersion)
+    {
+        return $"REFUSED — opened against content '{stored.ContentId}', this server serves " +
+               $"'{ContentVersion}'";
     }
 
     var replayContext = new OpeningContext(
@@ -243,6 +266,7 @@ internal sealed record StoredOpening(
     string PackName,
     ulong Seed,
     string AlgorithmId,
+    string? ContentId,
     string[] OwnedIds,
     (string Key, uint Misses)[] CountersAsRead,
     DuplicateProtection Protection,

@@ -35,10 +35,10 @@ namespace Fortuitous.Packs
     /// </para>
     /// <para>
     /// <b>Comparisons never match an unranked tier.</b> A rarity absent from the catalogue's
-    /// <see cref="RarityLadder"/> is unranked, and <see cref="RarityAtLeast"/> and
-    /// <see cref="RarityBetween"/> exclude it. This is deliberately conservative: a promo can
+    /// <see cref="RarityLadder"/> is unranked, and <see cref="RarityAtLeast(string)"/> and
+    /// <see cref="RarityBetween(string, string)"/> exclude it. This is deliberately conservative: a promo can
     /// never leak into a slot that did not name it. The cost is that a slot meaning "anything
-    /// good" silently excludes side tiers — name them with <see cref="Rarity"/> when you want them.
+    /// good" silently excludes side tiers — name them with <see cref="Rarity(string[])"/> when you want them.
     /// </para>
     /// <para>
     /// Selection walks the catalogue in authoring order, so a filter always produces a pool with
@@ -114,13 +114,55 @@ namespace Fortuitous.Packs
         }
 
         /// <summary>
+        /// Adds rarity tiers, given as <see cref="Fortuitous.Cards.Rarity"/> values. This is the
+        /// only way to reach an unranked tier, and it works whether or not the tier appears on
+        /// the ladder.
+        /// </summary>
+        /// <exception cref="ArgumentException">No tier is named, or one is default-constructed.</exception>
+        public CardFilter Rarity(params Rarity[] rarities)
+        {
+            if (rarities is null)
+            {
+                throw new ArgumentNullException(nameof(rarities));
+            }
+
+            if (rarities.Length == 0)
+            {
+                throw new ArgumentException("Name at least one rarity tier.", nameof(rarities));
+            }
+
+            var clauses = _rarities;
+
+            for (var i = 0; i < rarities.Length; i++)
+            {
+                clauses = Append(clauses, RarityClause.Exactly(Initialised(rarities[i], nameof(rarities))));
+            }
+
+            return new CardFilter(_sets, clauses, _variants, _tags);
+        }
+
+        /// <summary>
         /// Adds "<paramref name="minimum"/> or better" — the ladder comparison. Unranked tiers
         /// never match.
         /// </summary>
-        public CardFilter RarityAtLeast(string minimum) =>
+        public CardFilter RarityAtLeast(string minimum) => RarityAtLeast(new Rarity(minimum));
+
+        /// <summary>
+        /// Adds an inclusive ladder range. Expressed as one clause rather than two so it cannot
+        /// be mistaken for the union of its bounds. Unranked tiers never match.
+        /// </summary>
+        public CardFilter RarityBetween(string minimum, string maximum) =>
+            RarityBetween(new Rarity(minimum), new Rarity(maximum));
+
+        /// <summary>
+        /// Adds "<paramref name="minimum"/> or better" — the ladder comparison. Unranked tiers
+        /// never match.
+        /// </summary>
+        /// <exception cref="ArgumentException"><paramref name="minimum"/> is default-constructed.</exception>
+        public CardFilter RarityAtLeast(Rarity minimum) =>
             new CardFilter(
                 _sets,
-                Append(_rarities, RarityClause.From(new Rarity(minimum), default)),
+                Append(_rarities, RarityClause.From(Initialised(minimum, nameof(minimum)), default)),
                 _variants,
                 _tags);
 
@@ -128,12 +170,16 @@ namespace Fortuitous.Packs
         /// Adds an inclusive ladder range. Expressed as one clause rather than two so it cannot
         /// be mistaken for the union of its bounds. Unranked tiers never match.
         /// </summary>
-        public CardFilter RarityBetween(string minimum, string maximum) =>
+        /// <exception cref="ArgumentException">Either bound is default-constructed.</exception>
+        public CardFilter RarityBetween(Rarity minimum, Rarity maximum) =>
             new CardFilter(
                 _sets,
-                Append(_rarities, RarityClause.From(new Rarity(minimum), new Rarity(maximum))),
+                Append(_rarities, RarityClause.From(Initialised(minimum, nameof(minimum)), Initialised(maximum, nameof(maximum)))),
                 _variants,
                 _tags);
+
+        private static Rarity Initialised(Rarity rarity, string parameter) =>
+            rarity.HasValue ? rarity : throw new ArgumentException("Rarity must be initialised.", parameter);
 
         /// <summary>
         /// Adds variant descriptors by name — <c>"foil"</c>, <c>"reverse-holo"</c>,
