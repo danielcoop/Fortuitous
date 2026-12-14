@@ -26,9 +26,12 @@ public sealed class PlayerSession : ICardCollection
     private readonly Dictionary<CardId, int> _counts = new();
     private readonly List<HistoryEntry> _history = new();
 
-    public PlayerSession(GameContent content)
+    private readonly SeedSource _seeds;
+
+    public PlayerSession(GameContent content, SeedSource seeds)
     {
         Content = content;
+        _seeds = seeds;
     }
 
     public GameContent Content { get; }
@@ -74,7 +77,7 @@ public sealed class PlayerSession : ICardCollection
     public OpeningView Open(string setId, ulong? seed)
     {
         var pack = Content.Packs[setId];
-        var actualSeed = seed ?? unchecked((ulong)Random.Shared.NextInt64());
+        var actualSeed = seed ?? _seeds.Next();
 
         var context = new OpeningContext(
             this,

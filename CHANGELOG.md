@@ -71,6 +71,9 @@ keep their own. Which type lives where is in [ARCHITECTURE §8.1](docs/ARCHITECT
 - `Xoshiro256StarStar` — xoshiro256\*\* seeded via SplitMix64, pinned against an independently
   computed reference sequence, published as `AlgorithmId` `xoshiro256**/1`.
 - `IRandomSource` asks only for a bounded draw, keeping the unbiased reduction inside the contract.
+- `SeedSource` — a thread-safe, singleton-safe supply of unpredictable seeds. Share it across
+  requests; build a new `Xoshiro256StarStar` per opening from the seed it hands out. Generators are
+  not thread-safe and must not be shared.
 - `OpeningReplayRecord` carrying the algorithm id, the ownership read per pool, and the pity counters
   as read.
 - `PackDefinition.PityCounterKeys`, so a consumer can validate counter keys against their storage at

@@ -14,6 +14,14 @@ namespace Fortuitous.Randomness
     /// seeded sequence Microsoft explicitly declines to guarantee across .NET versions (§5.2).
     /// </para>
     /// <para>All arithmetic is integer and unchecked-wrapping; no floating point is involved (§5.3).</para>
+    /// <para>
+    /// <b>Not thread-safe, and not meant to be shared.</b> Each instance holds four words of state
+    /// that every draw advances, with no synchronisation. Create one per opening, from a persisted
+    /// seed. Never register one as a singleton or use one from two threads: concurrent draws
+    /// corrupt the state, and even single-threaded sharing makes each opening depend on every one
+    /// before it, so none can be replayed from its seed. To share something across requests,
+    /// share a <see cref="SeedSource"/> and build a generator per opening from its seeds.
+    /// </para>
     /// </remarks>
     public sealed class Xoshiro256StarStar : RandomSource
     {

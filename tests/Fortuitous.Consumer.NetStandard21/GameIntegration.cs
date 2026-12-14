@@ -77,6 +77,17 @@ namespace Fortuitous.Consumer
             return PackOpener.Open(_booster, context, new Xoshiro256StarStar(seed));
         }
 
+        /// <summary>Opens a pack with a fresh seed from a shared <see cref="SeedSource"/>.</summary>
+        /// <remarks>
+        /// The seed source is the thing a host shares across requests; the generator is built
+        /// per opening inside <see cref="Open"/>. The seed comes back so the caller can persist it.
+        /// </remarks>
+        public OpeningResult OpenWithFreshSeed(SeedSource seeds, ICardCollection collection, PityCounters counters, out ulong seed)
+        {
+            seed = seeds.Next();
+            return Open(seed, collection, counters);
+        }
+
         /// <summary>The counter keys to validate against player storage at load time (§4.2).</summary>
         public IReadOnlyList<string> CounterKeys => _booster.PityCounterKeys;
 

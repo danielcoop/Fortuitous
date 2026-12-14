@@ -115,6 +115,7 @@ Folders mirror `src/`, except for the last three, which group by what a test *is
 Cards/       the catalogue, filters, the rarity ladder
 Packs/       pools, odds authoring, weighted selection, without-replacement
 Opening/     the engine — opening, upgrades, pity, duplicate protection, replay
+Randomness/  the seed source
 Json/        the versioned content schema
 
 Golden/      the golden files, their content, writer and comparer
