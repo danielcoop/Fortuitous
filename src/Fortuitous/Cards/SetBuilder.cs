@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Fortuitous.Packs;
 
 namespace Fortuitous.Cards
 {
@@ -34,7 +33,7 @@ namespace Fortuitous.Cards
         /// <param name="abstractCard">Optional grouping key shared with other printings of the same card (§2.3).</param>
         /// <param name="tags">
         /// Arbitrary tags for cycles, subsets, seasons and chase groupings. Selected with
-        /// <see cref="CardFilter.Tagged"/>.
+        /// <see cref="Fortuitous.Packs.CardFilter.Tagged"/>.
         /// </param>
         /// <param name="previousIds">Ids this printing was formerly known by, flat and without chains (§3.4).</param>
         /// <returns>This builder, for chaining.</returns>

@@ -201,8 +201,8 @@ Ordered by how much is lost by skipping it.
       currently be used where it would help
 - [ ] **Error-path tests for `PoolReader`.** At 66% line coverage it is the lowest real figure in
       either measured package, and the gaps are error paths
-- [ ] **A structure audit test.** Enforce dependency direction between folders the way
-      `SelectionPathAuditTests` enforces the determinism rules
+- [x] **A structure audit test.** `StructureAuditTests` enforces namespace = folder and the
+      dependency direction between components, with an allowlist for exceptions
 - [ ] **A glossary, and name `Catalogue` as the aggregate root.** *Docs only*
 - [ ] **Frame `RecordingCardCollection.AddOpening` explicitly.** *One sentence* — it is a write-side
       fold shipped in a package meant for test doubles

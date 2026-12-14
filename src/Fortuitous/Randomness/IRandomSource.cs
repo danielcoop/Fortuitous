@@ -1,4 +1,3 @@
-using Fortuitous.Opening;
 
 namespace Fortuitous.Randomness
 {
@@ -25,7 +24,7 @@ namespace Fortuitous.Randomness
         /// Identifies the algorithm and its version, e.g. <c>xoshiro256**/1</c>.
         /// </summary>
         /// <remarks>
-        /// Stamped onto every <see cref="OpeningResult"/> so a persisted opening records what
+        /// Stamped onto every <see cref="Fortuitous.Opening.OpeningResult"/> so a persisted opening records what
         /// produced it (ARCHITECTURE.md §5.4). Without it, §5.1's promise that the algorithm
         /// version travels with persisted seeds is unenforceable: a replay against a changed
         /// generator would silently produce different cards instead of refusing.

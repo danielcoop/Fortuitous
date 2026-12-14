@@ -1,6 +1,5 @@
 using System;
 using Fortuitous.Cards;
-using Fortuitous.Opening;
 
 namespace Fortuitous.Packs
 {
@@ -11,8 +10,8 @@ namespace Fortuitous.Packs
     /// <remarks>
     /// The rule is authored on the pack, because it is part of what the product promises. The
     /// <b>counter</b> is not: it lives in the caller's storage and arrives on
-    /// <see cref="OpeningContext"/>, so opening stays a pure function. Each opening reports the
-    /// updated counters on <see cref="OpeningResult.UpdatedPityCounters"/> — persist those and
+    /// <see cref="Fortuitous.Opening.OpeningContext"/>, so opening stays a pure function. Each opening reports the
+    /// updated counters on <see cref="Fortuitous.Opening.OpeningResult.UpdatedPityCounters"/> — persist those and
     /// hand them back next time.
     /// <para>
     /// Counters are addressed by <see cref="CounterKey"/> rather than by slot, because a pack
@@ -26,7 +25,7 @@ namespace Fortuitous.Packs
     /// </remarks>
     public sealed class PityRule
     {
-        /// <param name="counterKey">Names the counter in <see cref="PityCounters"/>.</param>
+        /// <param name="counterKey">Names the counter in <see cref="Fortuitous.Opening.PityCounters"/>.</param>
         /// <param name="threshold">
         /// The attempt on which the upgrade becomes guaranteed. With a threshold of 8, at most
         /// seven consecutive misses can occur before the eighth attempt forces the upgrade.

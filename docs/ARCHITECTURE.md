@@ -406,6 +406,19 @@ source sits in:
 The satellite packages keep their own single namespace (`Fortuitous.Json`, `Fortuitous.Scenarios`):
 a package is already a component.
 
+Components depend on each other in **one direction**:
+
+```
+Cards  ←  Packs  ←  Opening  →  Collections → Cards
+                       ↓
+                   Randomness
+```
+
+`Cards` and `Randomness` depend on nothing; `Opening` is the engine and nothing depends on it.
+`StructureAuditTests` enforces this on every build, together with "namespace = folder", reading the
+source the way `SelectionPathAuditTests` does. A doc link may point anywhere, but is written fully
+qualified so it costs the file no `using`: a file's `using` block states what its *code* depends on.
+
 > **Why per component, decided 2026-12-14 (STRUCTURE-REVIEW D2, option B).** Fortuitous is a library
 > of functionality, and its structure should be obvious to someone implementing against it: the
 > namespace a type is in says which part of the engine it belongs to, every `using` block states which
