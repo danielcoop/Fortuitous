@@ -162,6 +162,7 @@ dotnet run --project examples/01-hello-pack
 | 08 | [`08-testing-with-scenarios`](examples/08-testing-with-scenarios) | Scripted draws, provenance assertions, N+1 detection |
 | 09 | [`09-interactive-console`](examples/09-interactive-console) | An app you drive yourself |
 | 10 | [`10-real-product-validation`](examples/10-real-product-validation) | A real product, checked against its published odds |
+| 11 | [`11-blazor-pack-opening`](examples/11-blazor-pack-opening) | A Blazor web app: 3D pack opening, server-side openings |
 
 The interactive one is worth five minutes by hand:
 
