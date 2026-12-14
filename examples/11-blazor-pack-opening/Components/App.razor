@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <title>Fortuitous — Pack Opening</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 15 8 8 15 1 8z' fill='%23e8c46e'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    @*
+        three.js is vendored under wwwroot/lib/three (MIT; see its LICENSE). An example that needs
+        a CDN to start is an example that stops working the day the CDN moves.
+    *@
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "./lib/three/three.module.min.js",
+                "three/addons/": "./lib/three/addons/"
+            }
+        }
+    </script>
+    <HeadOutlet />
+</head>
+
+<body>
+    <Routes />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>

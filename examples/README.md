@@ -1,6 +1,6 @@
 # Examples
 
-Ten runnable programs, numbered in the order they are worth reading. Each folder is named after
+Eleven runnable programs, numbered in the order they are worth reading. Each folder is named after
 what it teaches, and each is **self-contained** — one `Program.cs` you can read start to finish,
 with its own content, rather than a shared sample library you have to go and find.
 
@@ -20,9 +20,10 @@ dotnet run --project examples/01-hello-pack
 | 08 | [`08-testing-with-scenarios`](08-testing-with-scenarios) | `Fortuitous.Scenarios`: scripted draws, provenance assertions, N+1 detection |
 | 09 | [`09-interactive-console`](09-interactive-console) | An app you drive yourself — open packs, watch the context change the outcome |
 | 10 | [`10-real-product-validation`](10-real-product-validation) | A real product, modelled end to end and checked against its published odds |
+| 11 | [`11-blazor-pack-opening`](11-blazor-pack-opening) | A web front end: openings run on the server, revealed in 3D in the browser |
 
 01 through 08 print and exit, so they are also readable as output. 09 is interactive. 10 runs a
-simulation and takes a minute.
+simulation and takes a minute. 11 is a web app.
 
 ---
 
@@ -226,3 +227,34 @@ findings: basic lands are **relabelled** from Scryfall's `common` to `land` (the
 and the rarity a pack slot needs are not the same thing), and every pool is written as an
 **explicit entry list** rather than a filter, because a generated foil inherits its base card's
 rarity and the filter would otherwise reach it.
+
+## 11 — Blazor pack opening
+
+```
+dotnet run --project examples/11-blazor-pack-opening
+```
+
+Opens http://localhost:5111. Two sets of its own: **Gloomwood**, a bioluminescent night forest, and
+**Skyreach**, a sky of floating islands and airships. Each has its own booster shape and odds,
+including a mythic → secret upgrade chain with pity on both tiers, without-replacement commons, a
+foil one mythic in four or five, a retired id kept as an alias, and a promo that is not in packs.
+They are presented as a game, each set in a world of its own (a dark forest, open sky over a sea of
+cloud): you tear the foil pack open with a swipe, flip each card with a build-up scaled to its
+rarity, then get the whole pack in a grid you can orbit, rearrange and inspect card by card. Each
+card's art is a small animated 3D scene built in code; there are no image files. three.js is
+vendored under `wwwroot/lib/three` (MIT).
+
+**What it shows about the library.** The opening runs on the server, in `PlayerSession`, the moment
+the wrapper tears. It is committed to the collection before the first card moves, so reveal order is
+presentation only. Closing the tab mid-reveal cannot reroll a pack. The browser receives flat
+records and never holds a seed it chose or a collection it could edit. The sidebar shows each
+card's slot, pool, upgrade tier and whether pity fired, plus the pity counters and the replay record.
+A seed box lets you replay an opening, and turning on duplicate protection shows the same seed giving
+a different pack.
+
+**Consumer data in a side table.** Every card's art key, type line and flavour live in
+`Game/CardDesigns.cs`, keyed by `CardId`; core never sees them.
+
+**What it is not.** The player lives as long as the browser tab (a scoped service per Blazor
+circuit). A real product would persist it.
+

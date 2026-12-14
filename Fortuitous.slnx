@@ -13,6 +13,7 @@
     <Project Path="examples/08-testing-with-scenarios/Example08.TestingWithScenarios.csproj" />
     <Project Path="examples/09-interactive-console/Example09.InteractiveConsole.csproj" />
     <Project Path="examples/10-real-product-validation/Example10.RealProductValidation.csproj" />
+    <Project Path="examples/11-blazor-pack-opening/Example11.BlazorPackOpening.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Fortuitous.Json/Fortuitous.Json.csproj" />

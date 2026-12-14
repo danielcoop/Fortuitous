@@ -1,0 +1,125 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@*
+    The 3D stage. Everything that moves lives in wwwroot/js; this component is the seam between
+    it and the server. The browser asks for an opening when the wrapper tears, and is handed flat
+    records — it never sees a Fortuitous type, a seed it chose, or a collection it could edit.
+*@
+<div class="stage" @ref="_host">
+    <div class="stage-vignette"></div>
+    <div class="stage-flash"></div>
+    @if (!_ready)
+    {
+        <div class="stage-loading">Shuffling…</div>
+    }
+</div>
+
+@code {
+    private ElementReference _host;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _stage;
+    private DotNetObjectReference<PackStage>? _self;
+    private PackView? _pendingPack;
+    private bool _ready;
+
+    /// <summary>Runs the opening. Called once the wrapper is torn all the way across.</summary>
+    [Parameter, EditorRequired]
+    public Func<Task<OpeningView>> RequestOpening { get; set; } = default!;
+
+    /// <summary>A card was turned face up; the argument is its slot index.</summary>
+    [Parameter]
+    public EventCallback<int> CardRevealed { get; set; }
+
+    /// <summary>"pack", "opening", "reveal" or "done".</summary>
+    [Parameter]
+    public EventCallback<string> PhaseChanged { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _self = DotNetObjectReference.Create(this);
+        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/stage.js");
+        _stage = await _module.InvokeAsync<IJSObjectReference>("createStage", _host, _self);
+        _ready = true;
+
+        if (_pendingPack is not null)
+        {
+            await _stage.InvokeVoidAsync("showPack", _pendingPack);
+            _pendingPack = null;
+        }
+
+        StateHasChanged();
+    }
+
+    /// <summary>Clears away the last pack's cards and brings in a fresh, sealed pack.</summary>
+    public async Task ShowPack(PackView pack)
+    {
+        if (_stage is null)
+        {
+            _pendingPack = pack;
+            return;
+        }
+
+        await _stage.InvokeVoidAsync("showPack", pack);
+    }
+
+    public Task AutoTear() => Call("autoTear");
+
+    public Task RevealAll() => Call("revealAll");
+
+    public Task SetMuted(bool muted) => Call("setMuted", muted);
+
+    /// <summary>Renders each card's 3D art once, into the &lt;img&gt; tags under <paramref name="host"/>.</summary>
+    public async Task PaintThumbnails(ElementReference host, IReadOnlyList<CardFace> faces)
+    {
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("paintThumbnails", host, faces);
+        }
+    }
+
+    [JSInvokable]
+    public Task<OpeningView> OnRequestOpening() => RequestOpening();
+
+    [JSInvokable]
+    public Task OnCardRevealed(int index) => CardRevealed.InvokeAsync(index);
+
+    [JSInvokable]
+    public Task OnPhaseChanged(string phase) => PhaseChanged.InvokeAsync(phase);
+
+    private async Task Call(string method, params object?[] args)
+    {
+        if (_stage is not null)
+        {
+            await _stage.InvokeVoidAsync(method, args);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_stage is not null)
+            {
+                await _stage.InvokeVoidAsync("dispose");
+                await _stage.DisposeAsync();
+            }
+
+            if (_module is not null)
+            {
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The tab closed first; there is nothing left to clean up on the other side.
+        }
+
+        _self?.Dispose();
+    }
+}

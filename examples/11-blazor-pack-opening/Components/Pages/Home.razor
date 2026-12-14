@@ -1,0 +1,415 @@
+@page "/"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject PlayerSession Session
+
+<div class="app">
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-mark">◆</span>
+            <span class="brand-name">Fortuitous</span>
+            <span class="brand-sub">pack opening</span>
+        </div>
+
+        <nav class="sets">
+            @foreach (var set in Session.Content.Catalogue.Sets)
+            {
+                var id = set.Id.Value;
+                <button class="set-tab @id @(id == _setId ? "active" : "")"
+                        disabled="@(!CanSwitchSet && id != _setId)"
+                        @onclick="() => SelectSet(id)">
+                    @set.Name
+                </button>
+            }
+        </nav>
+
+        <div class="stats">
+            <span><b>@Session.PacksOpened</b> packs</span>
+            <span><b>@Session.TotalCards</b> cards</span>
+            <button class="icon-btn" title="@(_muted ? "Sound off" : "Sound on")" @onclick="ToggleMute">
+                @(_muted ? "🔇" : "🔊")
+            </button>
+        </div>
+    </header>
+
+    <main class="stage-wrap">
+        <PackStage @ref="_stage"
+                   RequestOpening="RequestOpening"
+                   CardRevealed="OnCardRevealed"
+                   PhaseChanged="OnPhaseChanged" />
+
+        <div class="stage-ui">
+            <p class="hint">@Hint</p>
+            <div class="actions">
+                @switch (_phase)
+                {
+                    case "pack":
+                        <button class="primary" @onclick="() => _stage!.AutoTear()">Tear it open</button>
+                        break;
+                    case "reveal":
+                        <button class="ghost" @onclick="() => _stage!.RevealAll()">Reveal all</button>
+                        break;
+                    case "done":
+                        <button class="primary" @onclick="OpenAnother">Open another pack</button>
+                        break;
+                }
+            </div>
+        </div>
+    </main>
+
+    <aside class="sidebar">
+        <section class="context">
+            <h2>The opening is a pure function</h2>
+            <p class="formula">
+                <span>pack</span> + <span>context</span> + <span>seed</span> → <span>cards</span>
+            </p>
+
+            <label class="field">
+                <span>Seed</span>
+                <input placeholder="random" @bind="_seedText" @bind:event="oninput" />
+            </label>
+            @if (_seedError is not null)
+            {
+                <p class="error">@_seedError</p>
+            }
+
+            <label class="toggle">
+                <input type="checkbox" @bind="Session.DuplicateProtectionOn" />
+                <span>Duplicate protection <em>— unowned cards 4× as likely</em></span>
+            </label>
+
+            <p class="small">
+                Same seed, same pack, same context → the same cards, every time. Your collection and
+                pity counters are part of the context, so the same seed can give a different pack
+                once they change.
+            </p>
+        </section>
+
+        <nav class="tabs">
+            @foreach (var (key, label) in Tabs)
+            {
+                <button class="@(key == _tab ? "active" : "")" @onclick="() => SelectTab(key)">@label</button>
+            }
+        </nav>
+
+        <section class="panel">
+            @switch (_tab)
+            {
+                case "pack":
+                    @RenderPackPanel()
+                    break;
+                case "odds":
+                    @RenderOddsPanel()
+                    break;
+                case "collection":
+                    @RenderCollectionPanel()
+                    break;
+                case "history":
+                    @RenderHistoryPanel()
+                    break;
+            }
+        </section>
+    </aside>
+</div>
+
+@code {
+    private static readonly (string Key, string Label)[] Tabs =
+    {
+        ("pack", "This pack"),
+        ("odds", "Odds & pity"),
+        ("collection", "Collection"),
+        ("history", "History"),
+    };
+
+    private PackStage? _stage;
+    private ElementReference _collectionHost;
+    private string _setId = GameContent.Gloomwood;
+    private string _phase = "loading";
+    private string _tab = "pack";
+    private string _seedText = string.Empty;
+    private string? _seedError;
+    private bool _muted;
+    private bool _paintThumbs;
+    private OpeningView? _current;
+    private readonly List<int> _revealed = new();
+
+    private bool CanSwitchSet => _phase is "pack" or "done" or "loading";
+
+    private string Hint => _phase switch
+    {
+        "pack" => "Swipe across the top of the pack to tear it · drag the pack to spin it",
+        "opening" => "…",
+        "reveal" => "Click the top card to flip it",
+        "done" => "Drag a card to move it · drag the background to look around · scroll to zoom · click a card to inspect it",
+        _ => string.Empty,
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _stage is not null)
+        {
+            await _stage.ShowPack(Session.PackViewOf(_setId));
+        }
+
+        if (_paintThumbs && _tab == "collection" && _stage is not null)
+        {
+            _paintThumbs = false;
+            await _stage.PaintThumbnails(_collectionHost, AllFaces());
+        }
+    }
+
+    /// <summary>
+    /// Called from the stage the moment the wrapper tears all the way across. The opening runs
+    /// and is committed here, on the server; the browser only finds out what it got.
+    /// </summary>
+    private Task<OpeningView> RequestOpening()
+    {
+        ulong? seed = null;
+        _seedError = null;
+
+        if (!string.IsNullOrWhiteSpace(_seedText))
+        {
+            if (ulong.TryParse(_seedText.Trim(), out var parsed))
+            {
+                seed = parsed;
+            }
+            else
+            {
+                _seedError = $"'{_seedText}' is not a whole number, so this pack used a random seed.";
+            }
+        }
+
+        _current = Session.Open(_setId, seed);
+        _revealed.Clear();
+        _tab = "pack";
+        StateHasChanged();
+        return Task.FromResult(_current);
+    }
+
+    private void OnCardRevealed(int index)
+    {
+        if (!_revealed.Contains(index))
+        {
+            _revealed.Add(index);
+        }
+    }
+
+    private void OnPhaseChanged(string phase)
+    {
+        _phase = phase;
+        _paintThumbs = true;
+    }
+
+    private async Task SelectSet(string setId)
+    {
+        if (!CanSwitchSet || setId == _setId)
+        {
+            return;
+        }
+
+        _setId = setId;
+        _current = null;
+        _revealed.Clear();
+        await _stage!.ShowPack(Session.PackViewOf(setId));
+    }
+
+    private async Task OpenAnother()
+    {
+        _current = null;
+        _revealed.Clear();
+        await _stage!.ShowPack(Session.PackViewOf(_setId));
+    }
+
+    private void SelectTab(string tab)
+    {
+        _tab = tab;
+        _paintThumbs = tab == "collection";
+    }
+
+    private async Task ToggleMute()
+    {
+        _muted = !_muted;
+        await _stage!.SetMuted(_muted);
+    }
+
+    private void Replay(ulong seed)
+    {
+        _seedText = seed.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private IReadOnlyList<CardFace> AllFaces() =>
+        Session.Content.Catalogue.Cards.Select(Session.FaceOf).ToList();
+
+    private RenderFragment RenderPackPanel() => __builder =>
+    {
+        if (_current is null)
+        {
+            var view = Session.PackViewOf(_setId);
+            <h3>@view.PackName</h3>
+            <ul class="contents">
+                @foreach (var line in view.Contents)
+                {
+                    <li>@line</li>
+                }
+            </ul>
+            <p class="small">
+                Cards arrive in slot order, so the rare slot comes last. The order you see them in is
+                the example's choice; Fortuitous decides what is in the pack, never how it is shown.
+            </p>
+            return;
+        }
+
+        <h3>Seed @_current.Seed</h3>
+        @if (_revealed.Count == 0)
+        {
+            <p class="small">Already committed to your collection. Flip the cards to see what you got.</p>
+        }
+
+        <ol class="pulls">
+            @foreach (var index in _revealed)
+            {
+                var card = _current.Cards[index];
+                <li class="pull rank-@card.Face.Rank">
+                    <div class="pull-head">
+                        <span class="gem"></span>
+                        <span class="pull-name">@card.Face.Name</span>
+                        @if (card.Face.Variant is not null)
+                        {
+                            <span class="chip variant">@card.Face.Variant</span>
+                        }
+                        @if (card.IsNew)
+                        {
+                            <span class="chip new">new</span>
+                        }
+                    </div>
+                    <div class="pull-meta">
+                        slot <b>@card.SlotName</b> · pool <code>@card.PoolName</code>
+                    </div>
+                    @if (card.UpgradeTier > 0)
+                    {
+                        <div class="pull-meta upgrade">
+                            ↑ upgraded to tier @card.UpgradeTier
+                            @(card.UpgradeSource == "Pity" ? " by bad-luck protection" : " on the roll")
+                        </div>
+                    }
+                    @if (card.DuplicateProtection == "Applied")
+                    {
+                        <div class="pull-meta">duplicate protection favoured unowned cards</div>
+                    }
+                    else if (card.DuplicateProtection == "Exhausted")
+                    {
+                        <div class="pull-meta">you already owned everything this slot could offer</div>
+                    }
+                </li>
+            }
+        </ol>
+
+        @if (_phase == "done" && Session.History.Count > 0)
+        {
+            var record = Session.History[0];
+            <div class="replay">
+                <h4>Replay record</h4>
+                <p class="small">
+                    Algorithm <code>@record.AlgorithmId</code>.
+                    Pity read: @(record.PityRead.Count == 0 ? "none" : string.Join(", ", record.PityRead)).
+                    A server can re-run this opening from the record and check it matches.
+                </p>
+            </div>
+        }
+    };
+
+    private RenderFragment RenderOddsPanel() => __builder =>
+    {
+        var view = Session.PackViewOf(_setId);
+        <h3>@view.PackName</h3>
+        <ul class="contents">
+            @foreach (var line in view.Contents)
+            {
+                <li>@line</li>
+            }
+        </ul>
+
+        <h4>Bad-luck protection</h4>
+        @foreach (var meter in Session.PityMetersFor(_setId))
+        {
+            var percent = Math.Min(100, (int)(meter.Misses * 100 / Math.Max(1u, meter.Threshold)));
+            <div class="meter">
+                <div class="meter-label">
+                    <span><b>@meter.Tier</b> @meter.Odds</span>
+                    <span>@meter.Misses / @meter.Threshold</span>
+                </div>
+                <div class="meter-bar"><div style="width:@(percent)%"></div></div>
+                <code class="small">@meter.Key</code>
+            </div>
+        }
+        <p class="small">
+            Each tier's odds are relative to the tier below it: "1 in 4" on the secret tier means one
+            in four <em>mythics</em>. A tier that is never reached never moves its counter, which is
+            why the secret meter only climbs on packs whose rare slot already went mythic.
+        </p>
+    };
+
+    private RenderFragment RenderCollectionPanel() => __builder =>
+    {
+        <div class="collection" @ref="_collectionHost">
+            @foreach (var set in Session.Content.Catalogue.Sets)
+            {
+                var owned = set.Cards.Count(c => Session.CountOf(c.Id) > 0);
+                <h3>@set.Name <span class="small">@owned / @set.Cards.Count printings</span></h3>
+                <div class="thumbs">
+                    @foreach (var card in set.Cards)
+                    {
+                        var count = Session.CountOf(card.Id);
+                        <figure @key="card.Id.Value" class="thumb @(count == 0 ? "unowned" : "") rank-@Session.Content.PresentationRank(card.Rarity)">
+                            <img data-card="@card.Id.Value" alt="@card.Name" />
+                            @if (count > 0)
+                            {
+                                <span class="count">×@count</span>
+                            }
+                            <figcaption>
+                                @card.Name
+                                @if (card.Variant is not null)
+                                {
+                                    <em> · @card.Variant.Value.Value</em>
+                                }
+                                @if (card.Rarity.Value == "promo")
+                                {
+                                    <em> · not in packs</em>
+                                }
+                            </figcaption>
+                        </figure>
+                    }
+                </div>
+            }
+        </div>
+    };
+
+    private RenderFragment RenderHistoryPanel() => __builder =>
+    {
+        if (Session.History.Count == 0)
+        {
+            <p class="small">No packs opened yet.</p>
+            return;
+        }
+
+        <ol class="history">
+            @foreach (var entry in Session.History)
+            {
+                <li>
+                    <div class="pull-head">
+                        <span>#@entry.Number @entry.SetName</span>
+                        <span class="rarity-@entry.BestRarity">@entry.BestCard</span>
+                    </div>
+                    <div class="pull-meta">
+                        seed <code>@entry.Seed</code>@(entry.Protected ? " · protection on" : "")
+                        <button class="link" @onclick="() => Replay(entry.Seed)">use seed</button>
+                    </div>
+                </li>
+            }
+        </ol>
+        <p class="small">
+            Reusing a seed gives the same pack only if the context matches too. With duplicate
+            protection on, your collection has changed since, so expect a different pack — that is
+            the contract working, not breaking.
+        </p>
+    };
+}
