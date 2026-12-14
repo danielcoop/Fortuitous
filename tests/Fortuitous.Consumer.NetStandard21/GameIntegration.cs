@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Fortuitous.Cards;
 using Fortuitous.Collections;
@@ -64,6 +65,9 @@ namespace Fortuitous.Consumer
                 .Build();
         }
 
+        /// <summary>The content release this integration serves; recorded on every opening.</summary>
+        public const string ContentVersion = "booster-2026.12";
+
         /// <summary>Opens a pack from a persisted seed and the player's stored state.</summary>
         /// <remarks>
         /// The full replay shape of §5.4: a seed, the counters as stored, and the collection.
@@ -72,10 +76,15 @@ namespace Fortuitous.Consumer
         /// </remarks>
         public OpeningResult Open(ulong seed, ICardCollection collection, PityCounters counters)
         {
-            var context = new OpeningContext(collection, counters, DuplicateProtection.PreferNew(3));
+            var context = new OpeningContext(collection, counters, DuplicateProtection.PreferNew(3))
+                .WithContentId(ContentVersion);
 
             return PackOpener.Open(_booster, context, new Xoshiro256StarStar(seed));
         }
+
+        /// <summary>Whether a stored opening ran against the content this integration serves.</summary>
+        public static bool IsCurrentContent(OpeningReplayRecord record) =>
+            string.Equals(record.ContentId, ContentVersion, StringComparison.Ordinal);
 
         /// <summary>Opens a pack with a fresh seed from a shared <see cref="SeedSource"/>.</summary>
         /// <remarks>

@@ -195,8 +195,8 @@ Ordered by how much is lost by skipping it.
       2026-12-14: one namespace per component, matching the folders (ARCHITECTURE §8.1)
 - [x] **Document the generator's thread-safety contract.** Documented, and `SeedSource` added as
       the thread-safe thing to share instead (ARCHITECTURE §5.2)
-- [ ] **A content identifier on `OpeningReplayRecord`.** *Additive.* Content is the one term of the
-      four-term contract with nothing recorded at all. Also the missing input for M15
+- [x] **A content identifier on `OpeningReplayRecord`.** `OpeningContext.WithContentId` carries a
+      caller-supplied id onto `OpeningReplayRecord.ContentId` (ARCHITECTURE §5.4)
 - [x] **`Rarity`-typed overloads on the authoring surface.** `WithRarityLadder`, `AddCard`,
       `CardFilter.Rarity`/`RarityAtLeast`/`RarityBetween`; a default tier is refused
 - [x] **Error-path tests for `PoolReader`.** `PoolReaderTests` covers every error branch, each

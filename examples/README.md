@@ -58,6 +58,7 @@ looking for one thing in particular:
 | `Xoshiro256StarStar`, `IRandomSource`, `RandomSource`, a custom generator | 06 |
 | `SeedSource` — share seeds, never a generator; registered as a DI singleton | 06, 09, 11 |
 | `OpeningReplayRecord`, `PoolOwnership`, server-side verification | 06 |
+| `OpeningContext.WithContentId` / `OpeningReplayRecord.ContentId` — refusing a replay after a content patch | 06 |
 | `JsonContent.Read` / `Write` / `SchemaVersion`, `LoadedContent` | 07, 10 |
 | `JsonContentException` and its document paths | 07 |
 | Schema version 2, and reading a version-1 document | 07 |

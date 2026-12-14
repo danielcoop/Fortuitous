@@ -117,16 +117,19 @@ sealed class Fortuitous.Opening.OpenedCard
 
 sealed class Fortuitous.Opening.OpeningContext
     .ctor(Fortuitous.Collections.ICardCollection collection = default, Fortuitous.Opening.PityCounters pityCounters = default, Fortuitous.Opening.DuplicateProtection duplicateProtection = default)
+    Fortuitous.Opening.OpeningContext WithContentId(string contentId)
     property Fortuitous.Collections.ICardCollection Collection { get; }
     property Fortuitous.Opening.DuplicateProtection DuplicateProtection { get; }
     property Fortuitous.Opening.OpeningContext Empty { get; } (static)
     property Fortuitous.Opening.PityCounters PityCounters { get; }
+    property string ContentId { get; }
     string ToString()
 
 sealed class Fortuitous.Opening.OpeningReplayRecord
     property Fortuitous.Opening.PityCounters PityCountersRead { get; }
     property IReadOnlyList<Fortuitous.Opening.PoolOwnership> Ownership { get; }
     property string AlgorithmId { get; }
+    property string ContentId { get; }
     string ToString()
 
 sealed class Fortuitous.Opening.OpeningResult

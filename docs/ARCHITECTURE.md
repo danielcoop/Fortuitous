@@ -301,11 +301,14 @@ Server-side verification is a stated use case, and §5.1 now needs four things r
 
 - the **algorithm id** of the random source that produced it, so a replay can refuse rather than silently diverge when the PRNG has moved on;
 - the **ownership snapshot** it actually read — the `OwnedCards` per pool, not the player's whole collection; and
-- the **pity counters as they stood when it read them** — the inputs, not the outputs.
+- the **pity counters as they stood when it read them** — the inputs, not the outputs; and
+- the **content id**, when the caller supplies one (`OpeningContext.WithContentId`).
 
 > **The third element was added during M3, not decided here first.** The original decision named two. Implementing it exposed that they are not sufficient: an opening that fires a pity guarantee cannot be reproduced from algorithm and ownership alone, because the counter it read is what decided the outcome. `UpdatedPityCounters` records what the counters *became*, which is what the next opening needs — not what this one saw. The same argument that justifies the ownership snapshot applies unchanged: the relevant subset is small, bounded by the keys the pack declares, and without it the record is not actually a replay record.
 
 The snapshot matters more than it first appears. Reproducing an opening naively means reproducing *the entire collection as it stood*, which is unbounded and, for a mature player, absurd to persist per opening. But the engine only ever asks about the cards in the pools it touched, so what actually influenced the outcome is small and bounded by pack size. Recording it turns replay from "snapshot the player" into "store a handful of ids".
+
+> **The content id was added in M9 (2026-12-14).** Content was the one term of §5.1 with nothing recorded, so a content patch made every persisted seed replay differently with no signal. Core owns no content and cannot compute an identifier — what a "version" of a consumer's content is, and whether it is a release number or a hash, is theirs (§7.2's manifest and M13's canonical hash are where core may one day offer one). So it carries an opaque, caller-supplied string, compared ordinally, that **selection never reads**: the id names the content, it is not content, and letting it influence the draw would make it a fifth term. It enters on `OpeningContext` because that is the one per-opening input the caller already builds; a fourth constructor parameter was rejected because it makes `new OpeningContext()` ambiguous against the existing overload.
 
 **This does not make core own persistence.** It returns data and stops, exactly as provenance does (§4.3). What a consumer stores, where, and for how long remains entirely theirs — §11.2 is intact.
 
@@ -556,6 +559,7 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 
 | Date | Decision | Section | Direction |
 |---|---|---|---|
+| 2026-12-14 | **`OpeningReplayRecord.ContentId`**, supplied through `OpeningContext.WithContentId`: the content term of §5.1, recorded. Opaque, caller-supplied, never read by selection | §5.4 | New — additive, before the 1.0 tag |
 | 2026-12-14 | Generators stay unsynchronised and per opening; **`SeedSource`** is added as the thread-safe thing a host shares. A locked generator was rejected: it stops state corruption but still breaks replay when shared | §5.2 | New — additive, before the 1.0 tag |
 | 2026-12-14 | Core's public types move from one flat `Fortuitous` namespace to **one namespace per component**, each matching its folder: `Cards`, `Packs`, `Opening`, `Collections`, `Randomness`. `Identity/` and `Content/` merge into `Cards/`; `Random/` becomes `Randomness/` so the namespace does not shadow `System.Random` | §8.1, STRUCTURE-REVIEW D2 | **Revised** — breaking, taken before the 1.0 tag while it was free |
 | 2026-08-31 | Upgrades **chain** (`SlotUpgrade.Upgrade`) rather than listing on the slot, so each tier's odds stay relative to the tier below | §4.1, ROADMAP M11 | New — built ahead of the 1.0 tag |

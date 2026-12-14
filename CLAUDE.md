@@ -53,7 +53,7 @@ Fortuitous promises *same seed + same content + same algorithm version + same co
 
 `DeterminismTests.Generator_is_pinned_to_the_reference_sequence` guards the PRNG against an independently computed reference sequence. `GoldenFileTests` pins whole pack outcomes — everything between a draw and a card — against checked-in files under a **non-empty context**; a failure there is a determinism break, not a test to regenerate. `StructureAuditTests` does the same for the component layout: namespace = folder, and dependencies run `Cards ← Packs ← Opening → Collections`, `Opening → Randomness` only (a doc link to a higher component is written fully qualified, so it needs no `using`). `SelectionPathAuditTests` reads the core source on every build and enforces the rules above directly: no floating point, ordinal comparison only, and every `foreach` in core justified in an allowlist.
 
-Every result carries an `OpeningReplayRecord` (§5.4): the algorithm id, the ownership it read, and the pity counters as read. `PackDefinition.PityCounterKeys` lets a consumer validate counter keys against their storage.
+Every result carries an `OpeningReplayRecord` (§5.4): the algorithm id, the ownership it read, the pity counters as read, and the caller-supplied content id (`OpeningContext.WithContentId`) — recorded, never read by selection. `PackDefinition.PityCounterKeys` lets a consumer validate counter keys against their storage.
 
 ## The public API is frozen
 
