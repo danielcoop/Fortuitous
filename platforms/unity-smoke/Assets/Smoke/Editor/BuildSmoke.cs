@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -36,7 +38,11 @@ public static class BuildSmoke
     {
         PlayerSettings.companyName = "Fortuitous";
         PlayerSettings.productName = "FortuitousSmoke";
-        PlayerSettings.SetScriptingBackend(named, ScriptingImplementation.IL2CPP);
+        // -smokeMono is a diagnostic for machines without IL2CPP's C++ toolchain: it still applies
+        // High stripping and loads the plugins in a real player, but it is not an IL2CPP build and
+        // does not satisfy ROADMAP M10.
+        var mono = Environment.GetCommandLineArgs().Contains("-smokeMono");
+        PlayerSettings.SetScriptingBackend(named, mono ? ScriptingImplementation.Mono2x : ScriptingImplementation.IL2CPP);
         PlayerSettings.SetManagedStrippingLevel(named, ManagedStrippingLevel.High);
         PlayerSettings.SetApiCompatibilityLevel(named, ApiCompatibilityLevel.NET_Standard);
 
@@ -59,7 +65,9 @@ public static class BuildSmoke
             $"[smoke-build] {report.summary.result}: {target}, " +
             $"backend {PlayerSettings.GetScriptingBackend(named)}, " +
             $"stripping {PlayerSettings.GetManagedStrippingLevel(named)}, " +
-            $"api {PlayerSettings.GetApiCompatibilityLevel(named)}, " +
+            // Unity 2021.2+ names its .NET Standard 2.1 profile NET_Standard_2_0 in this enum's
+            // ToString: the two names share one value, and the older one wins.
+            $"api {PlayerSettings.GetApiCompatibilityLevel(named)} (.NET Standard 2.1 profile), " +
             $"{report.summary.totalErrors} error(s) -> {path}");
 
         if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded)

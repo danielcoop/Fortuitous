@@ -16,16 +16,31 @@
 .PARAMETER Target
     Windows (default) or Android. An Android build produces an APK to install on a phone yourself.
 
+.PARAMETER Mono
+    Diagnostic only: build with the Mono backend, for a machine without IL2CPP's C++ toolchain.
+    Managed stripping is still High and the plugins still load in a real player, but this is not
+    an IL2CPP build and does not satisfy ROADMAP M10.
+
 .EXAMPLE
     ./platforms/unity-smoke/Run-UnitySmoke.ps1
 #>
 [CmdletBinding()]
 param(
     [string] $Unity,
-    [ValidateSet('Windows', 'Android')] [string] $Target = 'Windows'
+    [ValidateSet('Windows', 'Android')] [string] $Target = 'Windows',
+    [switch] $Mono
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Start-Process -Wait -NoNewWindow can report a missing exit code (-1 or null) for a process that
+# exited cleanly. Touching .Handle before the process ends keeps the code readable.
+function Invoke-AndWait([string] $file, [string[]] $arguments) {
+    $process = Start-Process -FilePath $file -ArgumentList $arguments -PassThru -NoNewWindow
+    $null = $process.Handle
+    $process.WaitForExit()
+    return $process
+}
 $project = $PSScriptRoot
 $shared = Join-Path (Split-Path $project -Parent) 'shared'
 $plugins = Join-Path $project 'Assets/Plugins/Fortuitous'
@@ -54,14 +69,17 @@ Get-ChildItem $plugins -Filter '*.dll' | ForEach-Object { Write-Host "  $($_.Nam
 # 2. The IL2CPP player.
 New-Item -ItemType Directory -Force $logs | Out-Null
 $buildLog = Join-Path $logs "build-$Target.log"
-Write-Host "Building the $Target player with IL2CPP (several minutes the first time) ..."
+$backend = if ($Mono) { 'Mono (diagnostic only, not M10)' } else { 'IL2CPP' }
+Write-Host "Building the $Target player with $backend (several minutes the first time) ..."
 $buildTarget = if ($Target -eq 'Windows') { 'Win64' } else { 'Android' }
-$build = Start-Process -FilePath $Unity -Wait -PassThru -NoNewWindow -ArgumentList @(
+$unityArgs = @(
     '-batchmode', '-quit', '-nographics',
     '-projectPath', "`"$project`"",
     '-buildTarget', $buildTarget,
     '-executeMethod', "BuildSmoke.$Target",
     '-logFile', "`"$buildLog`"")
+if ($Mono) { $unityArgs += '-smokeMono' }
+$build = Invoke-AndWait $Unity $unityArgs
 Select-String -Path $buildLog -Pattern '\[smoke-build\]' | ForEach-Object { Write-Host $_.Line }
 if ($build.ExitCode -ne 0) {
     Write-Host "Unity build failed (exit $($build.ExitCode)). Last errors from $buildLog :"
@@ -79,8 +97,7 @@ if ($Target -eq 'Android') {
 $exe = Join-Path $project 'Build/Windows/FortuitousSmoke.exe'
 $runLog = Join-Path $logs 'player-Windows.log'
 Write-Host "Running $exe ..."
-$run = Start-Process -FilePath $exe -Wait -PassThru -NoNewWindow -ArgumentList @(
-    '-batchmode', '-nographics', '-quit-when-done', '-logFile', "`"$runLog`"")
+$run = Invoke-AndWait $exe @('-batchmode', '-nographics', '-quit-when-done', '-logFile', "`"$runLog`"")
 
 # The report is one Debug.Log call: print it from the verdict line through the checks.
 $lines = Get-Content $runLog

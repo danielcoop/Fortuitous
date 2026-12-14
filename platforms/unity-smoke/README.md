@@ -22,7 +22,13 @@ must match the desktop golden file card for card.
 ./platforms/unity-smoke/Run-UnitySmoke.ps1                 # Windows: builds, runs, exit code 0 = pass
 ./platforms/unity-smoke/Run-UnitySmoke.ps1 -Target Android # builds an APK to install yourself
 ./platforms/unity-smoke/Run-UnitySmoke.ps1 -Unity "D:/Unity/6000.0.30f1/Editor/Unity.exe"
+./platforms/unity-smoke/Run-UnitySmoke.ps1 -Mono                    # diagnostic, see below
 ```
+
+`-Mono` builds with the Mono backend, for a machine that lacks the IL2CPP module or the C++
+workload. Managed stripping is still High and the DLLs still load in a real player, so it checks
+the plugin setup and the dependency closure. It is **not** an IL2CPP build and does not satisfy
+M10.
 
 The script:
 
@@ -55,9 +61,26 @@ stripping level. Write them into ROADMAP M10 along with the commit.
 - **The player exits before printing a report.** The assemblies failed to load. Look for a
   `FileNotFoundException` naming a `System.*` assembly in `Build/Logs/player-Windows.log`.
 
-## Checked without Unity (2026-12-14)
+## Checked so far (2026-12-14)
 
-The plugin set publishes cleanly (12 DLLs), and the script parses under Windows PowerShell 5.1. The
-shared check passes in a fully trimmed, self-contained .NET 10 publish with reflection-based JSON
-switched off, with zero trim warnings. The Unity scripts themselves have **not** been compiled: there
-was no editor to compile them against.
+- **Unity 6.7 (6000.7.0f1), Windows x64, Mono player, stripping High: all six checks pass**, with
+  exit code 0 (`-Mono`). The project imports and the scripts compile with no errors, and the 12
+  plugin DLLs load without duplicate-assembly conflicts.
+- The shared check passes in a fully trimmed, self-contained .NET 10 publish with reflection-based
+  JSON switched off, with zero trim warnings.
+- **IL2CPP: not yet.** This machine has neither the IL2CPP module nor the C++ workload. That run
+  is M10.
+
+## Project files
+
+Only the scripts, `Packages/manifest.json` and `ProjectSettings/ProjectVersion.txt` are committed.
+Unity regenerates everything else. Both committed files matter:
+
+- **Without `ProjectVersion.txt`, Unity 6.7 treats the folder as a new project** and replaces the
+  manifest with its default template, about 30 packages. Some of those ship their own copies of
+  the `System.*` DLLs.
+- **The manifest needs a negation in the root `.gitignore`.** The root file ignores every
+  `packages/` folder, NuGet's convention, and that pattern also matches Unity's `Packages/`.
+
+Opening the project in a different Unity version upgrades it in place. Commit the new
+`ProjectVersion.txt` only if you mean to move the check to that version.

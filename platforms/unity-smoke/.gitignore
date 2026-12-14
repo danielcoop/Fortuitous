@@ -3,8 +3,11 @@ Library/
 Temp/
 Logs/
 UserSettings/
-ProjectSettings/
+ProjectSettings/*
+!ProjectSettings/ProjectVersion.txt
 Build/
+.vsconfig
+Packages/packages-lock.json
 obj/
 *.csproj
 *.sln
