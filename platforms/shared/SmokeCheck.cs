@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Fortuitous.Json;
 using Fortuitous.Opening;
@@ -9,12 +10,28 @@ using Fortuitous.Randomness;
 namespace FortuitousSmoke
 {
     /// <summary>One check's outcome, printed on the device and asserted on the desktop.</summary>
-    public sealed record SmokeResult(string Name, bool Passed, string Detail);
+    public sealed class SmokeResult
+    {
+        public SmokeResult(string name, bool passed, string detail)
+        {
+            Name = name;
+            Passed = passed;
+            Detail = detail;
+        }
+
+        public string Name { get; }
+
+        public bool Passed { get; }
+
+        public string Detail { get; }
+
+        public override string ToString() => $"[{(Passed ? "pass" : "FAIL")}] {Name}: {Detail}";
+    }
 
     /// <summary>
     /// The device-build exercise of docs/PLATFORMS.md: load content, open packs, read provenance,
-    /// write the content back out. Plain C#, no engine API, so the same file runs here on a
-    /// device and in <c>Fortuitous.Tests</c> on the desktop.
+    /// write the content back out. No engine API, so the same compiled check runs inside Unity
+    /// and Godot on a device and in <c>Fortuitous.Tests</c> on the desktop.
     /// </summary>
     /// <remarks>
     /// The expected values are not invented here. <see cref="ExpectedCards"/> are the cards
@@ -51,6 +68,19 @@ namespace FortuitousSmoke
             new[] { "alpha-c3", "alpha-c3", "alpha-c3", "alpha-u1", "alpha-m1" },
         };
 
+        /// <summary>The content document embedded in this assembly: the golden content, as JSON.</summary>
+        public static string EmbeddedContent()
+        {
+            using var stream = typeof(SmokeCheck).Assembly.GetManifestResourceStream("FortuitousSmoke.alpha.json")
+                ?? throw new InvalidOperationException("The embedded content document is missing.");
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
+        }
+
+        /// <summary>Runs every check against the embedded content.</summary>
+        public static IReadOnlyList<SmokeResult> Run() => Run(EmbeddedContent());
+
+        /// <summary>Runs every check against <paramref name="contentJson"/>.</summary>
         public static IReadOnlyList<SmokeResult> Run(string contentJson)
         {
             var results = new List<SmokeResult>();
@@ -133,6 +163,11 @@ namespace FortuitousSmoke
         }
 
         private static string[] Ids(OpeningResult result) => result.Cards.Select(c => c.Card.Id.Value).ToArray();
+
+        /// <summary>The whole run as text: a verdict line, then one line per check.</summary>
+        public static string Report(IReadOnlyList<SmokeResult> results) =>
+            $"Fortuitous smoke test: {(results.All(r => r.Passed) ? "PASS" : "FAIL")}\n" +
+            string.Join("\n", results.Select(r => r.ToString()));
 
         private static SmokeResult Check(string name, Func<(bool Passed, string Detail)> check)
         {

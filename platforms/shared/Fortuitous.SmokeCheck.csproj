@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The device smoke check, as a netstandard2.1 library so every engine consumes the same
+       compiled check: Unity as a plugin DLL, Godot as a project reference, Fortuitous.Tests as a
+       project reference that runs it on every build. Not shipped; not in Fortuitous.slnx. -->
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>FortuitousSmoke</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Embedded rather than shipped beside the binary: engines disagree about where loose files
+         live on a device, and a missing file would fail the check for a reason that is not ours. -->
+    <EmbeddedResource Include="alpha.json" LogicalName="FortuitousSmoke.alpha.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Fortuitous.Json\Fortuitous.Json.csproj" />
+  </ItemGroup>
+
+</Project>

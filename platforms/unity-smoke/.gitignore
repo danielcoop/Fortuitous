@@ -1,0 +1,15 @@
+# Everything Unity generates. Only the scripts, the package manifest and the tooling are authored.
+Library/
+Temp/
+Logs/
+UserSettings/
+ProjectSettings/
+Build/
+obj/
+*.csproj
+*.sln
+*.meta
+# Copied in by Run-UnitySmoke.ps1 from a fresh build of this commit.
+Assets/Plugins/
+# Created by the build script.
+Assets/Smoke/Smoke.unity

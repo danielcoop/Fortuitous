@@ -26,10 +26,11 @@
     <ProjectReference Include="..\Fortuitous.Consumer.NetStandard21\Fortuitous.Consumer.NetStandard21.csproj" />
   </ItemGroup>
 
-  <!-- The device smoke check, compiled here too, so its expected openings are checked against
-       the golden file on every run. See DeviceSmokeCheckTests and platforms/godot-smoke. -->
+  <!-- The device smoke check that Unity and Godot builds run, referenced here so it also runs on
+       every build and its expected openings are checked against the golden file. See
+       DeviceSmokeCheckTests and platforms/README.md. -->
   <ItemGroup>
-    <Compile Include="..\..\platforms\godot-smoke\SmokeCheck.cs" Link="Guards\SmokeCheck.cs" />
+    <ProjectReference Include="..\..\platforms\shared\Fortuitous.SmokeCheck.csproj" />
   </ItemGroup>
 
 </Project>

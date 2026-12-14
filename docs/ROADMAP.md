@@ -219,7 +219,7 @@ is not this machine?* — which is the entire content of the `-rc` suffix.
 - [ ] **CI green on the release commit.** The ARM64 legs have never seen M5.1 or M7, and the
       coverage job has never run
 - [ ] **A Unity IL2CPP device build**, exercising content loading. The single strongest reason the
-      version still says `-rc`
+      version still says `-rc`. One command: [platforms/unity-smoke](../platforms/unity-smoke/README.md)
 - [ ] **A Godot AOT export**, for the same reason. Ready to run: [platforms/godot-smoke](../platforms/godot-smoke/README.md),
       checked against the golden file; already passes as a fully trimmed .NET publish
 - [ ] **One real consumer shipping something.** Not tickable alone — but most of the ⏸ entries below

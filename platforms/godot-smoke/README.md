@@ -6,9 +6,8 @@ the content back out and checks `SeedSource`. The opened cards must match the de
 **golden file** card for card, so a pass on a device means the device produced the desktop's exact
 openings.
 
-It is not part of `Fortuitous.slnx`, and CI cannot run it. `SmokeCheck.cs` is plain C# and is also
-compiled into `Fortuitous.Tests` (`DeviceSmokeCheckTests`). That test runs it on every build and
-checks its expected cards against `booster-fresh.golden.txt`.
+It is not part of `Fortuitous.slnx`, and CI cannot run it. The check itself lives in
+[`platforms/shared`](../README.md), which Unity and the desktop tests also use.
 
 ## Run it
 
@@ -31,9 +30,8 @@ Visual Studio's *Desktop development with C++* workload, which provides the nati
 
    It prints the same report it shows on screen.
 
-For another target (Linux, macOS, Android, iOS), add a preset in the Export dialog. Keep
-`content/*.json` in **Resources → Filters to export non-resource files**, or the load check fails
-with a missing file rather than anything Fortuitous did.
+For another target (Linux, macOS, Android, iOS), add a preset in the Export dialog. The content
+document is embedded in the check's assembly, so there are no files to add to the export filters.
 
 ## What makes it AOT
 
@@ -60,7 +58,7 @@ Write them into ROADMAP M10 along with the commit you ran.
 On 2026-12-14, on Windows x64:
 
 - The project compiles against `Godot.NET.Sdk` 4.4.1 from NuGet.
-- `SmokeCheck.cs` was run in a fully trimmed, self-contained .NET 10 console publish, which
+- The shared check was run in a fully trimmed, self-contained .NET 10 console publish, which
   switches reflection-based JSON off. All six checks passed with zero trim warnings.
 
 This is the closest check possible without the engine. It is still not a device build.

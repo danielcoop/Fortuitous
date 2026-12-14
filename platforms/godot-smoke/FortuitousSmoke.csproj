@@ -21,10 +21,10 @@
     <TrimmerRootAssembly Include="$(TargetName)" />
   </ItemGroup>
 
-  <!-- The library as source, so this tests the commit you are on. To test the published package
-       instead, replace this with <PackageReference Include="Fortuitous.Json" Version="..." />. -->
+  <!-- The shared smoke check, which brings the library with it as source, so this tests the commit
+       you are on. -->
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Fortuitous.Json\Fortuitous.Json.csproj" />
+    <ProjectReference Include="..\shared\Fortuitous.SmokeCheck.csproj" />
   </ItemGroup>
 
 </Project>

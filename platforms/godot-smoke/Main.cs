@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Text;
 using Godot;
 
 namespace FortuitousSmoke
@@ -15,24 +14,16 @@ namespace FortuitousSmoke
     {
         public override void _Ready()
         {
-            var json = FileAccess.GetFileAsString("res://content/alpha.json");
-            var results = SmokeCheck.Run(json);
+            var results = SmokeCheck.Run();
             var passed = results.All(r => r.Passed);
 
-            var report = new StringBuilder();
-            report.AppendLine($"Fortuitous smoke test — {(passed ? "PASS" : "FAIL")}");
-            report.AppendLine($"Godot {Engine.GetVersionInfo()["string"]}, {OS.GetName()}, {Engine.GetArchitectureName()}, " +
-                              $"{(OS.HasFeature("editor") ? "editor" : "exported")}");
-            report.AppendLine();
+            var report =
+                $"Godot {Engine.GetVersionInfo()["string"]}, {OS.GetName()}, {Engine.GetArchitectureName()}, " +
+                $"{(OS.HasFeature("editor") ? "editor" : "exported")}\n" +
+                SmokeCheck.Report(results);
 
-            foreach (var result in results)
-            {
-                report.AppendLine($"[{(result.Passed ? "pass" : "FAIL")}] {result.Name}");
-                report.AppendLine($"       {result.Detail}");
-            }
-
-            GD.Print(report.ToString());
-            GetNode<Label>("Output").Text = report.ToString();
+            GD.Print(report);
+            GetNode<Label>("Output").Text = report;
 
             if (OS.GetCmdlineUserArgs().Contains("--quit"))
             {

@@ -5,8 +5,8 @@ using FortuitousSmoke;
 namespace Fortuitous.Tests.Guards;
 
 /// <summary>
-/// Keeps the device smoke check (platforms/godot-smoke) honest on the desktop, where it can run
-/// on every build.
+/// Keeps the device smoke check (platforms/shared) honest on the desktop, where it can run on
+/// every build.
 /// </summary>
 /// <remarks>
 /// A device run is only evidence if its expectations are the desktop's: "the device produced the
@@ -16,12 +16,10 @@ namespace Fortuitous.Tests.Guards;
 /// </remarks>
 public class DeviceSmokeCheckTests
 {
-    private static string ContentPath => RepositoryPath.Of("platforms", "godot-smoke", "content", "alpha.json");
-
     [Fact]
     public void The_smoke_check_passes_on_the_desktop()
     {
-        var results = SmokeCheck.Run(File.ReadAllText(ContentPath));
+        var results = SmokeCheck.Run();
 
         Assert.All(results, result => Assert.True(result.Passed, $"{result.Name}: {result.Detail}"));
         Assert.Equal(6, results.Count);
@@ -48,6 +46,6 @@ public class DeviceSmokeCheckTests
         // identically to the code-first content the golden file was written from.
         static string Normalise(string json) => Regex.Replace(json, @"\s+", string.Empty);
 
-        Assert.Equal(Normalise(JsonContentSamples.GoldenEquivalent), Normalise(File.ReadAllText(ContentPath)));
+        Assert.Equal(Normalise(JsonContentSamples.GoldenEquivalent), Normalise(SmokeCheck.EmbeddedContent()));
     }
 }

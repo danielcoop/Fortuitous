@@ -73,6 +73,11 @@ verification, and it is manual.
 
 ### Unity
 
+A ready-made project does all of this in one command:
+[platforms/unity-smoke](../platforms/unity-smoke/README.md). It publishes this commit's DLLs and
+their dependency closure into `Assets/Plugins`, builds an IL2CPP player with High stripping, runs
+it, and checks the opened cards against the desktop golden file. Done by hand, it is:
+
 1. Unity 2021.2+ (2022 LTS or newer recommended), any render pipeline.
 2. Drop `Fortuitous.dll`, `Fortuitous.Json.dll`, and `System.Text.Json.dll` with its transitive
    dependencies into `Assets/Plugins/`. NuGetForUnity handles the dependency closure; by hand you
