@@ -281,6 +281,8 @@ Core ships a small, specified, version-stable PRNG (xoshiro/PCG-class) behind a 
 
 > **`System.Random` is not a safe foundation.** Microsoft's documentation explicitly declines to guarantee that a *seeded* `Random` produces the same sequence across .NET versions — the algorithm is implementation-defined. Seeded instances have retained the legacy algorithm in practice, but that is observed behaviour, not a contract. A consumer persisting a seed to replay or server-verify an opening months later would be relying on something Microsoft has reserved the right to change.
 
+> **A generator is per opening; a seed source is what is shared.** `Xoshiro256StarStar` holds four words of mutable state with no synchronisation, deliberately: it is created per opening from a persisted seed, and a lock would only make the wrong use — one instance shared across requests — look supported. A *thread-safe* shared generator would still break §5.1, because concurrent openings would interleave their draws in arrival order and none would match its seed. What a host legitimately needs to share is the supply of seeds, so core ships `SeedSource` (2026-12-14): stateless, thread-safe, safe as a singleton, drawing from the operating system's cryptographic generator so seeds cannot be predicted from one another. Seeds are inputs, not algorithm, so `SeedSource` sits outside `AlgorithmId`.
+
 ### 5.3 Implementation rules (codebase-wide discipline)
 
 These are not style preferences — violating any of them silently breaks the §5.1 contract and will pass every test on the developer's own machine:
@@ -541,6 +543,7 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 
 | Date | Decision | Section | Direction |
 |---|---|---|---|
+| 2026-12-14 | Generators stay unsynchronised and per opening; **`SeedSource`** is added as the thread-safe thing a host shares. A locked generator was rejected: it stops state corruption but still breaks replay when shared | §5.2 | New — additive, before the 1.0 tag |
 | 2026-12-14 | Core's public types move from one flat `Fortuitous` namespace to **one namespace per component**, each matching its folder: `Cards`, `Packs`, `Opening`, `Collections`, `Randomness`. `Identity/` and `Content/` merge into `Cards/`; `Random/` becomes `Randomness/` so the namespace does not shadow `System.Random` | §8.1, STRUCTURE-REVIEW D2 | **Revised** — breaking, taken before the 1.0 tag while it was free |
 | 2026-08-31 | Upgrades **chain** (`SlotUpgrade.Upgrade`) rather than listing on the slot, so each tier's odds stay relative to the tier below | §4.1, ROADMAP M11 | New — built ahead of the 1.0 tag |
 | 2026-08-31 | **One upgrade roll per tier reached**, so a chained slot consumes a variable number of draws; a single-upgrade slot consumes exactly one, and all six existing golden files are byte-identical | §4.1, §5.3 rule 4 | **Revised** — the draw order was documented as one roll per slot |

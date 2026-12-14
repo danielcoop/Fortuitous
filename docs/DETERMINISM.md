@@ -82,7 +82,20 @@ independently computed reference.
 
 ### On your side of the line
 
-Two things core can document and cannot prevent:
+Three things core can document and cannot prevent:
+
+- **One generator per opening; share seeds, never a generator.** A `Xoshiro256StarStar` holds
+  state that every draw advances, with no synchronisation. Two threads drawing from one corrupt it,
+  and even single-threaded sharing — the natural result of registering one as a DI singleton —
+  makes each opening depend on every opening before it, so none replays from its seed. Share a
+  `SeedSource` instead: it is thread-safe, and it hands out a fresh seed per opening.
+
+  ```csharp
+  services.AddSingleton<SeedSource>();                                     // safe to share
+
+  var seed = seeds.Next();                                                 // persist with the opening
+  var result = PackOpener.Open(pack, context, new Xoshiro256StarStar(seed)); // a new generator, every time
+  ```
 
 - **`ICardCollection` implementations must be pure reads.** The engine calls `GetOwned` during an
   opening. A collection that mutates under a running opening, or answers differently between two

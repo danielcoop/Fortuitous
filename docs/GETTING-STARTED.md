@@ -252,6 +252,27 @@ visible in a test rather than in production.
 answers differently between two calls within one opening, breaks replayability with no signal at
 all. Hand the engine an immutable snapshot if you want a hard guarantee.
 
+### Share a seed source, never a generator
+
+A generator is mutable state that every draw advances, and it is **not thread-safe**. Register a
+`SeedSource` as the singleton instead, and build a generator per opening from the seed it hands
+out:
+
+```csharp
+builder.Services.AddSingleton<SeedSource>();
+
+public OpeningResult Open(PackDefinition pack, OpeningContext context)
+{
+    var seed = _seeds.Next();                       // persist it with the opening
+    return PackOpener.Open(pack, context, new Xoshiro256StarStar(seed));
+}
+```
+
+A shared generator does not fail loudly. Every pack still looks right; each one just depends on
+every pack opened through that generator before it, so none of them can be replayed from the seed
+you saved. Seeds from `SeedSource` come from the operating system's cryptographic generator, so a
+player who learns one seed cannot predict the next pack.
+
 ### Pity counters advance only if you save them
 
 ```csharp

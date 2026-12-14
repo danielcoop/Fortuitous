@@ -219,6 +219,10 @@ sealed class Fortuitous.Packs.SlotUpgrade
     property uint Numerator { get; }
     string ToString()
 
+sealed class Fortuitous.Randomness.SeedSource
+    .ctor()
+    ulong Next()
+
 sealed class Fortuitous.Randomness.Xoshiro256StarStar : Fortuitous.Randomness.RandomSource
     .ctor(ulong seed)
     property string AlgorithmId { get; }

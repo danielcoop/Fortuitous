@@ -9,7 +9,7 @@ using Fortuitous.Randomness;
 // 06 — Determinism, and replaying an opening you did not run
 //
 // Covers: the four terms of the determinism contract, the replay record, verifying an opening
-// server-side, and plugging in your own generator.
+// server-side, sharing seeds rather than generators, and plugging in your own generator.
 // ---------------------------------------------------------------------------------------------
 
 var catalogue = new CatalogueBuilder()
@@ -86,6 +86,34 @@ Console.WriteLine($"  bounded      {new Xoshiro256StarStar(Seed).NextBounded(6)}
 Console.WriteLine();
 Console.WriteLine("  The algorithm id is stamped onto every result. It exists so a replay can");
 Console.WriteLine("  REFUSE rather than silently diverge once the generator has moved on.");
+
+Section("Share seeds, never a generator");
+
+// A generator is mutable: every draw advances it. Share one between openings — the natural move
+// when it is registered as a singleton in a web app — and each pack depends on every pack opened
+// through it before, in whatever order the requests arrived. The opening still looks fine; it
+// just no longer belongs to any seed you could have saved.
+var shared = new Xoshiro256StarStar(Seed);
+PackOpener.Open(pack, OpeningContext.Empty, shared);
+var secondThroughShared = PackOpener.Open(pack, OpeningContext.Empty, shared);
+var replayedFromSeed = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(Seed));
+
+Console.WriteLine($"  2nd opening, shared generator : {Cards(secondThroughShared)}");
+Console.WriteLine($"  replayed from its seed        : {Cards(replayedFromSeed)}");
+Console.WriteLine($"  identical                     : {Cards(secondThroughShared) == Cards(replayedFromSeed)}");
+Console.WriteLine();
+
+// What to share instead is a SeedSource: thread-safe, fine as a singleton, and it hands out a
+// fresh unpredictable seed per opening. Persist the seed, and build a generator from it for that
+// opening alone. (The seed itself is random, so it is not printed: the point is the comparison.)
+var seeds = new SeedSource();
+var freshSeed = seeds.Next();
+var opened = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(freshSeed));
+var replayed = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(freshSeed));
+
+Console.WriteLine($"  seed from SeedSource, replayed: identical {Cards(opened) == Cards(replayed)}");
+Console.WriteLine();
+Console.WriteLine("  Register the SeedSource as a singleton. Never register the generator.");
 
 Section("The replay record: what the engine actually read");
 

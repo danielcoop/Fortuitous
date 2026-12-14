@@ -193,9 +193,8 @@ Ordered by how much is lost by skipping it.
 
 - [x] **Namespaces: flat, or one per domain area.** *Breaking — expired at the 1.0 tag.* Decided
       2026-12-14: one namespace per component, matching the folders (ARCHITECTURE §8.1)
-- [ ] **Document the generator's thread-safety contract.** *Docs only, highest value per word.*
-      `Xoshiro256StarStar` holds four mutable fields with no synchronisation and nothing says so.
-      Registering one as a DI singleton silently destroys reproducibility
+- [x] **Document the generator's thread-safety contract.** Documented, and `SeedSource` added as
+      the thread-safe thing to share instead (ARCHITECTURE §5.2)
 - [ ] **A content identifier on `OpeningReplayRecord`.** *Additive.* Content is the one term of the
       four-term contract with nothing recorded at all. Also the missing input for M15
 - [ ] **`Rarity`-typed overloads on the authoring surface.** *Additive.* The validated struct cannot

@@ -6,6 +6,10 @@ var catalogue = SampleContent.BuildCatalogue();
 var packs = SampleContent.BuildPacks(catalogue);
 var collection = PlayerCollection.Instance;
 
+// Where fresh seeds come from when you do not type one. One seed source for the whole session;
+// a new generator per opening, built from the seed — never one generator reused across openings.
+var seeds = new SeedSource();
+
 // Off by default so 'open emberfall 12345' twice reproduces exactly. Switching it on is what
 // makes the point that the context is an input: the same seed under a different collection is
 // a different opening.
@@ -109,7 +113,7 @@ void Open(string[] parts)
     }
     else
     {
-        seed = unchecked((ulong)Random.Shared.NextInt64());
+        seed = seeds.Next();
     }
 
     // State the opening reads is an explicit input, never hidden inside the opener: what the

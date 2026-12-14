@@ -55,6 +55,7 @@ looking for one thing in particular:
 | `DuplicateProtection` — `None`, `ExcludeOwned`, `PreferNew`, and `Exhausted` | 05, 09 |
 | `OpeningContext` as an input, not ambient state | 05, 06, 09 |
 | `Xoshiro256StarStar`, `IRandomSource`, `RandomSource`, a custom generator | 06 |
+| `SeedSource` — share seeds, never a generator; registered as a DI singleton | 06, 09, 11 |
 | `OpeningReplayRecord`, `PoolOwnership`, server-side verification | 06 |
 | `JsonContent.Read` / `Write` / `SchemaVersion`, `LoadedContent` | 07, 10 |
 | `JsonContentException` and its document paths | 07 |
