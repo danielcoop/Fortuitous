@@ -89,17 +89,14 @@ it, and checks the opened cards against the desktop golden file. Done by hand, i
    catalogue back out. If serialization has regressed to reflection, the load throws here and
    nowhere earlier.
 
-### Godot
+### Godot — not verified
 
-A ready-made project does this: [platforms/godot-smoke](../platforms/godot-smoke/README.md). It runs
-the exercise above and checks the opened cards against the desktop golden file, so a pass means the
-device reproduced the desktop's openings exactly. Its README has the steps. In outline:
-
-1. Godot 4.4+ with the .NET build, plus its export templates.
-2. Open `platforms/godot-smoke/project.godot` and export it. NativeAOT is switched on for export
-   configurations in its `.csproj`.
-3. Run the exported build with `--headless -- --quit`: exit code 0 means every check passed.
-4. Record the four facts below.
+**No Godot export is planned for `1.0.0`** (decided 2026-12-14: Unity is the engine users are
+expected on). `netstandard2.1` and the source-generated serializer are exactly what Godot's .NET 8
+runtime and its AOT export need, so it should work. But nobody has run it, and this page will not
+claim more than that. The shared smoke check (`platforms/shared`) is engine-neutral: a Godot
+project that references it and calls `SmokeCheck.Run()` is the whole verification, if a Godot user
+needs one.
 
 ### When to run it
 

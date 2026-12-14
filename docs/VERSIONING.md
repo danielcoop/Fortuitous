@@ -75,12 +75,11 @@ unless a consumer opts in.
 
 **What the prerelease is saying.** The public surface is frozen and pinned, the engine is finished,
 pack outcomes are pinned against golden files on x64 and ARM64 — and two things listed in ROADMAP M8
-remain genuinely unverified rather than merely unlisted: **no Unity or Godot device build has ever
-run**, and nothing outside this repository has consumed the library. The `-rc` suffix is what those
+remain genuinely unverified rather than merely unlisted: **no Unity device build has ever run**, and
+nothing outside this repository has consumed the library. The `-rc` suffix is what those
 two facts sound like as a version number.
 
-**What ends the prerelease.** A device build on IL2CPP and an AOT export from Godot, per
-[PLATFORMS.md](PLATFORMS.md) — the manual steps CI cannot perform. The M4-to-M6 serialization
+**What ends the prerelease.** A Unity device build on IL2CPP, per [PLATFORMS.md](PLATFORMS.md) — the manual steps CI cannot perform. The M4-to-M6 serialization
 regression would have failed first on a device and nowhere else, which is the standing argument for
 not calling this `1.0.0` until a device has run it.
 

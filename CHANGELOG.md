@@ -131,7 +131,7 @@ keep their own. Which type lives where is in [ARCHITECTURE §8.1](docs/ARCHITECT
 ### Why a release candidate
 
 Two things are genuinely unverified rather than merely unlisted, and both are recorded in
-[docs/PLATFORMS.md](docs/PLATFORMS.md): **no Unity or Godot device build has ever run**, and nothing outside
+[docs/PLATFORMS.md](docs/PLATFORMS.md): **no Unity device build has ever run**, and nothing outside
 this repository has consumed the library. The M4-to-M6 serialization regression would have failed
 first on a device and nowhere else, which is the standing argument for not calling this `1.0.0`
 until a device has run it.

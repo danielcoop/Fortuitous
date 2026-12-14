@@ -31,7 +31,7 @@ namespace FortuitousSmoke
     /// <summary>
     /// The device-build exercise of docs/PLATFORMS.md: load content, open packs, read provenance,
     /// write the content back out. No engine API, so the same compiled check runs inside Unity
-    /// and Godot on a device and in <c>Fortuitous.Tests</c> on the desktop.
+    /// on a device and in <c>Fortuitous.Tests</c> on the desktop.
     /// </summary>
     /// <remarks>
     /// The expected values are not invented here. <see cref="ExpectedCards"/> are the cards

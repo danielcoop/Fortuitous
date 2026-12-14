@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The device smoke check, as a netstandard2.1 library so every engine consumes the same
-       compiled check: Unity as a plugin DLL, Godot as a project reference, Fortuitous.Tests as a
-       project reference that runs it on every build. Not shipped; not in Fortuitous.slnx. -->
+  <!-- The device smoke check, as a netstandard2.1 library so the device and the desktop run the
+       same compiled check: Unity as a plugin DLL, Fortuitous.Tests as a project reference that runs
+       it on every build. Not shipped; not in Fortuitous.slnx. -->
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
