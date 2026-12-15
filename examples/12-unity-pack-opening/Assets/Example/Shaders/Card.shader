@@ -38,14 +38,19 @@ Shader "Fortuitous/Card"
                 float tilt = dot(v, float3(1, 0.6, 0)) - dot(n, float3(1, 0.6, 0));
 
                 float h = i.uv.x * 0.9 + i.uv.y * 0.7 + tilt * 1.6 + _Time.y * 0.04;
-                float3 rainbow = Hue(frac(h));
+                // Foil is a thin film of light over the print, never a replacement for it: a soft,
+                // half-saturated spectrum that shifts as the card tilts, strongest at the angle
+                // the light catches.
+                float3 rainbow = lerp(float3(1, 1, 1), Hue(frac(h)), 0.55);
                 float holo = saturate(_Holo) * t.a;
-                float grain = 0.85 + 0.3 * Noise(i.uv * 180);
-                c = lerp(c, c * 0.55 + rainbow * 0.75 * grain, holo * 0.6);
-                c += rainbow * _Prismatic * 0.35 * t.a * (0.6 + 0.4 * sin(_Time.y * 2 + i.uv.y * 8));
+                float grain = 0.9 + 0.2 * Noise(i.uv * 360);
+                float catchLight = 0.5 + 0.5 * sin(tilt * 5 + i.uv.y * 3);
+                c += rainbow * grain * holo * (0.06 + 0.16 * catchLight);
+                c *= lerp(1, 0.92 + 0.16 * rainbow, holo);
+                c += Hue(frac(h)) * _Prismatic * 0.12 * t.a * (0.6 + 0.4 * sin(_Time.y * 2 + i.uv.y * 8));
 
                 float band = (i.uv.x + i.uv.y * 0.6) - (frac(_Time.y * 0.22) * 3.2 - 0.6) - tilt * 0.8;
-                c += exp(-band * band * 90) * _Sheen * t.a * (1.2 + rainbow);
+                c += exp(-band * band * 90) * _Sheen * t.a * (0.9 + 0.5 * rainbow);
 
                 c = c * _Dim + _Flash;
                 return half4(c, 1);

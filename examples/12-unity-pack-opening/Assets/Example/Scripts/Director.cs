@@ -19,6 +19,15 @@ namespace PackOpening
         private static readonly Vector3 PackPosition = new Vector3(0, 1.9f, 0);
         private static readonly Vector3 RowCentre = new Vector3(0, 1.75f, 0);
 
+        /// <summary>Two rows of five: commons and the first uncommon above, the rest below.</summary>
+        private const int Columns = 5;
+        private const float ColumnStep = 2.8f;
+        private const float RowStep = 4.25f;
+
+        /// <summary>Where the camera looks while the cards are out: a little below the rows' centre.</summary>
+        private static readonly Vector3 TableFocus = RowCentre + new Vector3(0, -0.15f, 0);
+        private const float TableDistance = 17.8f;
+
         private readonly List<CardView> _cards = new List<CardView>();
         private GameState _game;
         private GameObject _backdrop;
@@ -115,12 +124,19 @@ namespace PackOpening
             _stage = Stage.Opening;
             _last = _game.Open(_setId, _seedOverride);
             _seedOverride = null;
+            var gloomwood = _setId == "gloomwood";
+
+            // The pack is decided; paint its faces on worker threads while the wrapper tears.
+            Look.Prepare(_last.Cards, gloomwood);
             Shot("charged");
 
             yield return _pack.Tear(Rig);
             Shot("torn");
+            while (!Look.Ready(_last.Cards))
+            {
+                yield return null;
+            }
 
-            var gloomwood = _setId == "gloomwood";
             var n = _last.Cards.Count;
             var mouth = _pack.Mouth;
             for (var i = 0; i < n; i++)
@@ -131,7 +147,7 @@ namespace PackOpening
                 StartCoroutine(card.Deal(mouth, 0.08f + i * 0.11f));
             }
 
-            Rig.Frame(RowCentre, 13.8f, 38f);
+            Rig.Frame(TableFocus, TableDistance, 38f);
             StartCoroutine(_pack.Discard());
             _pack = null;
 
@@ -143,11 +159,18 @@ namespace PackOpening
             _stage = Stage.Revealing;
         }
 
-        /// <summary>Lays a card out in the row: a gentle fan while face down, a straight line after.</summary>
+        /// <summary>
+        /// Lays a card out in its row, in slot order: a gentle fan per row while face down, straight
+        /// lines after.
+        /// </summary>
         private static void Place(CardView card, int i, int n, bool fanned)
         {
-            var c = i - (n - 1) / 2f;
-            card.HomePosition = RowCentre + new Vector3(c * 2.9f, fanned ? -c * c * 0.12f : 0, fanned ? Mathf.Abs(c) * 0.05f : 0);
+            var row = i / Columns;
+            var rows = (n + Columns - 1) / Columns;
+            var inRow = Mathf.Min(Columns, n - row * Columns);
+            var c = i % Columns - (inRow - 1) / 2f;
+            var y = ((rows - 1) / 2f - row) * RowStep;
+            card.HomePosition = RowCentre + new Vector3(c * ColumnStep, y + (fanned ? -c * c * 0.1f : 0), fanned ? Mathf.Abs(c) * 0.05f : 0);
             if (!card.FaceUp)
             {
                 card.HomeRotation = Quaternion.Euler(0, 180, c * 4f);
@@ -162,7 +185,7 @@ namespace PackOpening
             }
 
             _revealingAll = true;
-            foreach (var card in _cards.Where(c => !c.FaceUp && !c.Revealing).OrderBy(c => c.Card.Rank).ToList())
+            foreach (var card in _cards.Where(c => !c.FaceUp && !c.Revealing).OrderBy(c => c.Card.Rank).ThenBy(c => c.Card.IsFoil ? 1 : 0).ToList())
             {
                 while (_bigReveal)
                 {
@@ -213,6 +236,7 @@ namespace PackOpening
             }
 
             _cards.Clear();
+            Look.TrimFaces(Array.Empty<string>());
             for (var e = 0f; e < 0.8f; e += Time.deltaTime)
             {
                 yield return null;
@@ -453,7 +477,7 @@ namespace PackOpening
                 var m = meters[i];
                 var y = pity.y + (30 + i * 46) * s;
                 GUI.Label(new Rect(pity.x + 16 * s, y, 300 * s, 22 * s),
-                    $"<b>{m.Tier}</b>  {m.Odds}  ·  guaranteed after {m.Threshold - m.Misses} more", _text);
+                    $"<b>{m.Tier}</b>  {m.Odds} {Below(m.Tier)}s  ·  sure within {m.Threshold - m.Misses} more", _text);
                 var bar = new Rect(pity.x + 16 * s, y + 24 * s, 296 * s, 8 * s);
                 GUI.color = new Color(1, 1, 1, 0.15f);
                 GUI.DrawTexture(bar, Texture2D.whiteTexture);
@@ -495,19 +519,24 @@ namespace PackOpening
             if (_hovered != null && _hovered.FaceUp && !_hovered.Revealing)
             {
                 var card = _hovered.Card;
-                // Below the card, where it covers nothing but the table.
-                var foot = Rig.Camera.WorldToScreenPoint(_hovered.transform.TransformPoint(new Vector3(0, -CardView.Height / 2, 0)));
+                // Beside the card, on the side facing the middle of the screen.
                 var w = 340 * s;
-                var x = Mathf.Clamp(foot.x - w / 2, 10, Screen.width - w - 10);
+                var centre = Rig.Camera.WorldToScreenPoint(_hovered.transform.position);
+                var leftSide = centre.x > Screen.width / 2f;
+                var edge = Rig.Camera.WorldToScreenPoint(_hovered.transform.TransformPoint(new Vector3((leftSide ? -1 : 1) * CardView.Width * 0.55f, 0, 0)));
+                var x = Mathf.Clamp(leftSide ? edge.x - w - 8 * s : edge.x + 8 * s, 10, Screen.width - w - 10);
 
                 var text = $"<b>{card.Card.Name}</b>\n{card.Card.Rarity.Value}{(card.IsFoil ? " · foil" : "")}  ·  {card.Number}\n" +
                     $"{card.Provenance()}\nOwned ×{_game.CountOf(card.Card.Id)}{(card.IsNew ? "  ·  new to the collection" : "")}";
                 var h = _tip.CalcHeight(new GUIContent(text), w);
-                var r = new Rect(x, Mathf.Min(Screen.height - foot.y + 34 * s, Screen.height - h - 130 * s), w, h);
+                var r = new Rect(x, Mathf.Clamp(Screen.height - centre.y - h / 2, 10, Screen.height - h - 10), w, h);
                 GUI.DrawTexture(r, _panel);
                 GUI.Label(r, text, _tip);
             }
         }
+
+        /// <summary>The tier a tier's odds are counted in: a mythic is one rare in N, a secret one mythic in N.</summary>
+        private static string Below(string tier) => tier == "secret" ? "mythic" : "rare";
 
         // ------------------------------------------------------------------ demo
 

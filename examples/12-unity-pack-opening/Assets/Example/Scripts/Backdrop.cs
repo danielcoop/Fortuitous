@@ -73,8 +73,8 @@ namespace PackOpening
 
             var bloom = profile.Add<Bloom>(true);
             bloom.intensity.Override(1.0f);
-            bloom.threshold.Override(1.0f);
-            bloom.scatter.Override(0.72f);
+            bloom.threshold.Override(1.1f);
+            bloom.scatter.Override(0.6f);
             bloom.highQualityFiltering.Override(true);
 
             var tone = profile.Add<Tonemapping>(true);

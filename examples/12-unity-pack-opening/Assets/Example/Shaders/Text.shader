@@ -23,9 +23,23 @@ Shader "Fortuitous/Text"
                 float4 _MainTex_ST; float _Boost;
             CBUFFER_END
 
+            // The font atlas has no mipmaps, so small text would alias. Average a 4 x 4 grid of
+            // samples across the pixel's footprint in the atlas instead: a box filter that is
+            // as sharp as the screen allows at every size.
             half4 Frag(Varyings i) : SV_Target
             {
-                float a = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).a;
+                float2 dx = ddx(i.uv), dy = ddy(i.uv);
+                float a = 0;
+                [unroll] for (int y = 0; y < 4; y++)
+                {
+                    [unroll] for (int x = 0; x < 4; x++)
+                    {
+                        float2 o = (float2(x, y) + 0.5) / 4 - 0.5;
+                        a += SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + dx * o.x + dy * o.y).a;
+                    }
+                }
+
+                a /= 16;
                 return half4(i.color.rgb * _Boost, a * i.color.a);
             }
             ENDHLSL

@@ -72,7 +72,7 @@ $backendArgs = @('-exampleBackend', $(if ($Mono) { 'mono' } else { 'il2cpp' }))
 Invoke-Editor 'Example12Build.Windows' (Join-Path $logs 'build.log') $backendArgs
 
 if ($Run -or $Demo) {
-    $exe = Join-Path $project "Build/$backendFolder/PackOpening.exe"
+    $exe = Join-Path $project "Build/$backendFolder/Fortuitous.exe"
     $playerArgs = @('-logFile', "`"$(Join-Path $logs 'player.log')`"")
     if ($Demo) {
         if (-not $Screens) { $Screens = Join-Path $project 'Build/Screens' }

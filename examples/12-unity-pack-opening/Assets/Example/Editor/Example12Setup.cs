@@ -114,7 +114,7 @@ public static class Example12Setup
     private static void EnsurePlayerSettings()
     {
         PlayerSettings.companyName = "Fortuitous";
-        PlayerSettings.productName = "Fortuitous Pack Opening";
+        PlayerSettings.productName = "Fortuitous";
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth = 1600;
@@ -180,7 +180,7 @@ public static class Example12Setup
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = new[] { ScenePath },
-            locationPathName = $"Build/{folder}/PackOpening.exe",
+            locationPathName = $"Build/{folder}/Fortuitous.exe",
             target = BuildTarget.StandaloneWindows64,
             options = BuildOptions.None,
         });

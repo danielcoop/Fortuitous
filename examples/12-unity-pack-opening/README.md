@@ -1,12 +1,13 @@
 # 12 — Unity pack opening
 
-A pack-opening game in Unity 6.7 (Universal Render Pipeline), on the same two sets and boosters as
-[example 11](../11-blazor-pack-opening). Every texture, mesh, shader effect and particle is made in
-code; the project has no art assets.
+A pack-opening game in Unity 6.7 (Universal Render Pipeline). Two sets of sixteen designs, each with
+a foil printing, sold in ten-card boosters: four commons, three uncommons and three rares, at least
+two of them foil, and any rare can upgrade to a mythic and on to a secret. Every texture, mesh,
+shader effect and particle is made in code; the project has no art assets.
 
 1. **Choose a booster.** Gloomwood (a moonlit forest) or Skyreach (open sky over cloud).
 2. **Tear it.** Click and hold the foil pack. It shudders and glows as it charges, then bursts.
-3. **Reveal.** The cards spin out face down. Rares glow before you turn them; mythics and secrets
+3. **Reveal.** The cards spin out face down in two rows of five. Rares glow before you turn them; mythics and secrets
    tremble, come forward, slow time and flash. Commons just flip.
 4. **Play with the pack.** Drag cards around, right-drag to orbit, scroll to zoom, hover for how the
    engine produced each card. Space opens the next pack.
@@ -36,8 +37,9 @@ To build a player without opening the editor (PowerShell; Windows has it built i
 ./examples/12-unity-pack-opening/Build.ps1 -Demo         # play two openings unattended
 ```
 
-`-Demo` opens a mythic from Gloomwood and a secret from Skyreach, saves a screenshot of each stage to
-`Build/Screens`, and quits.
+The player is `Build/Windows-IL2CPP/Fortuitous.exe` (or `Build/Windows-Mono`). `-Demo` opens a
+mythic from Gloomwood and a secret from Skyreach, saves a screenshot of each stage to `Build/Screens`,
+and quits.
 
 | Key | |
 |---|---|
@@ -59,9 +61,18 @@ scripts are presentation and never call Fortuitous.
   without conflict. The game's scripts compile only once `FORTUITOUS_PLUGINS` is defined. The
   editor defines it after the copy, so a fresh clone never shows compile errors for missing DLLs
   (`Assets/Example/Editor/PluginSync`).
-- **Content is JSON.** `Resources/content.json` is example 11's catalogue and packs, written by
-  `JsonContent.Write`. `JsonContent.Read` uses the source-generated serializer, which is what keeps
-  loading safe under IL2CPP, where reflection-based serialization is stripped.
+- **Content is code-first** ([`GameContent.cs`](Assets/Example/Scripts/GameContent.cs)). Each set
+  has six commons, five uncommons, three rares, two mythics and a secret art, and every one but the
+  secret has a foil printing linked to it by `AbstractCardId`. A booster is ten slots: three
+  commons and a foil common, two uncommons and a foil uncommon, and three rare slots. Each rare slot
+  draws a foil one time in four and carries a two-tier `SlotUpgrade` chain, rare → mythic → secret,
+  with a `PityRule` on each tier. Pools draw without replacement, so a booster never repeats a
+  printing.
+- **What the library cannot say, and so the content does not.** "At least two foils" is two
+  dedicated foil slots: Fortuitous has no pack-wide rule (cross-slot constraints are excluded by
+  design), so the guarantee is built from slots. Without-replacement is per pool, so a card and its
+  own foil can share a booster. The three rare slots share their pity counters, which therefore
+  count rare slots, not packs.
 - **One `SeedSource`, one generator per opening.** Every opening gets a fresh
   `Xoshiro256StarStar` seeded from the source. The source is the shared thing; a generator never is.
 - **The collection is an `ICardCollection`**, read once per pool by the engine. Pity counters come
