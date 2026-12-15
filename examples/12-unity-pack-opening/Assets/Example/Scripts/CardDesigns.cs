@@ -7,7 +7,9 @@ namespace PackOpening
     public enum Motif
     {
         Moth, Toad, Mushroom, Fox, Stag, Spider, Tree, Bell, Owl, Lantern,
+        Bat, Snail, Crow, Sprite, Wolf, Bear,
         Kite, Ram, Skiff, Gull, Windmill, Balloon, Airship, Roc, Whale,
+        Jelly, Fish, Dragonfly, Lighthouse, Tortoise, Island, Comet,
     }
 
     /// <summary>How one printing looks: its painting, its type line, its flavour.</summary>
@@ -44,9 +46,9 @@ namespace PackOpening
     /// </summary>
     /// <remarks>
     /// Core carries no consumer data: no art, stats or flavour on <c>CardDefinition</c>, by design.
-    /// What a card looks like lives here, in the game, and the library never sees it. A foil is
-    /// its own printing, so it has its own entry; it shares its base printing's painting, while the
-    /// secret-art printing gets a scene of its own.
+    /// What a card looks like lives here, in the game, and the library never sees it. Keyed by
+    /// design: a foil printing looks up its abstract card, while the secret-art printing has a
+    /// scene of its own.
     /// </remarks>
     public static class CardDesigns
     {
@@ -82,8 +84,20 @@ namespace PackOpening
                 "When the bells ring at midnight, the mushrooms walk."),
             ["morrowgaze"] = new CardDesign(Motif.Owl, Violet, Glow, "Legendary Creature — Owl",
                 "She sees tomorrow, and keeps it to herself."),
-            ["morrowgaze-foil"] = new CardDesign(Motif.Owl, Violet, Glow, "Legendary Creature — Owl",
-                "She sees tomorrow, and keeps it to herself."),
+            ["hush-bat"] = new CardDesign(Motif.Bat, Violet, Ghost, "Creature — Bat",
+                "It hears your heartbeat from three trees away, and counts it."),
+            ["shellback-sage"] = new CardDesign(Motif.Snail, Moss, Glow, "Creature — Snail Elder",
+                "Ask it the way. Come back next season for the answer."),
+            ["mire-crow"] = new CardDesign(Motif.Crow, Dusk, Ember, "Creature — Bird",
+                "It collects lost things, and it is very good at losing them for you."),
+            ["lamplight-sprite"] = new CardDesign(Motif.Sprite, Violet, Glow, "Creature — Faerie",
+                "Paid in candle stubs. Never late, never early, never quite on time."),
+            ["duskfang-alpha"] = new CardDesign(Motif.Wolf, Violet, Ghost, "Creature — Wolf",
+                "The pack does not howl at the moon. The moon howls back."),
+            ["barrow-bear"] = new CardDesign(Motif.Bear, Moss, Ember, "Creature — Bear Spirit",
+                "It sleeps on a hill of kings, and none of them has complained."),
+            ["selene"] = new CardDesign(Motif.Moth, new Color(0.06f, 0.05f, 0.2f), Ghost, "Legendary Creature — Moth",
+                "Every lantern in the wood is lit in her honour, whether it knows it or not.", night: true),
             ["morrowgaze-moonbound"] = new CardDesign(Motif.Owl, new Color(0.05f, 0.05f, 0.18f), Ghost,
                 "Legendary Creature — Owl Avatar", "Tonight, at last, she said what she saw.", night: true),
             ["gloomwood-lantern"] = new CardDesign(Motif.Lantern, Dusk, Glow, "Artifact",
@@ -108,8 +122,20 @@ namespace PackOpening
                 "Every thunderclap is a wingbeat."),
             ["zephyra"] = new CardDesign(Motif.Whale, Day, Spark, "Legendary Creature — Whale",
                 "Whole villages live on her back and call it the world."),
-            ["zephyra-foil"] = new CardDesign(Motif.Whale, Day, Spark, "Legendary Creature — Whale",
-                "Whole villages live on her back and call it the world."),
+            ["drift-jelly"] = new CardDesign(Motif.Jelly, Day, Spark, "Creature — Jellyfish",
+                "It drifts on warm air, and stings only the clouds that deserve it."),
+            ["glimmerfin"] = new CardDesign(Motif.Fish, Dawn, Glow, "Creature — Fish",
+                "Swims upstream through sunsets. Spawns in the afterglow."),
+            ["zephyr-darter"] = new CardDesign(Motif.Dragonfly, Day, Ember, "Creature — Insect",
+                "It has never once landed. Nobody has asked it to."),
+            ["beacon-keeper"] = new CardDesign(Motif.Lighthouse, Storm, Glow, "Creature — Keeper",
+                "Every ship that ever crashed into the sky sends her a postcard."),
+            ["cloudshell-tortoise"] = new CardDesign(Motif.Tortoise, Day, Glow, "Creature — Turtle",
+                "Ten thousand years old, and still not sure what it is doing up here."),
+            ["aloft-gardens"] = new CardDesign(Motif.Island, Dawn, Ghost, "Land — Floating Isle",
+                "The waterfall has been falling for a century. It has not landed yet."),
+            ["astra"] = new CardDesign(Motif.Comet, new Color(0.05f, 0.06f, 0.22f), Spark, "Legendary Creature — Star Rider",
+                "She was late for the end of the world, so she started a new one.", night: true),
             ["zephyra-stormborn"] = new CardDesign(Motif.Whale, new Color(0.08f, 0.06f, 0.20f), Spark,
                 "Legendary Creature — Whale Avatar", "When she sings, the sky answers in lightning.", night: true),
         };

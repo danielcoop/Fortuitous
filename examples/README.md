@@ -268,16 +268,17 @@ circuit). A real product would persist it.
 Open the folder in Unity Hub and press Play; the editor builds the library into the project the
 first time. Or build an IL2CPP Windows player without the editor: `./examples/12-unity-pack-opening/Build.ps1 -Run`.
 
-The same two sets and boosters as 11, as a Unity game (Unity 6.7, Universal Render Pipeline). You
-charge the foil pack until it bursts, the cards spin out face down, and each one hints at its rarity
-before you turn it: rares glow, mythics and secrets tremble, then come forward, slow time and flash.
-The finished pack is a row you can drag cards around in and orbit. Every texture, mesh and effect is
+A Unity game (Unity 6.7, Universal Render Pipeline) with two sets of sixteen designs and their foils,
+sold in ten-card boosters. You charge the foil pack until it bursts, the cards spin out face down,
+and each one hints at its rarity before you turn it: rares glow, mythics and secrets tremble, then
+come forward, slow time and flash. The finished pack is two rows you can drag cards around in and
+orbit. Every texture, mesh and effect is
 made in code; there are no art assets.
 
 **What it shows about the library.** How a Unity project consumes it: Unity does not read NuGet packages,
-so the editor runs `dotnet publish` on `Fortuitous.Json` and copies the DLLs into `Assets/Plugins`. Content is a JSON
-document read with `JsonContent.Read`, whose source-generated serializer is what makes it safe under
-IL2CPP. `GameState` is the whole of the library's part. It holds the collection (as
+so the editor runs `dotnet publish` on `Fortuitous.Json` and copies the DLLs into `Assets/Plugins`. Content is
+code-first: foils as variant printings linked by `AbstractCardId`, dedicated foil slots, and three
+rare slots each carrying a rare → mythic → secret `SlotUpgrade` chain with pity on both tiers. `GameState` is the whole of the library's part. It holds the collection (as
 `ICardCollection`), the pity counters and a `SeedSource`, and opens a pack with a fresh generator per
 opening. Reveal order is presentation: the pack is committed before the first card moves. The HUD
 shows the bad-luck counters and the replay record, including the content id.

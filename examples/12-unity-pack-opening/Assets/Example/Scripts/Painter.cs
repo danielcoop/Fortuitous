@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading;
 using UnityEngine;
 
 namespace PackOpening
@@ -22,7 +24,11 @@ namespace PackOpening
 
         // ---------------------------------------------------------------- canvas
 
-        private sealed class Canvas
+        /// <summary>
+        /// Pixels being painted. Painting is pure arithmetic on this array, so it is safe off the
+        /// main thread and is spread across cores; only <see cref="ToTexture"/> needs Unity.
+        /// </summary>
+        public sealed class Canvas
         {
             public readonly int W;
             public readonly int H;
@@ -39,31 +45,112 @@ namespace PackOpening
                 }
             }
 
-            /// <summary>Calls <paramref name="paint"/> for each pixel of a top-down rectangle.</summary>
+            /// <summary>Calls <paramref name="paint"/> for each pixel of a top-down rectangle, a row per task.</summary>
             public void Each(int x0, int y0, int x1, int y1, Func<int, int, Color, Color> paint)
             {
-                for (var y = Math.Max(0, y0); y < Math.Min(H, y1); y++)
+                int ya = Math.Max(0, y0), yb = Math.Min(H, y1), xa = Math.Max(0, x0), xb = Math.Min(W, x1);
+                Workers.For(ya, yb, y =>
                 {
-                    for (var x = Math.Max(0, x0); x < Math.Min(W, x1); x++)
+                    var row = (H - 1 - y) * W;
+                    for (var x = xa; x < xb; x++)
                     {
-                        var i = (H - 1 - y) * W + x;
-                        Px[i] = paint(x, y, Px[i]);
+                        Px[row + x] = paint(x, y, Px[row + x]);
                     }
-                }
+                });
             }
 
-            public Texture2D ToTexture(string name, bool linear = false)
+            /// <summary>Uploads to the GPU. Main thread only.</summary>
+            public Texture2D ToTexture(string name, bool linear = false, TextureWrapMode wrap = TextureWrapMode.Clamp)
             {
                 var texture = new Texture2D(W, H, TextureFormat.RGBA32, true, linear)
                 {
                     name = name,
-                    wrapMode = TextureWrapMode.Clamp,
-                    anisoLevel = 8,
+                    wrapMode = wrap,
+                    anisoLevel = 16,
                     filterMode = FilterMode.Trilinear,
+                    // A little negative bias keeps detail when a card is small on screen; the
+                    // anisotropic filtering keeps tilted cards from smearing.
+                    mipMapBias = -0.35f,
                 };
                 texture.SetPixels(Px);
                 texture.Apply(true, true);
                 return texture;
+            }
+        }
+
+        /// <summary>
+        /// A fixed set of painting threads, one per core but the main thread's. Not the .NET thread
+        /// pool: under IL2CPP that pool starts with a handful of threads and grows slowly, so a
+        /// parallel loop on it ran nearly serially and ten card faces took twenty seconds.
+        /// </summary>
+        private static class Workers
+        {
+            private static readonly BlockingCollection<Action> Queue = new BlockingCollection<Action>();
+            private static readonly int Count = Math.Max(2, Environment.ProcessorCount - 1);
+
+            static Workers()
+            {
+                for (var i = 0; i < Count; i++)
+                {
+                    new Thread(() =>
+                    {
+                        foreach (var job in Queue.GetConsumingEnumerable())
+                        {
+                            job();
+                        }
+                    })
+                    { IsBackground = true, Name = $"painter-{i}" }.Start();
+                }
+            }
+
+            /// <summary>Runs <paramref name="body"/> for every index in [from, to), in chunks, on the workers and the caller.</summary>
+            public static void For(int from, int to, Action<int> body)
+            {
+                const int chunk = 8;
+                var next = from;
+                Exception failure = null;
+
+                void Drain()
+                {
+                    try
+                    {
+                        int start;
+                        while ((start = Interlocked.Add(ref next, chunk) - chunk) < to)
+                        {
+                            for (int i = start, end = Math.Min(to, start + chunk); i < end; i++)
+                            {
+                                body(i);
+                            }
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        Interlocked.CompareExchange(ref failure, e, null);
+                        Interlocked.Exchange(ref next, to);
+                    }
+                }
+
+                var helpers = Math.Min(Count, (to - from + chunk - 1) / chunk - 1);
+                using (var done = new CountdownEvent(Math.Max(0, helpers) + 1))
+                {
+                    for (var h = 0; h < helpers; h++)
+                    {
+                        Queue.Add(() =>
+                        {
+                            Drain();
+                            done.Signal();
+                        });
+                    }
+
+                    Drain();
+                    done.Signal();
+                    done.Wait();
+                }
+
+                if (failure != null)
+                {
+                    throw new InvalidOperationException("Painting failed.", failure);
+                }
             }
         }
 
@@ -125,16 +212,16 @@ namespace PackOpening
             y = cy + dx * s + dy * c;
         }
 
-        private static float Union(params float[] d)
-        {
-            var m = d[0];
-            for (var i = 1; i < d.Length; i++)
-            {
-                m = Mathf.Min(m, d[i]);
-            }
+        // Fixed arities, never `params`: Union runs for every layer at every pixel, and a params
+        // array is an allocation each time. Under IL2CPP every allocation takes the collector's
+        // global lock, which serialised the painting threads and made ten faces take 20 seconds.
+        private static float Union(float a, float b) => Mathf.Min(a, b);
 
-            return m;
-        }
+        private static float Union(float a, float b, float c) => Mathf.Min(Mathf.Min(a, b), c);
+
+        private static float Union(float a, float b, float c, float d) => Mathf.Min(Mathf.Min(a, b), Mathf.Min(c, d));
+
+        private static float Union(float a, float b, float c, float d, float e) => Mathf.Min(Union(a, b, c, d), e);
 
         // ---------------------------------------------------------------- scene
 
@@ -676,6 +763,241 @@ namespace PackOpening
                     s.Glow((x, y) => Circle(x, y, -0.32f, 0.0f, 0.012f), a, 0.015f);
                     break;
                 }
+
+                case Motif.Bat:
+                {
+                    var wing = Hex(0x3a2c4a);
+                    for (var side = -1; side <= 1; side += 2)
+                    {
+                        var k = side;
+                        s.Fill((x, y) => Mathf.Max(
+                            Triangle(x, y, k * 0.04f, 0.06f, k * 0.52f, 0.22f, k * 0.44f, -0.16f),
+                            -Union(Circle(x, y, k * 0.36f, -0.17f, 0.075f), Circle(x, y, k * 0.2f, -0.12f, 0.075f), Circle(x, y, k * 0.07f, -0.07f, 0.05f))), wing);
+                        s.Fill((x, y) => Union(Segment(x, y, k * 0.04f, 0.06f, k * 0.52f, 0.22f, 0.004f), Segment(x, y, k * 0.1f, 0.08f, k * 0.36f, -0.1f, 0.003f),
+                            Segment(x, y, k * 0.1f, 0.08f, k * 0.2f, -0.06f, 0.003f)), Mul(wing, 0.6f));
+                    }
+
+                    s.Fill((x, y) => Union(Ellipse(x, y, 0, -0.02f, 0.07f, 0.12f), Circle(x, y, 0, 0.1f, 0.06f),
+                        Triangle(x, y, -0.055f, 0.12f, -0.02f, 0.14f, -0.05f, 0.21f), Triangle(x, y, 0.055f, 0.12f, 0.02f, 0.14f, 0.05f, 0.21f)), Hex(0x2a2030));
+                    s.Glow((x, y) => Union(Circle(x, y, -0.022f, 0.105f, 0.012f), Circle(x, y, 0.022f, 0.105f, 0.012f)), a, 0.015f);
+                    s.Fill((x, y) => Union(Triangle(x, y, -0.012f, 0.075f, -0.004f, 0.075f, -0.008f, 0.06f), Triangle(x, y, 0.012f, 0.075f, 0.004f, 0.075f, 0.008f, 0.06f)), Hex(0xf0f0f0));
+                    break;
+                }
+
+                case Motif.Snail:
+                {
+                    s.Fill((x, y) => Union(Ellipse(x, y, 0.02f, -0.24f, 0.36f, 0.06f), Ellipse(x, y, -0.3f, -0.12f, 0.06f, 0.12f, 20)), Hex(0x9a8a6a));
+                    s.Fill((x, y) => Union(Segment(x, y, -0.32f, -0.02f, -0.36f, 0.12f, 0.008f), Segment(x, y, -0.29f, -0.02f, -0.27f, 0.13f, 0.008f)), Hex(0x9a8a6a));
+                    s.Glow((x, y) => Union(Circle(x, y, -0.36f, 0.13f, 0.014f), Circle(x, y, -0.27f, 0.14f, 0.014f)), a, 0.02f);
+                    s.Fill((x, y) => Circle(x, y, 0.06f, -0.02f, 0.22f), Hex(0x8a5a3a));
+                    s.Fill((x, y) =>
+                    {
+                        float dx = x - 0.06f, dy = y + 0.02f, r = Mathf.Sqrt(dx * dx + dy * dy);
+                        var turns = r / 0.055f - Mathf.Atan2(dy, dx) / (Mathf.PI * 2);
+                        var band = Mathf.Abs(turns - Mathf.Round(turns)) * 0.055f;
+                        return Mathf.Max(band - 0.006f, r - 0.215f);
+                    }, Hex(0x4a2a1a));
+                    for (var i = 0; i < 7; i++)
+                    {
+                        float mx = -0.1f + i * 0.055f, my = 0.17f + Mathf.Sin(i * 1.7f) * 0.03f;
+                        s.Fill((x, y) => Circle(x, y, mx, my, 0.025f), i % 2 == 0 ? Hex(0x4a7a3a) : Hex(0x6a9a4a));
+                    }
+
+                    s.Glow((x, y) => Circle(x, y, 0.08f, 0.22f, 0.008f), Mul(a, 0.8f), 0.015f);
+                    break;
+                }
+
+                case Motif.Crow:
+                {
+                    var black = Hex(0x18161e);
+                    s.Fill((x, y) => Box(x, y, 0, -0.27f, 0.5f, 0.022f, -6, 0.02f), Hex(0x3a2a1a));
+                    s.Fill((x, y) => Union(Ellipse(x, y, 0.02f, -0.06f, 0.2f, 0.13f, 25), Circle(x, y, -0.16f, 0.1f, 0.085f),
+                        Triangle(x, y, 0.15f, -0.08f, 0.38f, -0.2f, 0.3f, -0.08f)), black);
+                    s.Fill((x, y) => Ellipse(x, y, 0.06f, -0.03f, 0.13f, 0.08f, 30), Hex(0x2a2a40));
+                    s.Fill((x, y) => Triangle(x, y, -0.23f, 0.12f, -0.23f, 0.08f, -0.34f, 0.095f), Hex(0x2a2830));
+                    s.Glow((x, y) => Circle(x, y, -0.36f, 0.09f, 0.022f), Hex(0xffe0a0, 0.6f), 0.03f);
+                    s.Fill((x, y) => Circle(x, y, -0.36f, 0.09f, 0.02f), Hex(0xf0d080));
+                    s.Fill((x, y) => Union(Segment(x, y, -0.02f, -0.18f, -0.03f, -0.25f, 0.006f), Segment(x, y, 0.06f, -0.18f, 0.06f, -0.25f, 0.006f)), Hex(0x504030));
+                    s.Glow((x, y) => Circle(x, y, -0.18f, 0.12f, 0.012f), a, 0.015f);
+                    break;
+                }
+
+                case Motif.Sprite:
+                {
+                    var wing = Color.Lerp(a, Color.white, 0.5f);
+                    wing.a = 0.45f;
+                    s.Glow((x, y) => Circle(x, y, 0.02f, 0.02f, 0.06f), Mul(a, 0.35f), 0.1f);
+                    s.Fill((x, y) => Union(Ellipse(x, y, -0.1f, 0.1f, 0.12f, 0.06f, 30), Ellipse(x, y, 0.12f, 0.1f, 0.12f, 0.06f, -30),
+                        Ellipse(x, y, -0.08f, -0.04f, 0.08f, 0.04f, -25), Ellipse(x, y, 0.1f, -0.04f, 0.08f, 0.04f, 25)), wing);
+                    s.Fill((x, y) => Union(Triangle(x, y, -0.04f, -0.16f, 0.06f, -0.16f, 0.01f, 0.06f), Circle(x, y, 0.01f, 0.1f, 0.04f)), Hex(0xf0e0d0));
+                    s.Fill((x, y) => Mathf.Max(Circle(x, y, 0.01f, 0.12f, 0.045f), 0.1f - y), Hex(0x6a3a2a));
+                    s.Fill((x, y) => Segment(x, y, 0.04f, 0.02f, 0.2f, 0.2f, 0.005f), Hex(0x6a5030));
+                    s.Glow((x, y) => Circle(x, y, 0.2f, 0.2f, 0.02f), a, 0.05f);
+                    for (var i = 0; i < 8; i++)
+                    {
+                        float sx = 0.2f + Mathf.Cos(i * 0.8f) * (0.05f + i * 0.02f), sy = 0.2f - i * 0.04f;
+                        s.Glow((x, y) => Circle(x, y, sx, sy, 0.003f), a, 0.008f);
+                    }
+
+                    break;
+                }
+
+                case Motif.Wolf:
+                {
+                    var fur = Hex(0x2c3040);
+                    s.Glow((x, y) => Circle(x, y, 0.28f, 0.28f, 0.1f), Hex(0xe0f0ff, 0.3f), 0.12f);
+                    s.Fill((x, y) => Circle(x, y, 0.28f, 0.28f, 0.1f), Hex(0xe8f0f8));
+                    s.Fill((x, y) => Union(Triangle(x, y, -0.3f, -0.5f, 0.15f, -0.5f, -0.05f, -0.05f), Ellipse(x, y, -0.04f, 0.04f, 0.1f, 0.16f, -30),
+                        Triangle(x, y, 0.0f, 0.12f, 0.06f, 0.2f, 0.2f, 0.32f), Triangle(x, y, -0.1f, 0.1f, -0.04f, 0.14f, -0.12f, 0.26f)), fur);
+                    s.Fill((x, y) => Triangle(x, y, -0.1f, -0.1f, 0.04f, -0.12f, -0.05f, -0.32f), Mul(fur, 1.6f));
+                    s.Glow((x, y) => Circle(x, y, 0.02f, 0.15f, 0.01f), a, 0.018f);
+                    s.Fill((x, y) => y + 0.36f + 0.03f * Mathf.Sin(x * 8), Hex(0x141820));
+                    break;
+                }
+
+                case Motif.Bear:
+                {
+                    var fur = Hex(0x4a3628);
+                    s.Fill((x, y) => Mathf.Max(Ellipse(x, y, 0, -0.42f, 0.5f, 0.18f), -0.5f - y), Hex(0x3a4a2a));
+                    for (var i = 0; i < 4; i++)
+                    {
+                        var sx = -0.36f + i * 0.24f;
+                        s.Fill((x, y) => Box(x, y, sx, -0.28f, 0.025f, 0.05f, 0, 0.01f), Hex(0x7a7a70));
+                    }
+
+                    s.Fill((x, y) => Union(Ellipse(x, y, 0, -0.12f, 0.3f, 0.18f), Circle(x, y, -0.22f, 0.04f, 0.11f),
+                        Circle(x, y, -0.28f, 0.14f, 0.035f), Circle(x, y, -0.14f, 0.14f, 0.035f)), fur);
+                    s.Fill((x, y) => Ellipse(x, y, -0.29f, 0.0f, 0.06f, 0.04f), Hex(0x8a6a4a));
+                    s.Fill((x, y) => Circle(x, y, -0.33f, 0.01f, 0.015f), Hex(0x1a1010));
+                    s.Fill((x, y) => Union(Circle(x, y, 0.05f, 0.04f, 0.04f), Circle(x, y, 0.14f, 0.03f, 0.035f), Circle(x, y, 0.22f, 0.0f, 0.03f)), Hex(0x4a6a3a));
+                    s.Glow((x, y) => Union(Circle(x, y, -0.25f, 0.06f, 0.01f), Circle(x, y, -0.18f, 0.06f, 0.01f)), a, 0.015f);
+                    break;
+                }
+
+                case Motif.Jelly:
+                {
+                    var bell = Color.Lerp(a, Color.white, 0.4f);
+                    bell.a = 0.7f;
+                    for (var i = 0; i < 7; i++)
+                    {
+                        var tx = -0.13f + i * 0.043f;
+                        s.Glow((x, y) =>
+                        {
+                            if (y > 0.05f || y < -0.45f)
+                            {
+                                return 1f;
+                            }
+
+                            return Mathf.Abs(x - tx - Mathf.Sin(y * 18 + i) * 0.02f) - 0.003f;
+                        }, Mul(a, 0.4f), 0.008f);
+                    }
+
+                    s.Glow((x, y) => Mathf.Max(Ellipse(x, y, 0, 0.06f, 0.18f, 0.16f), 0.06f - y), Mul(a, 0.3f), 0.06f);
+                    s.Fill((x, y) => Mathf.Max(Ellipse(x, y, 0, 0.06f, 0.18f, 0.16f), 0.06f - y), bell);
+                    s.Fill((x, y) => Mathf.Max(Ellipse(x, y, 0, 0.08f, 0.1f, 0.09f), 0.07f - y), Hex(0xffffff, 0.35f));
+                    break;
+                }
+
+                case Motif.Fish:
+                {
+                    var gold = Hex(0xf0a040);
+                    for (var i = 0; i < 10; i++)
+                    {
+                        float tx = 0.24f + i * 0.04f, ty = -0.02f - Mathf.Sin(i * 0.6f) * 0.06f;
+                        s.Glow((x, y) => Circle(x, y, tx, ty, 0.004f), Mul(a, 0.6f), 0.01f);
+                    }
+
+                    s.Fill((x, y) => Triangle(x, y, 0.16f, 0.0f, 0.32f, 0.12f, 0.32f, -0.12f), Hex(0xe06a60));
+                    s.Fill((x, y) => Union(Triangle(x, y, -0.04f, 0.08f, 0.1f, 0.08f, 0.06f, 0.2f), Triangle(x, y, 0.0f, -0.08f, 0.1f, -0.08f, 0.08f, -0.17f)), Hex(0xe06a60));
+                    s.Fill((x, y) => Ellipse(x, y, -0.02f, 0, 0.21f, 0.1f), gold);
+                    s.Fill((x, y) => Mathf.Max(Ellipse(x, y, -0.02f, 0, 0.21f, 0.1f), y + 0.02f), Hex(0xfff0c0));
+                    s.Fill((x, y) => Mathf.Max(Ring(x, y, 0.1f, 0, 0.12f, 0.006f), Ellipse(x, y, -0.02f, 0, 0.21f, 0.1f)), Hex(0xc07030));
+                    s.Fill((x, y) => Circle(x, y, -0.15f, 0.02f, 0.025f), Hex(0xffffff));
+                    s.Fill((x, y) => Circle(x, y, -0.155f, 0.02f, 0.013f), Hex(0x202030));
+                    break;
+                }
+
+                case Motif.Dragonfly:
+                {
+                    var wing = Hex(0xd8f0ff, 0.5f);
+                    s.Fill((x, y) => Union(Ellipse(x, y, -0.13f, 0.11f, 0.2f, 0.045f, 15), Ellipse(x, y, 0.13f, 0.11f, 0.2f, 0.045f, -15),
+                        Ellipse(x, y, -0.12f, 0.02f, 0.18f, 0.04f, -10), Ellipse(x, y, 0.12f, 0.02f, 0.18f, 0.04f, 10)), wing);
+                    s.Fill((x, y) => Union(Ring(x, y, -0.13f, 0.11f, 0.1f, 0.002f), Ring(x, y, 0.13f, 0.11f, 0.1f, 0.002f)), Hex(0xffffff, 0.3f));
+                    s.Fill((x, y) => Union(Box(x, y, 0, -0.18f, 0.014f, 0.24f, 0, 0.012f), Ellipse(x, y, 0, 0.07f, 0.03f, 0.06f)), Hex(0x2a7a8a));
+                    for (var i = 0; i < 6; i++)
+                    {
+                        var by = -0.06f - i * 0.06f;
+                        s.Fill((x, y) => Box(x, y, 0, by, 0.016f, 0.004f), Hex(0x1a4a5a));
+                    }
+
+                    s.Fill((x, y) => Union(Circle(x, y, -0.03f, 0.15f, 0.032f), Circle(x, y, 0.03f, 0.15f, 0.032f)), Hex(0x40c0a0));
+                    s.Glow((x, y) => Union(Circle(x, y, -0.03f, 0.155f, 0.01f), Circle(x, y, 0.03f, 0.155f, 0.01f)), a, 0.012f);
+                    break;
+                }
+
+                case Motif.Lighthouse:
+                {
+                    s.Glow((x, y) => Triangle(x, y, 0.02f, 0.22f, 0.7f, 0.42f, 0.7f, 0.12f), Hex(0xfff0b0, 0.25f), 0.04f);
+                    s.Fill((x, y) => Union(Triangle(x, y, -0.3f, -0.22f, 0.3f, -0.22f, 0.0f, -0.55f), Ellipse(x, y, 0, -0.22f, 0.3f, 0.05f)), Hex(0x5a4a3a));
+                    s.Fill((x, y) => Ellipse(x, y, 0, -0.2f, 0.28f, 0.04f), Hex(0x4a7a3a));
+                    s.Fill((x, y) => Mathf.Max(Triangle(x, y, -0.09f, -0.2f, 0.09f, -0.2f, 0.0f, 0.6f), y - 0.17f), Hex(0xf0ece0));
+                    s.Fill((x, y) => Mathf.Max(Mathf.Max(Triangle(x, y, -0.09f, -0.2f, 0.09f, -0.2f, 0.0f, 0.6f), y - 0.17f),
+                        Mathf.Sin(y * 60f) - 0.2f), Hex(0xc8402e));
+                    s.Glow((x, y) => Box(x, y, 0, 0.22f, 0.045f, 0.04f), a, 0.05f);
+                    s.Fill((x, y) => Box(x, y, 0, 0.22f, 0.04f, 0.035f), Color.Lerp(a, Color.white, 0.6f));
+                    s.Fill((x, y) => Union(Triangle(x, y, -0.07f, 0.26f, 0.07f, 0.26f, 0, 0.33f), Box(x, y, 0, 0.175f, 0.07f, 0.01f)), Hex(0x3a3a4a));
+                    break;
+                }
+
+                case Motif.Tortoise:
+                {
+                    var shell = Hex(0x6a8a5a);
+                    s.Fill((x, y) => Union(Ellipse(x, y, -0.32f, -0.08f, 0.09f, 0.06f), Ellipse(x, y, -0.18f, -0.2f, 0.08f, 0.04f, -30),
+                        Ellipse(x, y, 0.2f, -0.2f, 0.08f, 0.04f, 30)), Hex(0x9aa880));
+                    s.Fill((x, y) => Mathf.Max(Ellipse(x, y, 0, -0.12f, 0.3f, 0.22f), -0.12f - y), shell);
+                    s.Fill((x, y) =>
+                    {
+                        float u = x * 14f, v = (y + 0.12f) * 16f;
+                        var hex = Mathf.Abs(Mathf.Sin(u) * Mathf.Sin(v + Mathf.Sin(u) * 0.5f));
+                        return Mathf.Max(Mathf.Max(Ellipse(x, y, 0, -0.12f, 0.27f, 0.19f), -0.12f - y), (hex - 0.12f) * 0.02f);
+                    }, Hex(0x3a5a3a));
+                    s.Fill((x, y) => Union(Circle(x, y, -0.08f, 0.1f, 0.05f), Circle(x, y, 0.0f, 0.12f, 0.06f), Circle(x, y, 0.08f, 0.1f, 0.045f)), Hex(0xffffff));
+                    s.Fill((x, y) => Ellipse(x, y, 0, -0.13f, 0.31f, 0.02f), Hex(0xd8c890));
+                    s.Glow((x, y) => Circle(x, y, -0.35f, -0.07f, 0.008f), a, 0.012f);
+                    break;
+                }
+
+                case Motif.Island:
+                {
+                    s.Fill((x, y) => Union(Triangle(x, y, -0.32f, -0.05f, 0.32f, -0.05f, 0.02f, -0.48f),
+                        Segment(x, y, -0.1f, -0.3f, -0.14f, -0.52f, 0.008f), Segment(x, y, 0.08f, -0.35f, 0.12f, -0.55f, 0.008f)), Hex(0x6a5444));
+                    s.Fill((x, y) => Ellipse(x, y, 0, -0.05f, 0.33f, 0.05f), Hex(0x5a9a4a));
+                    s.Fill((x, y) => Box(x, y, 0.22f, -0.35f, 0.025f, 0.3f, 0, 0.01f), Hex(0xd0e8ff, 0.8f));
+                    s.Fill((x, y) => Union(Circle(x, y, 0.22f, -0.64f, 0.05f), Circle(x, y, 0.27f, -0.62f, 0.04f)), Hex(0xffffff, 0.8f));
+                    s.Fill((x, y) => Union(Circle(x, y, -0.18f, 0.06f, 0.07f), Circle(x, y, -0.1f, 0.1f, 0.06f), Box(x, y, -0.14f, 0.0f, 0.012f, 0.05f)), Hex(0x3a7a3a));
+                    s.Fill((x, y) => Union(Box(x, y, 0.08f, 0.02f, 0.07f, 0.05f), Triangle(x, y, 0.0f, 0.07f, 0.16f, 0.07f, 0.08f, 0.14f)), Hex(0xf0e8d8));
+                    s.Fill((x, y) => Union(Box(x, y, 0.04f, 0.02f, 0.008f, 0.05f), Box(x, y, 0.12f, 0.02f, 0.008f, 0.05f)), Hex(0xc0b8a8));
+                    s.Glow((x, y) => Circle(x, y, 0.08f, 0.0f, 0.012f), a, 0.02f);
+                    break;
+                }
+
+                case Motif.Comet:
+                {
+                    s.Glow((x, y) => Mathf.Max(Triangle(x, y, -0.02f, 0.02f, 0.7f, 0.45f, 0.7f, 0.15f), -0.02f + x * 0.0f), Mul(a, 0.35f), 0.06f);
+                    s.Glow((x, y) => Circle(x, y, 0, 0, 0.05f), a, 0.08f);
+                    s.Fill((x, y) => Circle(x, y, 0, 0, 0.045f), Color.Lerp(a, Color.white, 0.8f));
+                    s.Fill((x, y) => Union(Ellipse(x, y, 0.02f, 0.09f, 0.03f, 0.05f, -20), Circle(x, y, 0.04f, 0.16f, 0.025f),
+                        Segment(x, y, 0.03f, 0.08f, -0.06f, 0.13f, 0.008f)), Hex(0x2a2a50));
+                    s.Fill((x, y) => Triangle(x, y, 0.03f, 0.1f, 0.2f, 0.18f, 0.06f, 0.04f), Hex(0x8050c0));
+                    s.Glow((x, y) => Circle(x, y, -0.07f, 0.135f, 0.012f), Hex(0xfff0a0), 0.03f);
+                    for (var i = 0; i < 12; i++)
+                    {
+                        float sx = Hash(i, 2) - 0.5f, sy = Hash(3, i) - 0.5f;
+                        s.Glow((x, y) => Circle(x, y, sx * 1.2f, sy, 0.003f), Hex(0xffffff, 0.8f), 0.008f);
+                    }
+
+                    break;
+                }
             }
         }
 
@@ -697,6 +1019,14 @@ namespace PackOpening
 
         // ---------------------------------------------------------------- cards
 
+        /// <summary>Card layout units: every rectangle on a card is given in these, top-down.</summary>
+        public const int LayoutWidth = 512;
+
+        public const int LayoutHeight = 716;
+
+        /// <summary>Pixels per layout unit. Cards are painted at twice their layout size for sharpness.</summary>
+        private const int S = 2;
+
         public static Color RarityColor(int rank) => rank switch
         {
             0 => new Color(0.72f, 0.75f, 0.78f),
@@ -706,36 +1036,42 @@ namespace PackOpening
             _ => new Color(0.95f, 0.45f, 1.00f),
         };
 
+        /// <summary>A plate on the card, given in layout units; its border is <c>S * 2</c> pixels.</summary>
         private static void Plate(Canvas c, int x0, int y0, int x1, int y1, Color fill, Color line, float holo)
         {
+            x0 *= S;
+            y0 *= S;
+            x1 *= S;
+            y1 *= S;
             c.Each(x0, y0, x1, y1, (x, y, _) =>
             {
                 var edge = Mathf.Min(Mathf.Min(x - x0, x1 - 1 - x), Mathf.Min(y - y0, y1 - 1 - y));
                 var shade = 1f - 0.25f * (y - y0) / (y1 - y0);
-                var col = edge < 2 ? line : Mul(fill, shade);
+                var col = edge < 2 * S ? line : Mul(fill, shade);
                 col.a = holo;
                 return col;
             });
         }
 
-        /// <summary>A card face: frame by rarity, painting by design. Alpha is the holo mask.</summary>
-        public static Texture2D CardFace(string id, CardDesign d, int rank, bool foil, bool gloomwood)
+        /// <summary>A card face: frame by rarity, painting by design. Alpha is the holo mask. Thread-safe.</summary>
+        public static Canvas CardFace(string id, CardDesign d, int rank, bool foil, bool gloomwood)
         {
             var metal = RarityColor(rank);
-            var c = new Canvas(CardWidth, CardHeight, Color.black);
+            var c = new Canvas(LayoutWidth * S, LayoutHeight * S, Color.black);
             var seed = id.Length * 3.7f + id[0];
             var frameHolo = rank >= 2 || foil ? 1f : 0.35f;
 
-            c.Each(0, 0, CardWidth, CardHeight, (x, y, _) =>
+            c.Each(0, 0, c.W, c.H, (px, py, _) =>
             {
-                var g = 0.55f + 0.45f * Mathf.Sin((x + y) * 0.035f) * 0.3f + 0.25f * (1 - y / (float)CardHeight);
+                float x = px / (float)S, y = py / (float)S;
+                var g = 0.55f + 0.45f * Mathf.Sin((x + y) * 0.035f) * 0.3f + 0.25f * (1 - y / LayoutHeight);
                 var col = Mul(Color.Lerp(metal, Color.white, 0.15f), g);
                 if (rank >= 4)
                 {
                     col = Color.Lerp(col, Color.HSVToRGB(Mathf.Repeat((x + y) / 700f, 1f), 0.35f, 1f), 0.5f);
                 }
 
-                var border = Mathf.Min(Mathf.Min(x, CardWidth - 1 - x), Mathf.Min(y, CardHeight - 1 - y));
+                var border = Mathf.Min(Mathf.Min(x, LayoutWidth - x), Mathf.Min(y, LayoutHeight - y));
                 if (border < 10)
                 {
                     col = Mul(col, 0.25f + border * 0.05f);
@@ -753,13 +1089,14 @@ namespace PackOpening
             var line = Color.Lerp(metal, Color.white, 0.4f);
             Plate(c, 26, 26, 486, 84, plate, line, 0.15f);
             Plate(c, 32, 92, 480, 414, Color.black, line, 0.15f);
-            Paint(c, 34, 94, 478, 412, d, gloomwood, seed, foil || rank >= 4 ? 1f : 0f);
+            Paint(c, 34 * S, 94 * S, 478 * S, 412 * S, d, gloomwood, seed, foil || rank >= 4 ? 1f : 0f);
             Plate(c, 26, 422, 486, 464, plate, line, 0.15f);
             Plate(c, 34, 472, 478, 650, gloomwood ? Hex(0x2a2a20) : Hex(0x283048), Mul(line, 0.7f), 0.08f);
 
             // Rarity gem in the type bar.
-            c.Each(446, 427, 480, 461, (x, y, prev) =>
+            c.Each(446 * S, 427 * S, 480 * S, 461 * S, (px, py, prev) =>
             {
+                float x = px / (float)S, y = py / (float)S;
                 var r = Mathf.Sqrt((x - 463) * (x - 463) + (y - 444) * (y - 444));
                 if (r > 13)
                 {
@@ -773,17 +1110,18 @@ namespace PackOpening
                 return col;
             });
 
-            return c.ToTexture(id);
+            return c;
         }
 
         /// <summary>The one card back every printing shares.</summary>
         public static Texture2D CardBack()
         {
-            var c = new Canvas(CardWidth, CardHeight, Color.black);
+            var c = new Canvas(LayoutWidth * S, LayoutHeight * S, Color.black);
             var gold = Hex(0xd8b060);
-            c.Each(0, 0, CardWidth, CardHeight, (px, py, _) =>
+            c.Each(0, 0, c.W, c.H, (qx, qy, _) =>
             {
-                float x = (px - CardWidth * 0.5f) / CardHeight, y = (CardHeight * 0.5f - py) / CardHeight;
+                float px = qx / (float)S, py = qy / (float)S;
+                float x = (px - LayoutWidth * 0.5f) / LayoutHeight, y = (LayoutHeight * 0.5f - py) / LayoutHeight;
                 var r = Mathf.Sqrt(x * x + y * y);
                 var ang = Mathf.Atan2(y, x);
                 var col = Color.Lerp(Hex(0x2a1a5a), Hex(0x0a0a20), r * 1.6f);
@@ -795,11 +1133,11 @@ namespace PackOpening
                 var ring = Mathf.Abs(r - 0.2f) - 0.006f;
                 var ring2 = Mathf.Abs(r - 0.23f) - 0.002f;
                 var shape = Mathf.Min(star, Mathf.Min(ring, ring2));
-                var cover = Mathf.Clamp01(0.5f - shape * CardHeight / 1.5f);
+                var cover = Mathf.Clamp01(0.5f - shape * LayoutHeight * S / 1.5f);
                 col = Color.Lerp(col, Color.Lerp(gold, Color.white, Mathf.Clamp01(0.15f - star * 4)), cover);
                 holo = Mathf.Lerp(holo, 1f, cover);
 
-                var border = Mathf.Min(Mathf.Min(px, CardWidth - 1 - px), Mathf.Min(py, CardHeight - 1 - py));
+                var border = Mathf.Min(Mathf.Min(px, LayoutWidth - px), Mathf.Min(py, LayoutHeight - py));
                 if (border < 22)
                 {
                     col = Mul(gold, 0.35f + 0.5f * Mathf.Sin(border * 0.3f) * 0.5f + 0.25f);
@@ -817,57 +1155,101 @@ namespace PackOpening
             return c.ToTexture("card-back");
         }
 
-        /// <summary>The printed wrapper of a booster. Alpha drives the foil's rainbow.</summary>
+        /// <summary>
+        /// The printed wrapper of a booster: quilted foil in the set's colour, a gold frame, a
+        /// medallion with the set's mascot, and crimped ends. Alpha is how metallic each part is.
+        /// </summary>
         public static Texture2D PackArt(bool gloomwood)
         {
-            const int w = 512, h = 768;
+            const int w = 1024, h = 1536;
             var c = new Canvas(w, h, Color.black);
-            var main = gloomwood ? Hex(0x1d4a3a) : Hex(0x2d5aa8);
-            var deep = gloomwood ? Hex(0x081a14) : Hex(0x0c1c48);
-            var trim = gloomwood ? Hex(0xd8b060) : Hex(0xf0d890);
+            var main = gloomwood ? Hex(0x1f5a46) : Hex(0x2c5cb0);
+            var deep = gloomwood ? Hex(0x061712) : Hex(0x0a1840);
+            var gold = gloomwood ? Hex(0xd8b060) : Hex(0xf0d48a);
+            const float cx = 512, cy = 720, medallion = 300;
+
             c.Each(0, 0, w, h, (px, py, _) =>
             {
-                float x = (px - w * 0.5f) / h, y = (h * 0.45f - py) / h;
-                var r = Mathf.Sqrt(x * x + y * y);
-                var col = Color.Lerp(main, deep, r * 1.8f);
-                var rays = Mathf.Pow(Mathf.Abs(Mathf.Sin(Mathf.Atan2(y, x) * 14)), 30);
-                col += Mul(main, rays * 0.6f);
-                var holo = 0.55f + rays * 0.45f;
+                float dx = px - cx, dy = py - cy, r = Mathf.Sqrt(dx * dx + dy * dy);
+                var t = Mathf.Clamp01(r / 900f);
+                var col = Color.Lerp(main, deep, t * t * 1.2f);
 
-                if (py < 40 || py > h - 40)
+                // Quilted diamonds, embossed: light on one edge of each cell, shade on the other.
+                float u = (px + py) / 64f, v = (px - py) / 64f;
+                var emboss = (Mathf.Sin(u * Mathf.PI) * 0.5f + Mathf.Sin(v * Mathf.PI) * 0.5f) * 0.12f;
+                col = Mul(col, 1f + emboss);
+                var metal = 0.45f;
+
+                // Soft rays behind the medallion.
+                var rays = Mathf.Pow(Mathf.Abs(Mathf.Sin(Mathf.Atan2(dy, dx) * 12)), 16) * Mathf.Clamp01(1.4f - r / 520f);
+                col += Mul(gold, rays * 0.35f);
+
+                // Title and footer bands.
+                if ((py > 150 && py < 430) || (py > 1250 && py < 1380))
                 {
-                    var crimp = Mathf.Abs(Mathf.Repeat(px * 0.25f, 2f) - 1f);
-                    col = Mul(Color.Lerp(trim, Color.white, 0.2f), 0.5f + crimp * 0.5f);
-                    holo = 1f;
-                }
-                else if (py < 46 || py > h - 46)
-                {
-                    col = trim;
+                    col = Mul(col, 0.55f);
+                    if (py < 156 || (py > 424 && py < 430) || py < 1256 && py > 1250 || py > 1374)
+                    {
+                        col = gold;
+                        metal = 1f;
+                    }
                 }
 
-                col.a = holo;
+                // Gold frame, inset, with a fine inner line.
+                var inset = Mathf.Min(Mathf.Min(px, w - 1 - px), Mathf.Min(py - 90, h - 91 - py));
+                if (inset >= 34 && inset < 44 || inset >= 52 && inset < 55)
+                {
+                    col = Mul(gold, 0.85f + 0.15f * Mathf.Sin((px + py) * 0.05f));
+                    metal = 1f;
+                }
+
+                // Medallion rings, the outer one notched like a coin's edge.
+                var ang = Mathf.Atan2(dy, dx);
+                if (r > medallion && r < medallion + 22)
+                {
+                    var notch = Mathf.Sin(ang * 72) > 0.2f ? 1f : 0.75f;
+                    col = Mul(gold, notch * (0.8f + 0.2f * Mathf.Cos(ang - 2.2f)));
+                    metal = 1f;
+                }
+                else if (r > medallion + 32 && r < medallion + 37)
+                {
+                    col = gold;
+                    metal = 1f;
+                }
+
+                // Crimped ends.
+                if (py < 90 || py > h - 91)
+                {
+                    var ridge = Mathf.Abs(Mathf.Repeat(px / 9f, 2f) - 1f);
+                    col = Mul(Color.Lerp(gold, Color.white, 0.15f), 0.45f + ridge * 0.55f);
+                    metal = 1f;
+                }
+
+                col.a = metal;
                 return col;
             });
 
             var design = gloomwood ? CardDesigns.For("morrowgaze") : CardDesigns.For("zephyra");
-            var window = new Canvas(300, 300, Color.clear);
-            Paint(window, 0, 0, 300, 300, design, gloomwood, 4f, 0.6f);
-            c.Each(106, 180, 406, 480, (px, py, prev) =>
+            const int size = (int)(medallion * 2);
+            var window = new Canvas(size, size, Color.clear);
+            Paint(window, 0, 0, size, size, design, gloomwood, 4f, 0.3f);
+            c.Each((int)(cx - medallion), (int)(cy - medallion), (int)(cx + medallion), (int)(cy + medallion), (px, py, prev) =>
             {
-                float dx = px - 256, dy = py - 330, r = Mathf.Sqrt(dx * dx + dy * dy);
-                if (r > 150)
+                float dx = px - cx, dy = py - cy;
+                var r = Mathf.Sqrt(dx * dx + dy * dy);
+                if (r > medallion + 0.5f)
                 {
                     return prev;
                 }
 
-                if (r > 140)
-                {
-                    var t = trim;
-                    t.a = 1f;
-                    return t;
-                }
-
-                return window.Px[(299 - (py - 180)) * 300 + (px - 106)];
+                var x = px - (int)(cx - medallion);
+                var y = py - (int)(cy - medallion);
+                var painted = window.Px[(size - 1 - y) * size + x];
+                // Antialias the rim, and darken toward it like a recessed window.
+                var k = Mathf.Clamp01(medallion + 0.5f - r);
+                var col = Color.Lerp(prev, Mul(painted, 1f - 0.35f * Mathf.Pow(r / medallion, 4)), k);
+                col.a = Mathf.Lerp(prev.a, 0.3f, k);
+                return col;
             });
 
             return c.ToTexture(gloomwood ? "pack-gloomwood" : "pack-skyreach");
@@ -907,7 +1289,7 @@ namespace PackOpening
         /// <summary>A wide silhouette strip: a treeline for Gloomwood, a cloud bank for Skyreach.</summary>
         public static Texture2D Horizon(bool gloomwood, int layer)
         {
-            const int w = 1024, h = 256;
+            const int w = 2048, h = 512;
             var c = new Canvas(w, h, Color.clear);
             var seed = layer * 17.3f + (gloomwood ? 0 : 50);
             c.Each(0, 0, w, h, (px, py, _) =>
@@ -954,6 +1336,7 @@ namespace PackOpening
             var texture = c.ToTexture($"horizon-{layer}");
             texture.wrapModeU = TextureWrapMode.Repeat;
             texture.wrapModeV = TextureWrapMode.Clamp;
+            texture.mipMapBias = 0;
             return texture;
         }
     }

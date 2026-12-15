@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace PackOpening
@@ -12,6 +14,7 @@ namespace PackOpening
     {
         private static readonly List<Material> TextMaterials = new List<Material>();
         private static readonly Dictionary<string, Texture2D> Faces = new Dictionary<string, Texture2D>();
+        private static readonly Dictionary<string, Task<Painter.Canvas>> Painting = new Dictionary<string, Task<Painter.Canvas>>();
 
         public static Shader Card { get; private set; }
         public static Shader Glow { get; private set; }
@@ -66,17 +69,65 @@ namespace PackOpening
             Back = Painter.CardBack();
         }
 
-        /// <summary>One face texture per printing, painted on first use.</summary>
+        /// <summary>
+        /// Starts painting the faces of an opening on worker threads. Called the moment a pack is
+        /// opened, so the faces are ready by the time the wrapper has torn.
+        /// </summary>
+        public static void Prepare(IEnumerable<RevealedCard> cards, bool gloomwood)
+        {
+            foreach (var card in cards)
+            {
+                var id = card.Card.Id.Value;
+                if (!Faces.ContainsKey(id) && !Painting.ContainsKey(id))
+                {
+                    var c = card;
+                    Painting[id] = Task.Run(() => Painter.CardFace(id, c.Design, c.Rank, c.IsFoil, gloomwood));
+                }
+            }
+        }
+
+        public static bool Ready(IEnumerable<RevealedCard> cards) =>
+            cards.All(c => Faces.ContainsKey(c.Card.Id.Value)
+                || (Painting.TryGetValue(c.Card.Id.Value, out var task) && task.IsCompleted));
+
+        /// <summary>One face texture per printing: taken from the painting started by <see cref="Prepare"/>.</summary>
         public static Texture2D Face(RevealedCard card, bool gloomwood)
         {
             var id = card.Card.Id.Value;
-            if (!Faces.TryGetValue(id, out var face))
+            if (Faces.TryGetValue(id, out var face))
             {
-                face = Painter.CardFace(id, card.Design, card.Rank, card.IsFoil, gloomwood);
-                Faces[id] = face;
+                return face;
             }
 
+            if (!Painting.TryGetValue(id, out var task))
+            {
+                Prepare(new[] { card }, gloomwood);
+                task = Painting[id];
+            }
+
+            Painting.Remove(id);
+            face = task.Result.ToTexture(id);
+            Faces[id] = face;
             return face;
+        }
+
+        /// <summary>
+        /// Faces are 1024 × 1432 with mipmaps, about 8 MB each. Keeps the cache to the ones on the
+        /// table plus a few, so a long session does not grow without bound.
+        /// </summary>
+        public static void TrimFaces(IEnumerable<string> keep)
+        {
+            if (Faces.Count <= 24)
+            {
+                return;
+            }
+
+            var kept = new HashSet<string>(keep);
+            foreach (var id in Faces.Keys.Where(k => !kept.Contains(k)).ToList())
+            {
+                Object.Destroy(Faces[id]);
+                Faces.Remove(id);
+            }
         }
 
         public static Material Mat(Shader shader, Texture texture = null)

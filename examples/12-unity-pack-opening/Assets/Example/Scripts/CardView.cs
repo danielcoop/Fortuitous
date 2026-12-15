@@ -77,17 +77,17 @@ namespace PackOpening
             back.transform.localRotation = Quaternion.Euler(0, 180, 0);
 
             // Text sits on the face, in the plates the painter left for it. 716 px = 3.5 units.
-            const float px = Height / Painter.CardHeight;
+            const float px = Height / Painter.LayoutHeight;
             var ft = face.transform.parent;
             var z = -0.003f;
-            Vector3 At(float x, float y) => new Vector3((x - Painter.CardWidth / 2f) * px, (Painter.CardHeight / 2f - y) * px, z);
+            Vector3 At(float x, float y) => new Vector3((x - Painter.LayoutWidth / 2f) * px, (Painter.LayoutHeight / 2f - y) * px, z);
             var light = new Color(0.95f, 0.93f, 0.88f);
             var name = card.Card.Name;
             Look.Label(ft, name, At(40, 55), name.Length > 20 ? 0.15f : 0.18f, light, TextAnchor.MiddleLeft, FontStyle.Bold);
             Look.Label(ft, card.Design.TypeLine, At(40, 443), 0.12f, light, TextAnchor.MiddleLeft);
             Look.Label(ft, Look.Wrap(card.Design.Flavour, 34), At(256, 560), 0.12f, new Color(0.85f, 0.82f, 0.74f), TextAnchor.MiddleCenter, FontStyle.Italic);
             var variant = card.Card.Variant == null ? string.Empty : $"  ·  {card.Card.Variant.Value.Value.ToUpperInvariant()}";
-            Look.Label(ft, $"{card.Number}  ·  {card.Card.Rarity.Value.ToUpperInvariant()}{variant}", At(40, 678), 0.085f,
+            Look.Label(ft, $"{card.Number}  ·  {card.Card.Rarity.Value.ToUpperInvariant()}{variant}", At(40, 678), 0.1f,
                 Color.Lerp(color, Color.black, 0.55f), TextAnchor.MiddleLeft, FontStyle.Bold);
 
             go.transform.rotation = Quaternion.Euler(0, 180, 0);
@@ -326,6 +326,12 @@ namespace PackOpening
                 {
                     Look.Label(parent, "NEW", new Vector3(Width / 2 - 0.15f, Height / 2 + 0.22f, -0.05f), 0.22f,
                         new Color(0.45f, 1f, 0.6f), TextAnchor.MiddleRight, FontStyle.Bold, 2.5f);
+                }
+
+                if (Card.IsFoil)
+                {
+                    Look.Label(parent, "FOIL", new Vector3(-Width / 2 + 0.15f, Height / 2 + 0.22f, -0.05f), 0.22f,
+                        new Color(0.75f, 0.9f, 1f), TextAnchor.MiddleLeft, FontStyle.Bold, 2.2f);
                 }
 
                 if (Card.Opened.UpgradeSource == UpgradeSource.Pity)

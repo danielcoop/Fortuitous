@@ -38,7 +38,8 @@ namespace PackOpening
             rig._camera.farClipPlane = 200f;
             var data = rig._camera.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;
-            data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            // MSAA (set on the pipeline asset) only: post-process antialiasing softens the whole image.
+            data.antialiasing = AntialiasingMode.None;
             go.tag = "MainCamera";
 
             profile.TryGet(out rig._aberration);

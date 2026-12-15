@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Fortuitous.Cards;
 using Fortuitous.Collections;
-using Fortuitous.Json;
 using Fortuitous.Opening;
 using Fortuitous.Packs;
 using Fortuitous.Randomness;
@@ -15,28 +14,27 @@ namespace PackOpening
     /// Everything Fortuitous does in this example, kept apart from everything Unity draws.
     /// </summary>
     /// <remarks>
-    /// The content is a JSON document (<c>Resources/content.json</c>, the same two sets as example
-    /// 11) read with <see cref="JsonContent.Read"/> — the source-generated serializer, which is
-    /// what keeps loading safe under IL2CPP. The player's collection and pity counters live here,
-    /// and every opening is <see cref="PackOpener.Open"/> with a fresh generator from a shared
-    /// <see cref="SeedSource"/>: the generator is per opening, the seed source is what is shared.
+    /// The content is authored in code (<see cref="GameContent"/>). The player's collection and
+    /// pity counters live here, and every opening is <see cref="PackOpener.Open"/> with a fresh
+    /// generator from a shared <see cref="SeedSource"/>: the generator is per opening, the seed
+    /// source is what is shared.
     /// </remarks>
     public sealed class GameState : ICardCollection
     {
         /// <summary>Recorded on every opening, so a replay can refuse after a content change.</summary>
-        public const string ContentId = "example12-content-1";
+        public const string ContentId = "example12-content-2";
 
         private readonly Dictionary<CardId, int> _counts = new Dictionary<CardId, int>();
         private readonly SeedSource _seeds = new SeedSource();
-        private readonly LoadedContent _content;
+        private readonly IReadOnlyDictionary<string, PackDefinition> _packs;
 
         public GameState()
         {
-            var json = Resources.Load<TextAsset>("content");
-            _content = JsonContent.Read(json.text);
+            Catalogue = GameContent.BuildCatalogue();
+            _packs = GameContent.BuildPacks(Catalogue);
         }
 
-        public Catalogue Catalogue => _content.Catalogue;
+        public Catalogue Catalogue { get; }
 
         public PityCounters Pity { get; private set; } = PityCounters.None;
 
@@ -53,11 +51,7 @@ namespace PackOpening
 
         public string SetName(string setId) => Catalogue.Sets.First(s => s.Id.Value == setId).Name;
 
-        public PackDefinition PackFor(string setId)
-        {
-            _content.TryGetPack($"{SetName(setId)} Booster", out var pack);
-            return pack;
-        }
+        public PackDefinition PackFor(string setId) => _packs[setId];
 
         public int CountOf(CardId id) => _counts.TryGetValue(id, out var count) ? count : 0;
 
@@ -141,16 +135,21 @@ namespace PackOpening
             return from;
         }
 
-        /// <summary>Each bad-luck counter of a set's booster, with its threshold.</summary>
+        /// <summary>
+        /// Each bad-luck counter of a set's booster, with its threshold. The three rare slots share
+        /// their counters, so each key is listed once.
+        /// </summary>
         public IReadOnlyList<PityMeter> PityMeters(string setId)
         {
             var meters = new List<PityMeter>();
+            var seen = new List<string>();
             foreach (var slot in PackFor(setId).Slots)
             {
                 for (var tier = slot.Upgrade; tier != null; tier = tier.Upgrade)
                 {
-                    if (tier.Pity != null)
+                    if (tier.Pity != null && !seen.Contains(tier.Pity.CounterKey))
                     {
+                        seen.Add(tier.Pity.CounterKey);
                         var name = tier.Pool.Name.Substring(tier.Pool.Name.IndexOf(':') + 1);
                         meters.Add(new PityMeter(name, Pity.MissesFor(tier.Pity.CounterKey), tier.Pity.Threshold,
                             $"{tier.Numerator} in {tier.Denominator}"));
@@ -161,19 +160,14 @@ namespace PackOpening
             return meters;
         }
 
+        /// <summary>Collector number among the set's designs: a foil shares its base card's number.</summary>
         private string Number(CardDefinition card)
         {
             var set = Catalogue.Sets.First(s => s.Id == card.Set);
-            var index = 0;
-            for (var i = 0; i < set.Cards.Count; i++)
-            {
-                if (set.Cards[i].Id == card.Id)
-                {
-                    index = i + 1;
-                }
-            }
-
-            return $"{index:D2}/{set.Cards.Count:D2}";
+            var designs = set.Cards.Where(c => c.Variant?.Value != "foil").ToList();
+            var design = card.Variant?.Value == "foil" ? card.AbstractCard?.Value : card.Id.Value;
+            var index = designs.FindIndex(c => c.Id.Value == design) + 1;
+            return $"{index:D2}/{designs.Count:D2}";
         }
     }
 
@@ -205,7 +199,7 @@ namespace PackOpening
             IsNew = isNew;
             Rank = rank;
             Number = number;
-            Design = CardDesigns.For(opened.Card.Id.Value);
+            Design = CardDesigns.For(opened.Card.Variant?.Value == "foil" ? opened.Card.AbstractCard?.Value : opened.Card.Id.Value);
         }
 
         public OpenedCard Opened { get; }

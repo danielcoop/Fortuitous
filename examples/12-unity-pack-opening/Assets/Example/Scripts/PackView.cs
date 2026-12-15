@@ -59,7 +59,7 @@ namespace PackOpening
             var front = -0.27f;
             Look.Label(pack._body, setName.ToUpperInvariant(), new Vector3(0, Height * 0.34f, front), 0.36f, trim, style: FontStyle.Bold, boost: 1.6f);
             Look.Label(pack._body, "BOOSTER", new Vector3(0, Height * 0.255f, front), 0.17f, Color.white);
-            Look.Label(pack._body, "5 CARDS  ·  FORTUITOUS", new Vector3(0, -Height * 0.36f, front - 0.04f), 0.13f, trim);
+            Look.Label(pack._body, "10 CARDS  ·  FORTUITOUS", new Vector3(0, -Height * 0.36f, front - 0.04f), 0.13f, trim);
             return pack;
         }
 
