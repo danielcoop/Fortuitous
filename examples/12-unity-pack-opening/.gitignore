@@ -1,0 +1,24 @@
+# Everything Unity generates. Authored: Assets/Example (scripts, shaders, content), the package
+# manifest, ProjectVersion.txt and the tooling.
+Library/
+Temp/
+Logs/
+UserSettings/
+Build/
+obj/
+*.csproj
+*.sln
+*.slnx
+.vsconfig
+*.meta
+ProjectSettings/*
+!ProjectSettings/ProjectVersion.txt
+Packages/packages-lock.json
+# Built from this checkout and copied in by the editor (Assets/Example/Editor/PluginSync).
+Assets/Plugins/
+# Created by Example12Setup the first time the editor opens the project.
+Assets/Example/Generated/
+Assets/Example/Scenes/
+# Made by URP when the pipeline asset is created.
+Assets/DefaultVolumeProfile.asset
+Assets/UniversalRenderPipelineGlobalSettings.asset

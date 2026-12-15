@@ -1,6 +1,6 @@
 # Examples
 
-Eleven runnable programs, numbered in the order they are worth reading. Each folder is named after
+Twelve example programs, numbered in the order they are worth reading. Each folder is named after
 what it teaches, and each is **self-contained** — one `Program.cs` you can read start to finish,
 with its own content, rather than a shared sample library you have to go and find.
 
@@ -21,9 +21,11 @@ dotnet run --project examples/01-hello-pack
 | 09 | [`09-interactive-console`](09-interactive-console) | An app you drive yourself — open packs, watch the context change the outcome |
 | 10 | [`10-real-product-validation`](10-real-product-validation) | A real product, modelled end to end and checked against its published odds |
 | 11 | [`11-blazor-pack-opening`](11-blazor-pack-opening) | A web front end: openings run on the server, revealed in 3D in the browser |
+| 12 | [`12-unity-pack-opening`](12-unity-pack-opening) | A Unity game: the library as plugin DLLs, an animated opening, an IL2CPP build |
 
 01 through 08 print and exit, so they are also readable as output. 09 is interactive. 10 runs a
-simulation and takes a minute. 11 is a web app.
+simulation and takes a minute. 11 is a web app. 12 is a Unity project, not a `dotnet` project:
+it needs the Unity editor, and is not in the solution.
 
 ---
 
@@ -260,4 +262,25 @@ a different pack.
 
 **What it is not.** The player lives as long as the browser tab (a scoped service per Blazor
 circuit). A real product would persist it.
+
+## 12 — Unity pack opening
+
+Open the folder in Unity Hub and press Play; the editor builds the library into the project the
+first time. Or build an IL2CPP Windows player without the editor: `./examples/12-unity-pack-opening/Build.ps1 -Run`.
+
+The same two sets and boosters as 11, as a Unity game (Unity 6.7, Universal Render Pipeline). You
+charge the foil pack until it bursts, the cards spin out face down, and each one hints at its rarity
+before you turn it: rares glow, mythics and secrets tremble, then come forward, slow time and flash.
+The finished pack is a row you can drag cards around in and orbit. Every texture, mesh and effect is
+made in code; there are no art assets.
+
+**What it shows about the library.** How a Unity project consumes it: Unity does not read NuGet packages,
+so the editor runs `dotnet publish` on `Fortuitous.Json` and copies the DLLs into `Assets/Plugins`. Content is a JSON
+document read with `JsonContent.Read`, whose source-generated serializer is what makes it safe under
+IL2CPP. `GameState` is the whole of the library's part. It holds the collection (as
+`ICardCollection`), the pity counters and a `SeedSource`, and opens a pack with a fresh generator per
+opening. Reveal order is presentation: the pack is committed before the first card moves. The HUD
+shows the bad-luck counters and the replay record, including the content id.
+
+See [its README](12-unity-pack-opening/README.md) for requirements and controls.
 

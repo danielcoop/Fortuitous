@@ -487,6 +487,8 @@ qualified so it costs the file no `using`: a file's `using` block states what it
 
 This is driven by the integration targets: **Unity** runs a .NET Standard 2.1 API profile (Unity 6's CoreCLR/.NET 8 work is still landing), and **Godot 4.2+** targets .NET 8. A `net10.0`-only core would be unusable in both — and game developers are the primary audience.
 
+> **Unity is verified; Godot is supported by target only (2026-12-14).** Users are expected on Unity, so the 1.0 gate is one IL2CPP device build (`platforms/unity-smoke`). It passed the same day: Unity 6000.7.0f1, IL2CPP, stripping High, Windows x64, every opening identical to the golden files. Godot keeps everything the target gives it — nothing here is Unity-specific — but no Godot export is run, and the docs say so rather than implying it. Re-adding a Godot export is cheap: the smoke check in `platforms/shared` is engine-neutral.
+
 > The repository scaffold currently targets `net10.0`. **This must change before implementation begins.**
 
 Consequences:
@@ -588,6 +590,7 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 
 | Date | Decision | Section | Direction |
 |---|---|---|---|
+| 2026-12-14 | **Godot dropped from the 1.0 verification gate.** Unity is where users are expected; Godot stays a `netstandard2.1` consumer, documented as unverified | §9 | Narrowed — the Godot export is no longer required before `1.0.0` |
 | 2026-12-14 | **`Catalogue` named as the aggregate root**, with its invariants listed (§2.0), and a glossary added. Docs only; the behaviour already existed, unnamed | §2.0 | New — names an existing design |
 | 2026-12-14 | **`OpeningReplayRecord.ContentId`**, supplied through `OpeningContext.WithContentId`: the content term of §5.1, recorded. Opaque, caller-supplied, never read by selection | §5.4 | New — additive, before the 1.0 tag |
 | 2026-12-14 | Generators stay unsynchronised and per opening; **`SeedSource`** is added as the thread-safe thing a host shares. A locked generator was rejected: it stops state corruption but still breaks replay when shared | §5.2 | New — additive, before the 1.0 tag |

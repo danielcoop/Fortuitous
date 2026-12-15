@@ -1,0 +1,9 @@
+{
+    "name": "PackOpening",
+    "references": [
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "defineConstraints": [ "FORTUITOUS_PLUGINS" ],
+    "autoReferenced": true
+}

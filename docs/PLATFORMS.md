@@ -73,6 +73,17 @@ verification, and it is manual.
 
 ### Unity
 
+> **Verified 2026-12-14: Unity 6000.7.0f1, IL2CPP, managed stripping High, Windows x64 player
+> (AMD Ryzen 9 5900X).** All six checks of `platforms/shared` pass. Content loads through the
+> source-generated serializer, and packs for seeds 0–7 match the desktop golden file card for card.
+> The Mono backend passes too. **A phone has not been run.** Android and iOS share the IL2CPP
+> conversion from C# to C++ that this build exercised, but not its CPU or OS.
+
+A ready-made project does all of this in one command:
+[platforms/unity-smoke](../platforms/unity-smoke/README.md). It publishes this commit's DLLs and
+their dependency closure into `Assets/Plugins`, builds an IL2CPP player with High stripping, runs
+it, and checks the opened cards against the desktop golden file. Done by hand, it is:
+
 1. Unity 2021.2+ (2022 LTS or newer recommended), any render pipeline.
 2. Drop `Fortuitous.dll`, `Fortuitous.Json.dll`, and `System.Text.Json.dll` with its transitive
    dependencies into `Assets/Plugins/`. NuGetForUnity handles the dependency closure; by hand you
@@ -84,12 +95,14 @@ verification, and it is manual.
    catalogue back out. If serialization has regressed to reflection, the load throws here and
    nowhere earlier.
 
-### Godot
+### Godot — not verified
 
-1. Godot 4.2+ with the .NET build.
-2. Reference the packages from your `.csproj` as normal.
-3. Export with AOT enabled for at least one target.
-4. Same exercise as above.
+**No Godot export is planned for `1.0.0`** (decided 2026-12-14: Unity is the engine users are
+expected on). `netstandard2.1` and the source-generated serializer are exactly what Godot's .NET 8
+runtime and its AOT export need, so it should work. But nobody has run it, and this page will not
+claim more than that. The shared smoke check (`platforms/shared`) is engine-neutral: a Godot
+project that references it and calls `SmokeCheck.Run()` is the whole verification, if a Godot user
+needs one.
 
 ### When to run it
 

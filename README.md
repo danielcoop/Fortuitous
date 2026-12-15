@@ -6,12 +6,12 @@ An open-source .NET library for building collectible card experiences: authoring
 
 **`1.0.0-rc.1` — release candidate.** The pack engine is real — set-scoped pools, filters across four axes, `1 in N` odds authoring, multi-tier upgrade slots (`rare → mythic → secret`, a guarantee on each tier), bad-luck protection, duplicate protection, and draw-without-replacement all work, and every card reports where it came from. Pack outcomes are pinned against golden files, the suite runs on x64 and ARM64, and **the public API is frozen and pinned to a checked-in listing** — anything added or removed is a deliberate edit to a reviewed file.
 
-Why a release candidate rather than `1.0.0`: **no Unity or Godot device build has ever run**, and nothing outside this repository has consumed the library. A serialization regression between M4 and M6 passed every test and every byte-identical round trip, and would have failed first on a device — so the `-rc` is what that unverified step sounds like as a version number. See [PLATFORMS.md](docs/PLATFORMS.md).
+Why a release candidate rather than `1.0.0`: nothing outside this repository has consumed the library yet. The other reason, a Unity device build, was settled on 2026-12-14. An IL2CPP player with stripping at High opened every pack identically to the desktop golden files. A serialization regression between M4 and M6 passed every test and would have failed first on a device, which is why that build mattered. See [PLATFORMS.md](docs/PLATFORMS.md).
 
 - [Getting started](docs/GETTING-STARTED.md) — modelling a real product, and the places the obvious move is the wrong one
 - [Glossary](docs/GLOSSARY.md) — every term the library uses, what it means here, and the type that carries it
 - [The determinism guarantee](docs/DETERMINISM.md) — what it covers, what to persist to replay, what breaks it
-- [Unity and Godot](docs/PLATFORMS.md) — what CI checks, and the device build it cannot
+- [Unity and Godot](docs/PLATFORMS.md) — what CI checks, the Unity device build it cannot, and why Godot is unverified
 - [Benchmarks](docs/BENCHMARKS.md) — the performance baseline and what it decided
 - [Versioning](docs/VERSIONING.md) — what a version number is allowed to mean, including the change SemVer cannot express
 - [Coverage](docs/COVERAGE.md) — what is measured, and why this repository's worst bug was in fully covered code
@@ -150,7 +150,7 @@ See [`examples/10-real-product-validation`](examples/10-real-product-validation)
 
 ## Try it
 
-[`examples/`](examples/) holds ten runnable programs, numbered in the order they are worth reading. Between them they demonstrate every public type in the three shipped assemblies — the index has a feature-to-example map.
+[`examples/`](examples/) holds twelve example programs, numbered in the order they are worth reading. Between them they demonstrate every public type in the three shipped assemblies — the index has a feature-to-example map.
 
 ```
 dotnet run --project examples/01-hello-pack
@@ -169,6 +169,7 @@ dotnet run --project examples/01-hello-pack
 | 09 | [`09-interactive-console`](examples/09-interactive-console) | An app you drive yourself |
 | 10 | [`10-real-product-validation`](examples/10-real-product-validation) | A real product, checked against its published odds |
 | 11 | [`11-blazor-pack-opening`](examples/11-blazor-pack-opening) | A Blazor web app: 3D pack opening, server-side openings |
+| 12 | [`12-unity-pack-opening`](examples/12-unity-pack-opening) | A Unity game: the library as plugin DLLs, an animated opening, an IL2CPP build |
 
 The interactive one is worth five minutes by hand:
 

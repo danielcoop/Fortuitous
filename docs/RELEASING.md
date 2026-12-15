@@ -138,10 +138,10 @@ no fixing a bad package by pushing the same number again.
 Two things block the plain `1.0.0`, and neither can be checked by CI. Both are recorded in
 [PLATFORMS.md](PLATFORMS.md):
 
-- **A Unity IL2CPP device build**, exercising content loading. The M4-to-M6 serialization regression
-  passed every test and every round trip on this machine, and would have failed on the first device
-  build. That is the single strongest reason this is an `-rc`.
-- **A Godot AOT export**, for the same reason.
+- **A Unity IL2CPP device build**, exercising content loading: `platforms/unity-smoke/Run-UnitySmoke.ps1`.
+  The M4-to-M6 serialization regression passed every test and every round trip on this machine, and
+  would have failed on the first device build. Passed 2026-12-14 on Windows x64; rerun it on the
+  release commit.
 
 The ARM64 half of the CI matrix is a third item worth confirming has actually run green on the
 release commit rather than merely being configured.
