@@ -1,0 +1,11 @@
+{
+    "name": "PackOpening.Editor",
+    "references": [
+        "PackOpening",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [ "Editor" ],
+    "defineConstraints": [ "FORTUITOUS_PLUGINS" ],
+    "autoReferenced": false
+}

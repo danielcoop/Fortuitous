@@ -150,7 +150,7 @@ See [`examples/10-real-product-validation`](examples/10-real-product-validation)
 
 ## Try it
 
-[`examples/`](examples/) holds ten runnable programs, numbered in the order they are worth reading. Between them they demonstrate every public type in the three shipped assemblies — the index has a feature-to-example map.
+[`examples/`](examples/) holds twelve example programs, numbered in the order they are worth reading. Between them they demonstrate every public type in the three shipped assemblies — the index has a feature-to-example map.
 
 ```
 dotnet run --project examples/01-hello-pack
@@ -169,6 +169,7 @@ dotnet run --project examples/01-hello-pack
 | 09 | [`09-interactive-console`](examples/09-interactive-console) | An app you drive yourself |
 | 10 | [`10-real-product-validation`](examples/10-real-product-validation) | A real product, checked against its published odds |
 | 11 | [`11-blazor-pack-opening`](examples/11-blazor-pack-opening) | A Blazor web app: 3D pack opening, server-side openings |
+| 12 | [`12-unity-pack-opening`](examples/12-unity-pack-opening) | A Unity game: the library as plugin DLLs, an animated opening, an IL2CPP build |
 
 The interactive one is worth five minutes by hand:
 

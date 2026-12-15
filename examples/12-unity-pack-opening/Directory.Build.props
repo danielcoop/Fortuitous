@@ -1,0 +1,4 @@
+<Project>
+  <!-- Deliberately empty: stops an IDE build of the csproj files Unity generates here from picking
+       up the repository's Directory.Build.props (warnings as errors, code-style enforcement). -->
+</Project>

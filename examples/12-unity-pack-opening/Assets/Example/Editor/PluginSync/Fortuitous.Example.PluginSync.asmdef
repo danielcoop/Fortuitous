@@ -1,0 +1,7 @@
+{
+    "name": "Fortuitous.Example.PluginSync",
+    "references": [],
+    "includePlatforms": [ "Editor" ],
+    "autoReferenced": false,
+    "noEngineReferences": false
+}

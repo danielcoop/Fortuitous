@@ -1,0 +1,365 @@
+{
+  "schemaVersion": 2,
+  "rarityLadder": [
+    "common",
+    "uncommon",
+    "rare",
+    "mythic"
+  ],
+  "sets": [
+    {
+      "id": "gloomwood",
+      "name": "Gloomwood",
+      "cards": [
+        {
+          "id": "lantern-moth",
+          "name": "Lantern Moth",
+          "rarity": "common"
+        },
+        {
+          "id": "mossback-toad",
+          "name": "Mossback Toad",
+          "rarity": "common"
+        },
+        {
+          "id": "cap-sprout",
+          "name": "Cap Sprout",
+          "rarity": "common"
+        },
+        {
+          "id": "wisp-fox",
+          "name": "Wisp Fox",
+          "rarity": "common"
+        },
+        {
+          "id": "hollow-stag",
+          "name": "Hollow Stag",
+          "rarity": "uncommon"
+        },
+        {
+          "id": "thornweaver",
+          "name": "Thornweaver",
+          "rarity": "uncommon"
+        },
+        {
+          "id": "rootmother",
+          "name": "Rootmother",
+          "rarity": "rare",
+          "previousIds": [
+            "elder-treant"
+          ]
+        },
+        {
+          "id": "fungal-bellringer",
+          "name": "Fungal Bellringer",
+          "rarity": "rare"
+        },
+        {
+          "id": "morrowgaze",
+          "name": "Morrowgaze, Owl Queen",
+          "rarity": "mythic",
+          "abstractCard": "morrowgaze"
+        },
+        {
+          "id": "morrowgaze-foil",
+          "name": "Morrowgaze, Owl Queen",
+          "rarity": "mythic",
+          "variant": "foil",
+          "abstractCard": "morrowgaze"
+        },
+        {
+          "id": "morrowgaze-moonbound",
+          "name": "Morrowgaze, Moonbound",
+          "rarity": "secret",
+          "variant": "secret-art",
+          "abstractCard": "morrowgaze"
+        },
+        {
+          "id": "gloomwood-lantern",
+          "name": "Gloomwood Lantern",
+          "rarity": "promo"
+        }
+      ]
+    },
+    {
+      "id": "skyreach",
+      "name": "Skyreach",
+      "cards": [
+        {
+          "id": "gale-kite",
+          "name": "Gale Kite",
+          "rarity": "common"
+        },
+        {
+          "id": "cloud-ram",
+          "name": "Cloud Ram",
+          "rarity": "common"
+        },
+        {
+          "id": "sky-skiff",
+          "name": "Sky Skiff",
+          "rarity": "common"
+        },
+        {
+          "id": "brass-gull",
+          "name": "Brass Gull",
+          "rarity": "uncommon"
+        },
+        {
+          "id": "windmill-golem",
+          "name": "Windmill Golem",
+          "rarity": "uncommon"
+        },
+        {
+          "id": "aether-balloonist",
+          "name": "Aether Balloonist",
+          "rarity": "uncommon"
+        },
+        {
+          "id": "skyforge-dreadnought",
+          "name": "Skyforge Dreadnought",
+          "rarity": "rare"
+        },
+        {
+          "id": "tempest-roc",
+          "name": "Tempest Roc",
+          "rarity": "rare"
+        },
+        {
+          "id": "zephyra",
+          "name": "Zephyra, Sky Leviathan",
+          "rarity": "mythic",
+          "abstractCard": "zephyra"
+        },
+        {
+          "id": "zephyra-foil",
+          "name": "Zephyra, Sky Leviathan",
+          "rarity": "mythic",
+          "variant": "foil",
+          "abstractCard": "zephyra"
+        },
+        {
+          "id": "zephyra-stormborn",
+          "name": "Zephyra, Stormborn",
+          "rarity": "secret",
+          "variant": "secret-art",
+          "abstractCard": "zephyra"
+        }
+      ]
+    }
+  ],
+  "packs": [
+    {
+      "name": "Gloomwood Booster",
+      "pools": [
+        {
+          "name": "gloomwood:common",
+          "entries": [
+            {
+              "card": "lantern-moth"
+            },
+            {
+              "card": "mossback-toad"
+            },
+            {
+              "card": "cap-sprout"
+            },
+            {
+              "card": "wisp-fox"
+            }
+          ],
+          "withoutReplacement": true
+        },
+        {
+          "name": "gloomwood:uncommon",
+          "entries": [
+            {
+              "card": "hollow-stag"
+            },
+            {
+              "card": "thornweaver"
+            }
+          ],
+          "withoutReplacement": true
+        },
+        {
+          "name": "gloomwood:rare",
+          "entries": [
+            {
+              "card": "rootmother"
+            },
+            {
+              "card": "fungal-bellringer"
+            }
+          ]
+        },
+        {
+          "name": "gloomwood:mythic",
+          "entries": [
+            {
+              "card": "morrowgaze-foil"
+            },
+            {
+              "card": "morrowgaze",
+              "weight": 3
+            }
+          ]
+        },
+        {
+          "name": "gloomwood:secret",
+          "entries": [
+            {
+              "card": "morrowgaze-moonbound"
+            }
+          ]
+        }
+      ],
+      "slots": [
+        {
+          "name": "common",
+          "pool": "gloomwood:common"
+        },
+        {
+          "name": "common",
+          "pool": "gloomwood:common"
+        },
+        {
+          "name": "common",
+          "pool": "gloomwood:common"
+        },
+        {
+          "name": "uncommon",
+          "pool": "gloomwood:uncommon"
+        },
+        {
+          "name": "rare",
+          "pool": "gloomwood:rare",
+          "upgrade": {
+            "numerator": 1,
+            "denominator": 7,
+            "pool": "gloomwood:mythic",
+            "pity": {
+              "counterKey": "gloomwood:mythic",
+              "threshold": 14
+            },
+            "upgrade": {
+              "numerator": 1,
+              "denominator": 5,
+              "pool": "gloomwood:secret",
+              "pity": {
+                "counterKey": "gloomwood:secret",
+                "threshold": 8
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Skyreach Booster",
+      "pools": [
+        {
+          "name": "skyreach:common",
+          "entries": [
+            {
+              "card": "gale-kite"
+            },
+            {
+              "card": "cloud-ram"
+            },
+            {
+              "card": "sky-skiff"
+            }
+          ],
+          "withoutReplacement": true
+        },
+        {
+          "name": "skyreach:uncommon",
+          "entries": [
+            {
+              "card": "brass-gull"
+            },
+            {
+              "card": "windmill-golem"
+            },
+            {
+              "card": "aether-balloonist"
+            }
+          ],
+          "withoutReplacement": true
+        },
+        {
+          "name": "skyreach:rare",
+          "entries": [
+            {
+              "card": "skyforge-dreadnought"
+            },
+            {
+              "card": "tempest-roc"
+            }
+          ]
+        },
+        {
+          "name": "skyreach:mythic",
+          "entries": [
+            {
+              "card": "zephyra-foil"
+            },
+            {
+              "card": "zephyra",
+              "weight": 4
+            }
+          ]
+        },
+        {
+          "name": "skyreach:secret",
+          "entries": [
+            {
+              "card": "zephyra-stormborn"
+            }
+          ]
+        }
+      ],
+      "slots": [
+        {
+          "name": "common",
+          "pool": "skyreach:common"
+        },
+        {
+          "name": "common",
+          "pool": "skyreach:common"
+        },
+        {
+          "name": "uncommon",
+          "pool": "skyreach:uncommon"
+        },
+        {
+          "name": "uncommon",
+          "pool": "skyreach:uncommon"
+        },
+        {
+          "name": "rare",
+          "pool": "skyreach:rare",
+          "upgrade": {
+            "numerator": 1,
+            "denominator": 6,
+            "pool": "skyreach:mythic",
+            "pity": {
+              "counterKey": "skyreach:mythic",
+              "threshold": 12
+            },
+            "upgrade": {
+              "numerator": 1,
+              "denominator": 4,
+              "pool": "skyreach:secret",
+              "pity": {
+                "counterKey": "skyreach:secret",
+                "threshold": 10
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
