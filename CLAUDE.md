@@ -57,7 +57,7 @@ Every result carries an `OpeningReplayRecord` (§5.4): the algorithm id, the own
 
 ## The public API is frozen
 
-`tests/Fortuitous.Tests/PublicApi/*.approved.txt` pins the surface of each shipped assembly, diffed on every run like the golden files. A failure there is a design decision, not a broken test: something removed breaks every consumer, something added can never be withdrawn. **Default to `internal`** — engine outputs (`OpeningResult`, `OpenedCard`, `CardPool`, `PoolEntry`) and the JSON schema DTOs all have internal construction for this reason.
+`tests/Fortuitous.Tests/PublicApi/*.approved.txt` pins the surface of each shipped assembly, diffed on every run like the golden files; the attribute and classes `Fortuitous.Generators` writes into a consumer's project are pinned by `ContentConstantsGeneratorTests` instead. A failure there is a design decision, not a broken test: something removed breaks every consumer, something added can never be withdrawn. **Default to `internal`** — engine outputs (`OpeningResult`, `OpenedCard`, `CardPool`, `PoolEntry`) and the JSON schema DTOs all have internal construction for this reason.
 
 The `netstandard2.1` promise is checked rather than assumed: `tests/Fortuitous.Consumer.NetStandard21` compiles against the whole public API at `LangVersion 8.0` on every test run, and `PlatformConsumptionTests` asserts target frameworks, the dependency closure, and that serialization resolves through the source-generated context. That last one caught a live regression — **never build a `JsonSerializerOptions` in `Fortuitous.Json`**; settings go on `[JsonSourceGenerationOptions]` and calls name a generated `JsonTypeInfo`. See `docs/PLATFORMS.md`.
 

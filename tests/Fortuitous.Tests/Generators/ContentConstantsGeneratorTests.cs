@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Reflection;
 using Fortuitous.Cards;
 using Fortuitous.Generators;
 using Microsoft.CodeAnalysis;
@@ -120,6 +121,28 @@ public class ContentConstantsGeneratorTests
 
             """.ReplaceLineEndings("\n"),
             source);
+    }
+
+    /// <remarks>
+    /// The attribute is source the generator emits, so no assembly listing covers it, and it is the
+    /// one line every consumer types. It is read from this assembly, where the generator ran.
+    /// </remarks>
+    [Fact]
+    public void The_attribute_consumers_write_is_pinned()
+    {
+        var attribute = typeof(FortuitousContentAttribute);
+        var usage = attribute.GetCustomAttribute<AttributeUsageAttribute>()!;
+        var parameter = Assert.Single(Assert.Single(attribute.GetConstructors()).GetParameters());
+
+        Assert.Equal("Fortuitous.Generators.FortuitousContentAttribute", attribute.FullName);
+        Assert.Equal(typeof(string), parameter.ParameterType);
+        Assert.Equal("file", parameter.Name);
+        Assert.Equal(AttributeTargets.Class, usage.ValidOn);
+        Assert.False(usage.AllowMultiple);
+
+        // Internal, because every project using the generator gets its own copy: public ones would
+        // collide as soon as one such project referenced another.
+        Assert.False(attribute.IsPublic);
     }
 
     [Theory]
