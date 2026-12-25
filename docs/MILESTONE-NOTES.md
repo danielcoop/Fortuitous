@@ -327,6 +327,11 @@ Ordered by how much is lost by skipping it.
 **Exit criteria:** the namespace question is answered either way; nothing that would be harder after
 a 1.0 tag remains undone.
 
+> **Item 4 was reversed on 2026-12-25 (M9.1).** The typed overloads landed beside the string ones, and
+> the string ones were then removed: while both existed, autocomplete and every example still led with
+> strings, so the overloads protected only people who already knew to want them. The enum argument
+> below stands. Reasoning in ARCHITECTURE §3.1.
+
 > **Why enum overloads are not on this list.** They are technically fine — `where T : struct, Enum`
 > compiles at this `LangVersion` — and they fail on three specifics. `Tier.Mythic.ToString()` is
 > `"Mythic"` while all content and examples use `"mythic"`, and `Rarity` compares ordinally, so an

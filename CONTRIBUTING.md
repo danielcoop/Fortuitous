@@ -15,7 +15,7 @@ dotnet test --filter "FullyQualifiedName~Fortuitous.Tests.DeterminismTests"
 dotnet run -c Release --project benchmarks/Fortuitous.Benchmarks
 ```
 
-`Directory.Build.props` sets `TreatWarningsAsErrors` and `EnforceCodeStyleInBuild`, and the three shipped projects set `GenerateDocumentationFile`. So `dotnet build` is also the lint step, the `<see cref>` validator, and the check that every public member is documented — CS1591 is an error here.
+`Directory.Build.props` sets `TreatWarningsAsErrors` and `EnforceCodeStyleInBuild`, and the four shipped projects set `GenerateDocumentationFile`. So `dotnet build` is also the lint step, the `<see cref>` validator, and the check that every public member is documented — CS1591 is an error here.
 
 ## The determinism discipline
 

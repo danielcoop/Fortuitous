@@ -18,6 +18,7 @@ Grouped by component (ARCHITECTURE §8.1), in the order a reader meets them.
 | **Abstract card** | An optional key shared by several printings of "the same card", for the consumer to group by. Core carries it and never reads it | `AbstractCardId` |
 | **Rarity** | A **label** on a printing. It is not a probability; pull odds live in pack slots | `Rarity` |
 | **Rarity ladder** | The catalogue's declared order of rarities, least rare first | `RarityLadder` |
+| **Tag** | A free label on a printing: a cycle, a season, a chase grouping. Means nothing to core; it exists to be filtered on | `Tag` |
 | **Ranked / unranked** | A rarity on the ladder is ranked. One off it (a promo, a basic land) is unranked: you can only select it by naming it, and it never satisfies "rare or better" | `RarityLadder.IsRanked` |
 | **Previous id** (or **alias**) | An id a printing used to have. Lookup resolves it; reusing one for a different card is a build error | `Catalogue.Resolve`, `CardResolution` |
 | **Validation error** | Content that is wrong. The catalogue refuses to build | `CatalogueValidationException` |
@@ -38,6 +39,7 @@ Grouped by component (ARCHITECTURE §8.1), in the order a reader meets them.
 | **Upgrade** | A chance to replace the slot's pool with a better one | `SlotUpgrade` |
 | **Tier** / **upgrade chain** | Upgrades nest: rare → mythic → secret. Each tier's odds are relative to the tier below, and a tier is only **reached** when the tier below fires | `SlotUpgrade.Upgrade` |
 | **Pity rule** | Forces an upgrade after a run of misses, counted per **counter key** | `PityRule` |
+| **Counter key** | Names a pity counter in the player's storage. Saved data: its text must never change | `PityCounterKey` |
 
 ## Collections — `Fortuitous.Collections`
 
@@ -76,5 +78,6 @@ Grouped by component (ARCHITECTURE §8.1), in the order a reader meets them.
 |---|---|
 | **Determinism contract** | Same seed + same content + same algorithm version + same context → same result, on every platform (ARCHITECTURE §5.1) |
 | **Document** | A JSON content file. A **document error** (`JsonContentException`) means the file is wrong and names the path; a **validation error** means the content is wrong |
+| **Generated constant** | A typed value made at compile time from a name in a document, such as `Content.Cards.Mewtwo` ([CONSTANTS.md](CONSTANTS.md)) |
 | **Golden file** | A checked-in expected outcome. If one changes, determinism broke; it is not a test to regenerate |
 | **Side table** | Consumer data such as art, stats or flavour text, kept outside core and keyed by `CardId` |

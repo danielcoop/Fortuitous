@@ -21,6 +21,7 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md) §13. This file is deliberately short
 | M7 | Pay off the redundant rebuild | ✅ Done |
 | M8 | Release preparation | 🚧 One step left, and it is yours |
 | M9 | Close the windows that are closing | ✅ Done |
+| M9.1 | Strongly typed authoring | 🚧 Built; the generator has not been run in Unity |
 | M10 | Tag `1.0.0` | ⬜ To do |
 | M11 | Multi-tier upgrade slots | ✅ Done — landed early |
 | M12 | Individually identifiable instances | ⬜ Planned — [plan](M12-PLAN.md) |
@@ -210,6 +211,20 @@ Ordered by how much is lost by skipping it.
 
 **Done when:** the namespace question is answered either way, and nothing that would be harder after
 a 1.0 tag remains undone.
+
+## M9.1 — Strongly typed authoring 🚧
+
+**Goal.** No raw string where a typed value belongs, decided while removing one is still free.
+
+- [x] String overloads removed from core and `Fortuitous.Scenarios`; `Tag` and `PityCounterKey` added
+- [x] A pool whose filter names something the catalogue does not hold refuses to build
+- [x] `Catalogue.GetCard` / `GetSet` / `TryGetSet`
+- [x] `Fortuitous.Generators` — typed constants from a content document ([CONSTANTS.md](CONSTANTS.md))
+- [x] README, guide and examples author with declared constants
+- [ ] Load the generator in a Unity editor
+
+**Done when:** a misspelt or deleted name is a compile error for JSON content and a load-time error
+for everything else, and no golden file has moved. *Reasoning in ARCHITECTURE §3.1 and §7.1.*
 
 ## M10 — Tag `1.0.0` ⬜
 

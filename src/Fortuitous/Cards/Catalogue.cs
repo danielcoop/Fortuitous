@@ -302,7 +302,7 @@ namespace Fortuitous.Cards
         /// <para>
         /// <b>What this catches is the typo that looks exactly like one.</b> A card authored
         /// <c>"comon"</c> is accepted as an unranked tier, silently never satisfies
-        /// <c>RarityAtLeast("common")</c>, and is simply never drawn — no exception, no empty
+        /// a "common or better" filter, and is simply never drawn — no exception, no empty
         /// pool, because the real commons are still there. That failure is invisible in the
         /// content and invisible at runtime, which is the definition of a load-time suspicion.
         /// </para>

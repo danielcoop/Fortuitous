@@ -28,9 +28,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Deliberately old. A generator runs inside whatever compiler the consumer has, and one
-         built against a newer Roslyn than the host's is silently not loaded. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.0.1" PrivateAssets="all" />
+    <!-- Deliberately old, and the version Unity 6 documents as required. A generator runs inside
+         whatever compiler the consumer has, and one built against a newer Roslyn is not loaded. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.0" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
