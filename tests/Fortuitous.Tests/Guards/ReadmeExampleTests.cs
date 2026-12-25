@@ -34,7 +34,7 @@ public class ReadmeExampleTests
 
         // The counter key the README shows is the one the pack actually declares, so a reader
         // copying it into their storage validation gets the right answer.
-        Assert.Equal(new[] { "mythic" }, pack.PityCounterKeys);
+        Assert.Equal(new[] { Key("mythic") }, pack.PityCounterKeys);
     }
 
     [Fact]

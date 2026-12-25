@@ -9,7 +9,7 @@ namespace Fortuitous.Packs
     public sealed class PackDefinition
     {
         private readonly PackSlot[] _slots;
-        private readonly string[] _pityCounterKeys;
+        private readonly PityCounterKey[] _pityCounterKeys;
 
         /// <summary>Creates a pack from its slots, in the order they are opened and returned.</summary>
         /// <param name="name">The pack's name, used in provenance and diagnostics.</param>
@@ -62,7 +62,7 @@ namespace Fortuitous.Packs
         /// toward id stability.
         /// </para>
         /// </remarks>
-        public IReadOnlyList<string> PityCounterKeys => _pityCounterKeys;
+        public IReadOnlyList<PityCounterKey> PityCounterKeys => _pityCounterKeys;
 
         /// <summary>Renders the pack as <c>Name (n slots)</c>.</summary>
         /// <returns>Text such as <c>Booster (11 slots)</c>.</returns>
@@ -156,9 +156,9 @@ namespace Fortuitous.Packs
         /// Distinct counter keys in slot order. Slot order, not sorted order, because it is the
         /// order an author reading the pack would expect — and because nothing selects on it.
         /// </summary>
-        private static string[] CollectPityCounterKeys(PackSlot[] slots)
+        private static PityCounterKey[] CollectPityCounterKeys(PackSlot[] slots)
         {
-            var keys = new List<string>();
+            var keys = new List<PityCounterKey>();
 
             for (var i = 0; i < slots.Length; i++)
             {
@@ -171,7 +171,7 @@ namespace Fortuitous.Packs
                 {
                     var pity = tier.Pity;
 
-                    if (pity is null || keys.Contains(pity.CounterKey, StringComparer.Ordinal))
+                    if (pity is null || keys.Contains(pity.CounterKey))
                     {
                         continue;
                     }
@@ -180,7 +180,7 @@ namespace Fortuitous.Packs
                 }
             }
 
-            return keys.Count == 0 ? Array.Empty<string>() : keys.ToArray();
+            return keys.Count == 0 ? Array.Empty<PityCounterKey>() : keys.ToArray();
         }
     }
 }

@@ -66,7 +66,7 @@ public static class GoldenContent
             .AddSlot(
                 "rare",
                 builder.Pool("alpha:rare", scope.Rarity("rare")),
-                new SlotUpgrade(1, 8, Chase(catalogue), new PityRule(MythicCounter, threshold: 6)))
+                new SlotUpgrade(1, 8, Chase(catalogue), new PityRule(Key(MythicCounter), threshold: 6)))
             .Build();
     }
 
@@ -94,7 +94,7 @@ public static class GoldenContent
             .AddSlot(
                 "rare",
                 builder.Pool("alpha:rare", scope.Rarity("rare")),
-                new SlotUpgrade(1, 8, Chase(catalogue), new PityRule(MythicCounter, threshold: 6)))
+                new SlotUpgrade(1, 8, Chase(catalogue), new PityRule(Key(MythicCounter), threshold: 6)))
             .Build();
     }
 
@@ -121,13 +121,13 @@ public static class GoldenContent
             1,
             3,
             builder.Pool("alpha:secret", scope.Rarity("promo")),
-            new PityRule(SecretCounter, threshold: 3));
+            new PityRule(Key(SecretCounter), threshold: 3));
 
         var mythic = new SlotUpgrade(
             1,
             4,
             builder.Pool("alpha:mythic", scope.Rarity("mythic")),
-            new PityRule(MythicCounter, threshold: 4),
+            new PityRule(Key(MythicCounter), threshold: 4),
             secret);
 
         return builder

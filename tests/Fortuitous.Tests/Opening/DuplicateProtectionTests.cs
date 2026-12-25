@@ -16,7 +16,7 @@ public class DuplicateProtectionTests
     public void Excluding_owned_cards_yields_something_new()
     {
         var pack = SingleCommonSlot();
-        var collection = new RecordingCardCollection("bulbasaur", "charmander");
+        var collection = new RecordingCardCollection(Id("bulbasaur"), Id("charmander"));
 
         var context = new OpeningContext(collection, duplicateProtection: DuplicateProtection.ExcludeOwned);
 
@@ -26,7 +26,7 @@ public class DuplicateProtectionTests
 
         Assert.Equal("squirtle", result.Cards[0].Card.Id.Value);
         OpeningResultAssert.DuplicateProtection(result, 0, DuplicateProtectionOutcome.Applied);
-        OpeningResultAssert.NoDuplicatesOf(result, "bulbasaur", "charmander");
+        OpeningResultAssert.NoDuplicatesOf(result, Id("bulbasaur"), Id("charmander"));
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class DuplicateProtectionTests
     public void Owning_everything_is_reported_rather_than_thrown()
     {
         var pack = SingleCommonSlot();
-        var collection = new RecordingCardCollection("bulbasaur", "charmander", "squirtle");
+        var collection = new RecordingCardCollection(Id("bulbasaur"), Id("charmander"), Id("squirtle"));
         var context = new OpeningContext(collection, duplicateProtection: DuplicateProtection.ExcludeOwned);
 
         var result = PackOpener.Open(pack, context, RandomSources.AlwaysLowest);
@@ -60,7 +60,7 @@ public class DuplicateProtectionTests
     public void Preferring_new_cards_reweights_without_excluding()
     {
         var pack = SingleCommonSlot();
-        var collection = new RecordingCardCollection("bulbasaur");
+        var collection = new RecordingCardCollection(Id("bulbasaur"));
         var context = new OpeningContext(collection, duplicateProtection: DuplicateProtection.PreferNew(4));
 
         // Weights become 1 (owned) + 4 + 4 = 9. Roll 0 still reaches the owned card, so a
@@ -77,7 +77,7 @@ public class DuplicateProtectionTests
     public void Preferring_new_cards_shifts_the_distribution_the_authored_amount()
     {
         var pack = SingleCommonSlot();
-        var collection = new RecordingCardCollection("bulbasaur");
+        var collection = new RecordingCardCollection(Id("bulbasaur"));
         var context = new OpeningContext(collection, duplicateProtection: DuplicateProtection.PreferNew(4));
 
         var counts = OpeningResultAssert.CountByCardId(
@@ -85,9 +85,9 @@ public class DuplicateProtectionTests
                 PackOpener.Open(pack, context, new Xoshiro256StarStar((ulong)seed))));
 
         // 1 : 4 : 4 out of 9, so roughly 1000 owned against 4000 each for the unowned pair.
-        Assert.InRange(counts["bulbasaur"], 800, 1200);
-        Assert.InRange(counts["charmander"], 3700, 4300);
-        Assert.InRange(counts["squirtle"], 3700, 4300);
+        Assert.InRange(counts[Id("bulbasaur")], 800, 1200);
+        Assert.InRange(counts[Id("charmander")], 3700, 4300);
+        Assert.InRange(counts[Id("squirtle")], 3700, 4300);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class DuplicateProtectionTests
 
         var pack = builder.AddSlot("rare", rares, new SlotUpgrade(1, 8, mythics)).Build();
 
-        var collection = new RecordingCardCollection("charizard");
+        var collection = new RecordingCardCollection(Id("charizard"));
         var context = new OpeningContext(collection, duplicateProtection: DuplicateProtection.ExcludeOwned);
 
         // AlwaysLowest fires the upgrade and would take the upgrade pool's first entry, which
@@ -124,7 +124,7 @@ public class DuplicateProtectionTests
     public void Provenance_names_the_authored_pool_not_the_reshaped_one()
     {
         var pack = SingleCommonSlot();
-        var collection = new RecordingCardCollection("bulbasaur");
+        var collection = new RecordingCardCollection(Id("bulbasaur"));
         var context = new OpeningContext(collection, duplicateProtection: DuplicateProtection.ExcludeOwned);
 
         var result = PackOpener.Open(pack, context, RandomSources.AlwaysLowest);
@@ -137,7 +137,7 @@ public class DuplicateProtectionTests
     {
         var catalogue = TestContent.Catalogue();
         var pack = TestContent.Booster(catalogue);
-        var collection = new RecordingCardCollection("bulbasaur");
+        var collection = new RecordingCardCollection(Id("bulbasaur"));
         var context = new OpeningContext(collection, duplicateProtection: DuplicateProtection.ExcludeOwned);
 
         PackOpener.Open(pack, context, RandomSources.AlwaysHighest);
@@ -152,7 +152,7 @@ public class DuplicateProtectionTests
     public void An_unused_upgrade_pool_is_never_asked_about()
     {
         var pack = TestContent.Booster(TestContent.Catalogue());
-        var collection = new RecordingCardCollection("mewtwo");
+        var collection = new RecordingCardCollection(Id("mewtwo"));
         var context = new OpeningContext(collection, duplicateProtection: DuplicateProtection.ExcludeOwned);
 
         // AlwaysHighest never fires the 1-in-8 upgrade, so the mythic pool is never drawn from.
@@ -165,7 +165,7 @@ public class DuplicateProtectionTests
     public void No_policy_means_the_collection_is_never_read()
     {
         var pack = SingleCommonSlot();
-        var collection = new RecordingCardCollection("bulbasaur");
+        var collection = new RecordingCardCollection(Id("bulbasaur"));
 
         PackOpener.Open(pack, new OpeningContext(collection), RandomSources.AlwaysLowest);
 
@@ -185,7 +185,7 @@ public class DuplicateProtectionTests
     public void Protection_consumes_no_extra_draws()
     {
         var pack = SingleCommonSlot();
-        var collection = new RecordingCardCollection("bulbasaur");
+        var collection = new RecordingCardCollection(Id("bulbasaur"));
         var context = new OpeningContext(collection, duplicateProtection: DuplicateProtection.ExcludeOwned);
 
         // The pool is reshaped before the single selection roll; there is no reject-and-redraw.
@@ -209,7 +209,7 @@ public class DuplicateProtectionTests
 
         var partial = PackOpener.Open(
             pack,
-            new OpeningContext(CardCollections.Owning("bulbasaur"), duplicateProtection: protection),
+            new OpeningContext(CardCollections.Owning(Id("bulbasaur")), duplicateProtection: protection),
             new Xoshiro256StarStar(seed: 5));
 
         // The context is an input to the pure function, so replaying an opening means replaying

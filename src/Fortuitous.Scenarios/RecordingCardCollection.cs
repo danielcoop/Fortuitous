@@ -24,7 +24,7 @@ namespace Fortuitous.Scenarios
         private readonly List<int> _batchSizes = new List<int>();
 
         /// <summary>A collection holding one copy of each named printing.</summary>
-        public RecordingCardCollection(params string[] ownedCardIds)
+        public RecordingCardCollection(params CardId[] ownedCardIds)
         {
             if (ownedCardIds is null)
             {
@@ -44,16 +44,15 @@ namespace Fortuitous.Scenarios
         public IReadOnlyList<int> BatchSizes => _batchSizes;
 
         /// <summary>Adds a copy of a printing.</summary>
-        public RecordingCardCollection Add(string cardId, int count = 1)
+        public RecordingCardCollection Add(CardId cardId, int count = 1)
         {
             if (count <= 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(count), "Count must be greater than zero.");
             }
 
-            var id = new CardId(cardId);
-            _counts.TryGetValue(id, out var current);
-            _counts[id] = current + count;
+            _counts.TryGetValue(cardId, out var current);
+            _counts[cardId] = current + count;
             return this;
         }
 

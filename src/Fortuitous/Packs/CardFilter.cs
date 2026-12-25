@@ -14,31 +14,31 @@ namespace Fortuitous.Packs
     /// <para>
     /// <b>One rule governs composition.</b> Each method <i>adds an alternative</i> within its own
     /// axis, and the four axes are combined with AND. So
-    /// <c>Any.FromSet("emberfall").RarityAtLeast("rare").Rarity("promo")</c> reads as
+    /// <c>Any.FromSet(Sets.Emberfall).RarityAtLeast(Tier.Rare).Rarity(Tier.Promo)</c> reads as
     /// "from Emberfall, and either rare-or-better or a promo".
     /// </para>
     /// <para>
     /// <b>The variant axis is not optional in practice.</b> A generated foil is a separate
     /// printing that inherits its base card's rarity (§2.2), so a filter naming only
-    /// <c>"common"</c> matches the foil commons too — in a real set, M5 measured 162 matches
+    /// <c>common</c> matches the foil commons too — in a real set, M5 measured 162 matches
     /// where 81 were wanted. A pool of non-foil commons is
-    /// <c>Any.FromSet("blb").Rarity("common").WithoutVariant()</c>, and the foil slot that draws
-    /// against it is <c>Any.FromSet("blb").Variant("foil")</c>. See
+    /// <c>Any.FromSet(blb).Rarity(common).WithoutVariant()</c>, and the foil slot that draws
+    /// against it is <c>Any.FromSet(blb).Variant(foil)</c>. See
     /// <see href="https://github.com/danielcoop/Fortuitous/blob/main/docs/M5-FINDINGS.md">M5-FINDINGS</see>,
     /// Finding 2.
     /// </para>
     /// <para>
-    /// <b>Tags are ORed, never ANDed.</b> <c>Tagged("spring", "summer")</c> means either; there
+    /// <b>Tags are ORed, never ANDed.</b> <c>Tagged(spring, summer)</c> means either; there
     /// is deliberately no way to ask for a printing carrying <i>both</i> of two tags. Every
     /// method on this type adds an alternative, and an AND-ing tag method would be the one
     /// exception to that rule — a new design decision, not a missing overload.
     /// </para>
     /// <para>
     /// <b>Comparisons never match an unranked tier.</b> A rarity absent from the catalogue's
-    /// <see cref="RarityLadder"/> is unranked, and <see cref="RarityAtLeast(string)"/> and
-    /// <see cref="RarityBetween(string, string)"/> exclude it. This is deliberately conservative: a promo can
-    /// never leak into a slot that did not name it. The cost is that a slot meaning "anything
-    /// good" silently excludes side tiers — name them with <see cref="Rarity(string[])"/> when you want them.
+    /// <see cref="RarityLadder"/> is unranked, and <see cref="RarityAtLeast"/> and
+    /// <see cref="RarityBetween"/> exclude it. This is deliberately conservative: a promo
+    /// can never leak into a slot that did not name it. The cost is that a slot meaning "anything
+    /// good" silently excludes side tiers — name them with <see cref="Rarity"/> when you want them.
     /// </para>
     /// <para>
     /// Selection walks the catalogue in authoring order, so a filter always produces a pool with
@@ -50,14 +50,14 @@ namespace Fortuitous.Packs
         private static readonly SetId[] NoSets = Array.Empty<SetId>();
         private static readonly RarityClause[] NoRarities = Array.Empty<RarityClause>();
         private static readonly VariantClause[] NoVariants = Array.Empty<VariantClause>();
-        private static readonly string[] NoTags = Array.Empty<string>();
+        private static readonly Tag[] NoTags = Array.Empty<Tag>();
 
         private readonly SetId[] _sets;
         private readonly RarityClause[] _rarities;
         private readonly VariantClause[] _variants;
-        private readonly string[] _tags;
+        private readonly Tag[] _tags;
 
-        private CardFilter(SetId[] sets, RarityClause[] rarities, VariantClause[] variants, string[] tags)
+        private CardFilter(SetId[] sets, RarityClause[] rarities, VariantClause[] variants, Tag[] tags)
         {
             _sets = sets;
             _rarities = rarities;
@@ -72,51 +72,30 @@ namespace Fortuitous.Packs
         /// Adds a set to draw from. A pack belongs to a product, so pools are normally scoped to
         /// one set; without this, a pool spans every set the catalogue holds.
         /// </summary>
-        public CardFilter FromSet(string setId)
+        /// <param name="set">The set's id.</param>
+        /// <returns>A new filter with this set added to the set axis.</returns>
+        /// <exception cref="ArgumentException"><paramref name="set"/> is default-constructed.</exception>
+        public CardFilter FromSet(SetId set)
         {
-            var id = new SetId(setId);
+            if (!set.HasValue)
+            {
+                throw new ArgumentException("Set id must be initialised.", nameof(set));
+            }
 
             for (var i = 0; i < _sets.Length; i++)
             {
-                if (_sets[i] == id)
+                if (_sets[i] == set)
                 {
                     return this;
                 }
             }
 
-            return new CardFilter(Append(_sets, id), _rarities, _variants, _tags);
+            return new CardFilter(Append(_sets, set), _rarities, _variants, _tags);
         }
 
         /// <summary>
         /// Adds rarity tiers by name. This is the only way to reach an unranked tier, and it
         /// works whether or not the tier appears on the ladder.
-        /// </summary>
-        public CardFilter Rarity(params string[] rarities)
-        {
-            if (rarities is null)
-            {
-                throw new ArgumentNullException(nameof(rarities));
-            }
-
-            if (rarities.Length == 0)
-            {
-                throw new ArgumentException("Name at least one rarity tier.", nameof(rarities));
-            }
-
-            var clauses = _rarities;
-
-            for (var i = 0; i < rarities.Length; i++)
-            {
-                clauses = Append(clauses, RarityClause.Exactly(new Rarity(rarities[i])));
-            }
-
-            return new CardFilter(_sets, clauses, _variants, _tags);
-        }
-
-        /// <summary>
-        /// Adds rarity tiers, given as <see cref="Fortuitous.Cards.Rarity"/> values. This is the
-        /// only way to reach an unranked tier, and it works whether or not the tier appears on
-        /// the ladder.
         /// </summary>
         /// <exception cref="ArgumentException">No tier is named, or one is default-constructed.</exception>
         public CardFilter Rarity(params Rarity[] rarities)
@@ -140,19 +119,6 @@ namespace Fortuitous.Packs
 
             return new CardFilter(_sets, clauses, _variants, _tags);
         }
-
-        /// <summary>
-        /// Adds "<paramref name="minimum"/> or better" — the ladder comparison. Unranked tiers
-        /// never match.
-        /// </summary>
-        public CardFilter RarityAtLeast(string minimum) => RarityAtLeast(new Rarity(minimum));
-
-        /// <summary>
-        /// Adds an inclusive ladder range. Expressed as one clause rather than two so it cannot
-        /// be mistaken for the union of its bounds. Unranked tiers never match.
-        /// </summary>
-        public CardFilter RarityBetween(string minimum, string maximum) =>
-            RarityBetween(new Rarity(minimum), new Rarity(maximum));
 
         /// <summary>
         /// Adds "<paramref name="minimum"/> or better" — the ladder comparison. Unranked tiers
@@ -182,15 +148,16 @@ namespace Fortuitous.Packs
             rarity.HasValue ? rarity : throw new ArgumentException("Rarity must be initialised.", parameter);
 
         /// <summary>
-        /// Adds variant descriptors by name — <c>"foil"</c>, <c>"reverse-holo"</c>,
-        /// <c>"alt-art"</c>. Base printings, which carry no descriptor, do not match; add them
+        /// Adds variant descriptors — foil, reverse holo, alternate art. Base printings, which carry no descriptor, do not match; add them
         /// with <see cref="WithoutVariant"/>.
         /// </summary>
         /// <param name="variants">One or more variant descriptors. Naming none is an error.</param>
         /// <returns>A new filter with these alternatives added to the variant axis.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="variants"/> is null.</exception>
-        /// <exception cref="ArgumentException"><paramref name="variants"/> is empty.</exception>
-        public CardFilter Variant(params string[] variants)
+        /// <exception cref="ArgumentException">
+        /// <paramref name="variants"/> is empty, or one is default-constructed.
+        /// </exception>
+        public CardFilter Variant(params VariantDescriptor[] variants)
         {
             if (variants is null)
             {
@@ -206,7 +173,14 @@ namespace Fortuitous.Packs
 
             for (var i = 0; i < variants.Length; i++)
             {
-                clauses = Append(clauses, VariantClause.Exactly(new VariantDescriptor(variants[i])));
+                // A default descriptor is how the base-printing clause is represented, so letting
+                // one through here would silently mean WithoutVariant.
+                if (!variants[i].HasValue)
+                {
+                    throw new ArgumentException("Variant descriptor must be initialised.", nameof(variants));
+                }
+
+                clauses = Append(clauses, VariantClause.Exactly(variants[i]));
             }
 
             return new CardFilter(_sets, _rarities, clauses, _tags);
@@ -226,7 +200,7 @@ namespace Fortuitous.Packs
             new CardFilter(_sets, _rarities, Append(_variants, VariantClause.Base()), _tags);
 
         /// <summary>
-        /// Adds tags by name. A printing matches if it carries <i>any</i> of the tags named
+        /// Adds tags. A printing matches if it carries <i>any</i> of the tags named
         /// across every call — tags are alternatives, never a conjunction.
         /// </summary>
         /// <remarks>
@@ -238,9 +212,9 @@ namespace Fortuitous.Packs
         /// <returns>A new filter with these alternatives added to the tag axis.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="tags"/> is null.</exception>
         /// <exception cref="ArgumentException">
-        /// <paramref name="tags"/> is empty, or contains a null or blank tag.
+        /// <paramref name="tags"/> is empty, or contains a default-constructed tag.
         /// </exception>
-        public CardFilter Tagged(params string[] tags)
+        public CardFilter Tagged(params Tag[] tags)
         {
             if (tags is null)
             {
@@ -256,14 +230,12 @@ namespace Fortuitous.Packs
 
             for (var i = 0; i < tags.Length; i++)
             {
-                var tag = tags[i];
-
-                if (string.IsNullOrWhiteSpace(tag))
+                if (!tags[i].HasValue)
                 {
-                    throw new ArgumentException("A tag must not be null or blank.", nameof(tags));
+                    throw new ArgumentException("Tag must be initialised.", nameof(tags));
                 }
 
-                accumulated = Append(accumulated, tag);
+                accumulated = Append(accumulated, tags[i]);
             }
 
             return new CardFilter(_sets, _rarities, _variants, accumulated);
@@ -310,6 +282,81 @@ namespace Fortuitous.Packs
             }
 
             return matched;
+        }
+
+        /// <summary>
+        /// Describes the first name in this filter that the catalogue has never heard of, or
+        /// null when every name is known (ARCHITECTURE.md §7.1).
+        /// </summary>
+        /// <remarks>
+        /// <b>Each axis is a list of alternatives, so a misspelt one fails silently.</b>
+        /// <c>Rarity(common, uncommmon)</c> still matches the commons, and the pool is simply
+        /// missing a tier — no exception and nothing empty to notice. Types cannot catch it
+        /// either, because a misspelt rarity is a perfectly valid <see cref="Fortuitous.Cards.Rarity"/>.
+        /// <para>
+        /// A rarity is known when it is on the ladder <i>or</i> on a card: a set with no mythics
+        /// yet may still name them. A comparison bound must be on the ladder, because an unranked
+        /// bound can never match anything.
+        /// </para>
+        /// <para>
+        /// Called where a pool is built rather than from <see cref="SelectFrom"/>. Asking a
+        /// catalogue "any foils?" is a fair question with an empty answer; drawing from a pool
+        /// that names something nonexistent is a mistake.
+        /// </para>
+        /// </remarks>
+        internal string? DescribeUnknownName(Catalogue catalogue)
+        {
+            for (var i = 0; i < _sets.Length; i++)
+            {
+                if (!catalogue.TryGetSet(_sets[i], out _))
+                {
+                    return $"set '{_sets[i]}', which the catalogue does not hold";
+                }
+            }
+
+            for (var i = 0; i < _rarities.Length; i++)
+            {
+                var unknown = _rarities[i].DescribeUnknownName(catalogue);
+
+                if (unknown is not null)
+                {
+                    return unknown;
+                }
+            }
+
+            for (var i = 0; i < _variants.Length; i++)
+            {
+                if (!_variants[i].IsKnownTo(catalogue.Cards))
+                {
+                    return $"{_variants[i].Describe()}, which no card carries";
+                }
+            }
+
+            for (var i = 0; i < _tags.Length; i++)
+            {
+                if (!IsKnownTag(_tags[i], catalogue.Cards))
+                {
+                    return $"tag '{_tags[i]}', which no card carries";
+                }
+            }
+
+            return null;
+        }
+
+        private static bool IsKnownTag(Tag tag, IReadOnlyList<CardDefinition> cards)
+        {
+            for (var i = 0; i < cards.Count; i++)
+            {
+                for (var j = 0; j < cards[i].Tags.Count; j++)
+                {
+                    if (cards[i].Tags[j] == tag)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         /// <summary>A readable rendering of the filter, for diagnostics and pool listings.</summary>
@@ -437,7 +484,7 @@ namespace Fortuitous.Packs
                 for (var j = 0; j < tags.Count; j++)
                 {
                     // Ordinal, like every other identifier comparison in the library (§3.1).
-                    if (string.Equals(tags[j], _tags[i], StringComparison.Ordinal))
+                    if (tags[j] == _tags[i])
                     {
                         return true;
                     }
@@ -467,6 +514,25 @@ namespace Fortuitous.Packs
                 _descriptor.HasValue
                     ? variant.HasValue && variant.Value == _descriptor
                     : !variant.HasValue || !variant.Value.HasValue;
+
+            // The base-printing clause names nothing, so there is nothing for it to misspell.
+            internal bool IsKnownTo(IReadOnlyList<CardDefinition> cards)
+            {
+                if (!_descriptor.HasValue)
+                {
+                    return true;
+                }
+
+                for (var i = 0; i < cards.Count; i++)
+                {
+                    if (Matches(cards[i].Variant))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
 
             internal string Describe() =>
                 _descriptor.HasValue ? $"variant '{_descriptor.Value}'" : "base printing";
@@ -509,6 +575,42 @@ namespace Fortuitous.Packs
                 // off-ladder tier out of a comparison filter (§2.5).
                 return ladder.IsAtLeast(rarity, _minimum)
                     && (!_maximum.HasValue || ladder.IsAtLeast(_maximum, rarity));
+            }
+
+            internal string? DescribeUnknownName(Catalogue catalogue)
+            {
+                var ladder = catalogue.RarityLadder;
+
+                if (_exact.HasValue)
+                {
+                    return ladder.IsRanked(_exact) || IsOnACard(_exact, catalogue.Cards)
+                        ? null
+                        : $"rarity '{_exact}', which is not on the rarity ladder and which no card carries";
+                }
+
+                if (!ladder.IsRanked(_minimum))
+                {
+                    return UnrankedBound(_minimum);
+                }
+
+                return _maximum.HasValue && !ladder.IsRanked(_maximum) ? UnrankedBound(_maximum) : null;
+            }
+
+            private static string UnrankedBound(Rarity bound) =>
+                $"rarity '{bound}' in a comparison, but it is not on the rarity ladder, so the comparison can " +
+                "never match";
+
+            private static bool IsOnACard(Rarity rarity, IReadOnlyList<CardDefinition> cards)
+            {
+                for (var i = 0; i < cards.Count; i++)
+                {
+                    if (cards[i].Rarity == rarity)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
             }
 
             internal string Describe()

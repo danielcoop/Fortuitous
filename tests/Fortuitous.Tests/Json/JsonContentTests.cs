@@ -76,8 +76,8 @@ public class JsonContentTests
                 RandomSources.AlwaysHighest).UpdatedPityCounters;
 
             Assert.Equal(
-                fromCode.MissesFor(Golden.GoldenContent.MythicCounter),
-                fromJson.MissesFor(Golden.GoldenContent.MythicCounter));
+                fromCode.MissesFor(Key(Golden.GoldenContent.MythicCounter)),
+                fromJson.MissesFor(Key(Golden.GoldenContent.MythicCounter)));
         }
     }
 
@@ -324,8 +324,8 @@ public class JsonContentTests
 
     private static OpeningContext Context() =>
         new OpeningContext(
-            CardCollections.Owning("alpha-c1", "alpha-r1"),
-            PityCounters.From((Golden.GoldenContent.MythicCounter, 3u)),
+            CardCollections.Owning(Id("alpha-c1"), Id("alpha-r1")),
+            PityCounters.From((Key(Golden.GoldenContent.MythicCounter), 3u)),
             DuplicateProtection.PreferNew(3));
 
     private static string Draw(PackDefinition pack) =>

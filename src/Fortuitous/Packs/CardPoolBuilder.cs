@@ -43,13 +43,13 @@ namespace Fortuitous.Packs
         }
 
         /// <summary>Adds one printing with a relative integer weight.</summary>
-        public CardPoolBuilder Add(string cardId, uint weight = 1) => AddWeighted(One(Lookup(cardId)), weight);
+        public CardPoolBuilder Add(CardId cardId, uint weight = 1) => AddWeighted(One(Lookup(cardId)), weight);
 
         /// <summary>Adds one printing with a relative integer weight.</summary>
         public CardPoolBuilder Add(CardDefinition card, uint weight = 1) => AddWeighted(One(Require(card)), weight);
 
         /// <summary>Adds one printing with an exact share of the pool.</summary>
-        public CardPoolBuilder Add(string cardId, Odds odds) => AddOdds(One(Lookup(cardId)), odds);
+        public CardPoolBuilder Add(CardId cardId, Odds odds) => AddOdds(One(Lookup(cardId)), odds);
 
         /// <summary>Adds one printing with an exact share of the pool.</summary>
         public CardPoolBuilder Add(CardDefinition card, Odds odds) => AddOdds(One(Require(card)), odds);
@@ -357,6 +357,14 @@ namespace Fortuitous.Packs
                 throw new ArgumentNullException(nameof(filter));
             }
 
+            // Before the empty check, because naming the misspelt value is the more useful report.
+            var unknown = filter.DescribeUnknownName(_catalogue);
+
+            if (unknown is not null)
+            {
+                throw new ArgumentException($"Pool '{_name}': the filter names {unknown}.", nameof(filter));
+            }
+
             var matched = filter.SelectFrom(_catalogue);
 
             if (matched.Count == 0)
@@ -369,13 +377,11 @@ namespace Fortuitous.Packs
             return matched;
         }
 
-        private CardDefinition Lookup(string cardId)
+        private CardDefinition Lookup(CardId cardId)
         {
-            var id = new CardId(cardId);
-
-            if (!_catalogue.TryGetCard(id, out var card))
+            if (!_catalogue.TryGetCard(cardId, out var card))
             {
-                throw new ArgumentException($"Pool '{_name}' references unknown card '{id}'.", nameof(cardId));
+                throw new ArgumentException($"Pool '{_name}' references unknown card '{cardId}'.", nameof(cardId));
             }
 
             return card;

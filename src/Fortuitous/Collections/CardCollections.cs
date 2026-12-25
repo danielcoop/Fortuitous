@@ -18,7 +18,7 @@ namespace Fortuitous.Collections
         public static ICardCollection Empty { get; } = new InMemoryCardCollection(new Dictionary<CardId, int>());
 
         /// <summary>One copy of each named printing.</summary>
-        public static ICardCollection Owning(params string[] cardIds)
+        public static ICardCollection Owning(params CardId[] cardIds)
         {
             if (cardIds is null)
             {
@@ -29,7 +29,7 @@ namespace Fortuitous.Collections
 
             for (var i = 0; i < cardIds.Length; i++)
             {
-                var id = new CardId(cardIds[i]);
+                var id = cardIds[i];
                 counts.TryGetValue(id, out var current);
                 counts[id] = current + 1;
             }

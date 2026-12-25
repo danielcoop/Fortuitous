@@ -19,27 +19,6 @@ namespace Fortuitous.Cards
         /// Declares the rarity ordering, least to most rare. Tiers omitted here are unranked and
         /// never satisfy a comparison filter (§2.5).
         /// </summary>
-        public CatalogueBuilder WithRarityLadder(params string[] ascending)
-        {
-            if (ascending is null)
-            {
-                throw new ArgumentNullException(nameof(ascending));
-            }
-
-            var rarities = new Rarity[ascending.Length];
-            for (var i = 0; i < ascending.Length; i++)
-            {
-                rarities[i] = new Rarity(ascending[i]);
-            }
-
-            _rarityLadder = new RarityLadder(rarities);
-            return this;
-        }
-
-        /// <summary>
-        /// Declares the rarity ordering, least to most rare, from tiers a consumer keeps as
-        /// <see cref="Rarity"/> constants rather than repeating as strings.
-        /// </summary>
         /// <exception cref="ArgumentException">A tier is default-constructed.</exception>
         public CatalogueBuilder WithRarityLadder(params Rarity[] ascending)
         {
@@ -58,15 +37,15 @@ namespace Fortuitous.Cards
         /// <param name="configure">Adds the set's printings, in authoring order.</param>
         /// <returns>This builder, for chaining.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="configure"/> is null.</exception>
-        public CatalogueBuilder AddSet(string id, string name, Action<SetBuilder> configure)
+        /// <exception cref="ArgumentException"><paramref name="id"/> is default-constructed.</exception>
+        public CatalogueBuilder AddSet(SetId id, string name, Action<SetBuilder> configure)
         {
             if (configure is null)
             {
                 throw new ArgumentNullException(nameof(configure));
             }
 
-            var setId = new SetId(id);
-            var builder = new SetBuilder(setId, name);
+            var builder = new SetBuilder(id, name);
             configure(builder);
             _sets.Add(builder.Build());
             return this;

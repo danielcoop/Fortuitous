@@ -48,7 +48,7 @@ namespace Fortuitous.Packs
         }
 
         /// <summary>Builds a pool from explicitly named printings and weights.</summary>
-        public CardPool Pool(string name, params (string CardId, uint Weight)[] entries)
+        public CardPool Pool(string name, params (CardId CardId, uint Weight)[] entries)
         {
             if (entries is null || entries.Length == 0)
             {

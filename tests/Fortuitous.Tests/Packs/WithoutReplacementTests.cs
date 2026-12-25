@@ -125,7 +125,7 @@ public class WithoutReplacementTests
         // leaves slots 2 and 3 drawing from a pool where everything remaining is a duplicate —
         // so protection reports itself exhausted rather than silently doing nothing.
         var context = new OpeningContext(
-            CardCollections.Owning("base-c1", "base-c2"),
+            CardCollections.Owning(Id("base-c1"), Id("base-c2")),
             duplicateProtection: DuplicateProtection.ExcludeOwned);
 
         var result = PackOpener.Open(pack, context, RandomSources.AlwaysLowest);

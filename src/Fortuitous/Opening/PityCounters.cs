@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Fortuitous.Cards;
+using Fortuitous.Packs;
 
 namespace Fortuitous.Opening
 {
@@ -19,37 +19,42 @@ namespace Fortuitous.Opening
     /// </remarks>
     public sealed class PityCounters
     {
-        private readonly Dictionary<string, uint> _misses;
-        private readonly string[] _keys;
+        private readonly Dictionary<PityCounterKey, uint> _misses;
+        private readonly PityCounterKey[] _keys;
 
-        private PityCounters(Dictionary<string, uint> misses)
+        private PityCounters(Dictionary<PityCounterKey, uint> misses)
         {
             _misses = misses;
 
-            _keys = new string[misses.Count];
+            _keys = new PityCounterKey[misses.Count];
             misses.Keys.CopyTo(_keys, 0);
 
-            // Sorted ordinally so the exposed key order is stable for display and persistence.
+            // Sorted by the key's own ordinal ordering, so the exposed key order is stable for display and persistence.
             // Nothing in selection reads this ordering.
-            Array.Sort(_keys, StringComparer.Ordinal);
+            Array.Sort(_keys);
         }
 
         /// <summary>No misses recorded against any counter — a player starting fresh.</summary>
-        public static PityCounters None { get; } = new PityCounters(new Dictionary<string, uint>(StringComparer.Ordinal));
+        public static PityCounters None { get; } = new PityCounters(new Dictionary<PityCounterKey, uint>());
 
         /// <summary>Counters restored from storage.</summary>
-        public static PityCounters From(params (string CounterKey, uint Misses)[] counters)
+        public static PityCounters From(params (PityCounterKey CounterKey, uint Misses)[] counters)
         {
             if (counters is null)
             {
                 throw new ArgumentNullException(nameof(counters));
             }
 
-            var misses = new Dictionary<string, uint>(counters.Length, StringComparer.Ordinal);
+            var misses = new Dictionary<PityCounterKey, uint>(counters.Length);
 
             for (var i = 0; i < counters.Length; i++)
             {
-                var key = IdText.Validate(counters[i].CounterKey, nameof(counters), "Pity counter key");
+                var key = counters[i].CounterKey;
+
+                if (!key.HasValue)
+                {
+                    throw new ArgumentException("Pity counter keys must be initialised.", nameof(counters));
+                }
 
                 if (misses.ContainsKey(key))
                 {
@@ -66,14 +71,14 @@ namespace Fortuitous.Opening
         }
 
         /// <summary>The keys carrying a non-zero count, ordered ordinally.</summary>
-        public IReadOnlyList<string> Keys => _keys;
+        public IReadOnlyList<PityCounterKey> Keys => _keys;
 
         /// <summary>How many consecutive misses stand against a counter.</summary>
-        public uint MissesFor(string counterKey)
+        public uint MissesFor(PityCounterKey counterKey)
         {
-            if (counterKey is null)
+            if (!counterKey.HasValue)
             {
-                throw new ArgumentNullException(nameof(counterKey));
+                throw new ArgumentException("Pity counter key must be initialised.", nameof(counterKey));
             }
 
             _misses.TryGetValue(counterKey, out var misses);
@@ -85,10 +90,10 @@ namespace Fortuitous.Opening
         public override string ToString() => _keys.Length == 0 ? "no pity counters" : $"{_keys.Length} pity counter(s)";
 
         /// <summary>Starts a mutable copy for one opening to update.</summary>
-        internal Dictionary<string, uint> ToMutable() =>
-            new Dictionary<string, uint>(_misses, StringComparer.Ordinal);
+        internal Dictionary<PityCounterKey, uint> ToMutable() =>
+            new Dictionary<PityCounterKey, uint>(_misses);
 
-        internal static PityCounters FromMutable(Dictionary<string, uint>? misses, PityCounters unchanged)
+        internal static PityCounters FromMutable(Dictionary<PityCounterKey, uint>? misses, PityCounters unchanged)
         {
             if (misses is null)
             {
@@ -96,7 +101,7 @@ namespace Fortuitous.Opening
             }
 
             // Drop zeroed counters so a reset counter does not persist as noise.
-            var kept = new Dictionary<string, uint>(misses.Count, StringComparer.Ordinal);
+            var kept = new Dictionary<PityCounterKey, uint>(misses.Count);
 
             foreach (var entry in misses)
             {
