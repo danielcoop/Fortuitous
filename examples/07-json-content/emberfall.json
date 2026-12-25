@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 2,
+  "rarityLadder": ["common", "uncommon", "rare", "mythic"],
+
+  "sets": [
+    {
+      "id": "emberfall",
+      "name": "Emberfall",
+      "cards": [
+        { "id": "ember-001", "name": "Ember Moth",   "rarity": "common", "tags": ["insect"] },
+        { "id": "ember-002", "name": "Cinder Vole",  "rarity": "common", "tags": ["beast"] },
+        { "id": "ember-003", "name": "Ash Newt",     "rarity": "common", "tags": ["beast"] },
+        { "id": "ember-010", "name": "Kiln Warden",  "rarity": "uncommon" },
+        { "id": "ember-011", "name": "Flue Serpent", "rarity": "uncommon" },
+
+        // A renamed printing: collections saved under the old id keep resolving.
+        { "id": "ember-020", "name": "Obsidian Colossus", "rarity": "rare",
+          "previousIds": ["obsidian-giant"] },
+
+        // Variants are GENERATED here rather than written out by hand. Each becomes a separate
+        // printing sitting immediately after its base card, inheriting name, rarity, tags and
+        // abstract card — and never previousIds, which would make two printings claim one
+        // retired id.
+        { "id": "ember-030", "name": "Ignis, the First Flame", "rarity": "mythic",
+          "abstractCard": "ignis",
+          "variants": [
+            { "variant": "foil" },
+            { "variant": "alt-art", "idSuffix": "-showcase", "name": "Ignis, Showcase" }
+          ] },
+
+        { "id": "ember-090", "name": "Ignis, Unbound", "rarity": "secret" }
+      ]
+    }
+  ],
+
+  "packs": [
+    {
+      "name": "Emberfall Booster",
+      "pools": [
+        // (a) a filter at a flat weight
+        { "name": "commons",
+          "filter": { "sets": ["emberfall"], "rarities": ["common"] } },
+
+        // ...and the same, drawing without replacement, so one pack never repeats a common
+        { "name": "commons-distinct",
+          "filter": { "sets": ["emberfall"], "rarities": ["common"] },
+          "withoutReplacement": true },
+
+        // (b) explicit entries and integer weights
+        { "name": "uncommons",
+          "entries": [
+            { "card": "ember-010", "weight": 3 },
+            { "card": "ember-011" }
+          ] },
+
+        { "name": "rares",
+          "filter": { "sets": ["emberfall"], "rarities": ["rare"] } },
+
+        // (c) exact odds with a remainder: the foil is 1 in 6 of this pool, and the base
+        //     printings share what is left
+        { "name": "mythics",
+          "odds": [ { "card": "ember-030-foil", "oneIn": 6 } ],
+          "rest": { "sets": ["emberfall"], "rarities": ["mythic"], "withoutVariant": true } },
+
+        { "name": "secrets",
+          "filter": { "sets": ["emberfall"], "rarities": ["secret"] } }
+      ],
+
+      "slots": [
+        { "name": "common", "pool": "commons-distinct", "count": 3 },
+        { "name": "uncommon", "pool": "uncommons" },
+        { "name": "rare", "pool": "rares",
+
+          // Schema version 2: an upgrade may nest an upgrade. Each tier's odds are relative to
+          // the tier below, and each carries its own guarantee.
+          "upgrade": {
+            "numerator": 1, "denominator": 4, "pool": "mythics",
+            "pity": { "counterKey": "mythic", "threshold": 5 },
+            "upgrade": {
+              "numerator": 1, "denominator": 3, "pool": "secrets",
+              "pity": { "counterKey": "secret", "threshold": 4 }
+            }
+          } }
+      ]
+    }
+  ]
+}

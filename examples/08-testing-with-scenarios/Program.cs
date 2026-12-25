@@ -15,35 +15,35 @@ using Fortuitous.Scenarios;
 // ---------------------------------------------------------------------------------------------
 
 var catalogue = new CatalogueBuilder()
-    .WithRarityLadder("common", "uncommon", "rare", "mythic")
-    .AddSet("emberfall", "Emberfall", set => set
-        .AddCard("ember-001", "Ember Moth", "common")
-        .AddCard("ember-002", "Cinder Vole", "common")
-        .AddCard("ember-003", "Ash Newt", "common")
-        .AddCard("ember-010", "Kiln Warden", "uncommon")
-        .AddCard("ember-011", "Flue Serpent", "uncommon")
-        .AddCard("ember-020", "Forge Herald", "rare")
-        .AddCard("ember-021", "Slag Colossus", "rare")
-        .AddCard("ember-030", "Ignis, the First Flame", "mythic")
-        .AddCard("ember-090", "Ignis, Unbound", "secret"))
+    .WithRarityLadder(Tiers.Common, Tiers.Uncommon, Tiers.Rare, Tiers.Mythic)
+    .AddSet(Sets.Emberfall, "Emberfall", set => set
+        .AddCard(new("ember-001"), "Ember Moth", Tiers.Common)
+        .AddCard(new("ember-002"), "Cinder Vole", Tiers.Common)
+        .AddCard(new("ember-003"), "Ash Newt", Tiers.Common)
+        .AddCard(new("ember-010"), "Kiln Warden", Tiers.Uncommon)
+        .AddCard(new("ember-011"), "Flue Serpent", Tiers.Uncommon)
+        .AddCard(new("ember-020"), "Forge Herald", Tiers.Rare)
+        .AddCard(new("ember-021"), "Slag Colossus", Tiers.Rare)
+        .AddCard(new("ember-030"), "Ignis, the First Flame", Tiers.Mythic)
+        .AddCard(new("ember-090"), "Ignis, Unbound", Tiers.Secret))
     .Build();
 
 var builder = new PackDefinitionBuilder(catalogue, "Emberfall Booster");
-var emberfall = CardFilter.Any.FromSet("emberfall");
+var emberfall = CardFilter.Any.FromSet(Sets.Emberfall);
 
-var commons = builder.Pool("commons", emberfall.Rarity("common"));
-var secrets = new SlotUpgrade(1, 3, builder.Pool("secrets", emberfall.Rarity("secret")), null, null);
+var commons = builder.Pool("commons", emberfall.Rarity(Tiers.Common));
+var secrets = new SlotUpgrade(1, 3, builder.Pool("secrets", emberfall.Rarity(Tiers.Secret)), null, null);
 var mythics = new SlotUpgrade(
     1,
     8,
-    builder.Pool("mythics", emberfall.Rarity("mythic")),
-    new PityRule("mythic", threshold: 4),
+    builder.Pool("mythics", emberfall.Rarity(Tiers.Mythic)),
+    new PityRule(Pity.Mythic, threshold: 4),
     secrets);
 
 var pack = builder
     .AddSlots(2, "common", commons)
-    .AddSlot("uncommon", builder.Pool("uncommons", emberfall.Rarity("uncommon")))
-    .AddSlot("rare", builder.Pool("rares", emberfall.Rarity("rare")), mythics)
+    .AddSlot("uncommon", builder.Pool("uncommons", emberfall.Rarity(Tiers.Uncommon)))
+    .AddSlot("rare", builder.Pool("rares", emberfall.Rarity(Tiers.Rare)), mythics)
     .Build();
 
 Section("Force a mechanic without caring which card results");
@@ -81,7 +81,12 @@ Test("a scripted opening produces exactly the pack the script describes", () =>
     var result = PackOpener.Open(pack, OpeningContext.Empty, script);
 
     OpeningResultAssert.CardCount(result, 4);
-    OpeningResultAssert.CardIdsInSlotOrder(result, "ember-001", "ember-002", "ember-010", "ember-030");
+    OpeningResultAssert.CardIdsInSlotOrder(
+        result,
+        new CardId("ember-001"),
+        new CardId("ember-002"),
+        new CardId("ember-010"),
+        new CardId("ember-030"));
     OpeningResultAssert.UpgradedToTier(result, 3, tier: 1);
 
     Note($"the script was consumed exactly: {script.Consumed} draws");
@@ -137,31 +142,31 @@ Test("bad-luck protection pays out on the fourth attempt", () =>
 {
     // Three misses stand; the threshold is four. AlwaysHighest guarantees the roll misses, so
     // the only thing that can produce an upgrade here is the guarantee.
-    var context = new OpeningContext(CardCollections.Empty, PityCounters.From(("mythic", 3u)));
+    var context = new OpeningContext(CardCollections.Empty, PityCounters.From((Pity.Mythic, 3u)));
     var result = PackOpener.Open(pack, context, RandomSources.AlwaysHighest);
 
     OpeningResultAssert.UpgradedByPity(result, slotIndex: 3);
-    OpeningResultAssert.PityMisses(result, "mythic", 0);   // firing resets it
+    OpeningResultAssert.PityMisses(result, Pity.Mythic, 0);   // firing resets it
 });
 
 Test("duplicate protection is reported on the card it touched", () =>
 {
     var context = new OpeningContext(
-        CardCollections.Owning("ember-001", "ember-002"),
+        CardCollections.Owning(new CardId("ember-001"), new CardId("ember-002")),
         PityCounters.None,
         DuplicateProtection.ExcludeOwned);
 
     var result = PackOpener.Open(pack, context, RandomSources.AlwaysLowest);
 
     OpeningResultAssert.DuplicateProtection(result, 0, DuplicateProtectionOutcome.Applied);
-    OpeningResultAssert.NoDuplicatesOf(result, "ember-001", "ember-002");
+    OpeningResultAssert.NoDuplicatesOf(result, new CardId("ember-001"), new CardId("ember-002"));
 });
 
 Test("two openings from the same inputs match on cards AND provenance", () =>
 {
     var context = new OpeningContext(
-        CardCollections.Owning("ember-001"),
-        PityCounters.From(("mythic", 2u)),
+        CardCollections.Owning(new CardId("ember-001")),
+        PityCounters.From((Pity.Mythic, 2u)),
         DuplicateProtection.PreferNew(3));
 
     // Matches compares the cards, the pool each came from, the upgrade source and the tier —
@@ -232,7 +237,7 @@ Console.WriteLine("  CountByCardId over the same 20,000 openings:");
 
 foreach (var card in catalogue.Cards)
 {
-    if (counts.TryGetValue(card.Id.Value, out var count))
+    if (counts.TryGetValue(card.Id, out var count))
     {
         Console.WriteLine($"    {card.Id.Value,-12} {count,7}");
     }
@@ -243,8 +248,8 @@ Section("RecordingCardCollection: seeing an N+1 that no result would reveal");
 // The engine must ask a collection about a POOL, once, rather than about each candidate card.
 // Nothing in an OpeningResult would ever show the difference — but against a real database it
 // is the difference between one query and hundreds per pack.
-var recording = new RecordingCardCollection("ember-001", "ember-020");
-recording.Add("ember-002", count: 3);
+var recording = new RecordingCardCollection(new CardId("ember-001"), new CardId("ember-020"));
+recording.Add(new CardId("ember-002"), count: 3);
 
 var protectedContext = new OpeningContext(recording, PityCounters.None, DuplicateProtection.ExcludeOwned);
 PackOpener.Open(pack, protectedContext, RandomSources.AlwaysLowest);
@@ -344,4 +349,26 @@ internal partial class Program
     private static int Failed { get; set; }
 
     private static List<string> Notes { get; } = new();
+}
+
+/// <summary>Every set, named once.</summary>
+static class Sets
+{
+    public static readonly SetId Emberfall = new("emberfall");
+}
+
+/// <summary>Every rarity tier, named once.</summary>
+static class Tiers
+{
+    public static readonly Rarity Common = new("common");
+    public static readonly Rarity Uncommon = new("uncommon");
+    public static readonly Rarity Rare = new("rare");
+    public static readonly Rarity Mythic = new("mythic");
+    public static readonly Rarity Secret = new("secret");
+}
+
+/// <summary>Persisted counter keys: rename a field freely, never its text.</summary>
+static class Pity
+{
+    public static readonly PityCounterKey Mythic = new("mythic");
 }

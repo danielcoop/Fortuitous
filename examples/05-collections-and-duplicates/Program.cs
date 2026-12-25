@@ -13,26 +13,26 @@ using Fortuitous.Randomness;
 // ---------------------------------------------------------------------------------------------
 
 var catalogue = new CatalogueBuilder()
-    .WithRarityLadder("common", "uncommon", "rare", "mythic")
-    .AddSet("emberfall", "Emberfall", set => set
-        .AddCard("ember-001", "Ember Moth", "common")
-        .AddCard("ember-002", "Cinder Vole", "common")
-        .AddCard("ember-003", "Ash Newt", "common")
-        .AddCard("ember-004", "Soot Finch", "common")
-        .AddCard("ember-010", "Kiln Warden", "uncommon")
-        .AddCard("ember-011", "Flue Serpent", "uncommon")
-        .AddCard("ember-020", "Forge Herald", "rare")
-        .AddCard("ember-021", "Slag Colossus", "rare"))
+    .WithRarityLadder(Tiers.Common, Tiers.Uncommon, Tiers.Rare, Tiers.Mythic)
+    .AddSet(Sets.Emberfall, "Emberfall", set => set
+        .AddCard(new("ember-001"), "Ember Moth", Tiers.Common)
+        .AddCard(new("ember-002"), "Cinder Vole", Tiers.Common)
+        .AddCard(new("ember-003"), "Ash Newt", Tiers.Common)
+        .AddCard(new("ember-004"), "Soot Finch", Tiers.Common)
+        .AddCard(new("ember-010"), "Kiln Warden", Tiers.Uncommon)
+        .AddCard(new("ember-011"), "Flue Serpent", Tiers.Uncommon)
+        .AddCard(new("ember-020"), "Forge Herald", Tiers.Rare)
+        .AddCard(new("ember-021"), "Slag Colossus", Tiers.Rare))
     .Build();
 
 var builder = new PackDefinitionBuilder(catalogue, "Emberfall Booster");
-var emberfall = CardFilter.Any.FromSet("emberfall");
-var commons = builder.Pool("commons", emberfall.Rarity("common"));
+var emberfall = CardFilter.Any.FromSet(Sets.Emberfall);
+var commons = builder.Pool("commons", emberfall.Rarity(Tiers.Common));
 
 var pack = builder
     .AddSlots(3, "common", commons)
-    .AddSlot("uncommon", builder.Pool("uncommons", emberfall.Rarity("uncommon")))
-    .AddSlot("rare", builder.Pool("rares", emberfall.Rarity("rare")))
+    .AddSlot("uncommon", builder.Pool("uncommons", emberfall.Rarity(Tiers.Uncommon)))
+    .AddSlot("rare", builder.Pool("rares", emberfall.Rarity(Tiers.Rare)))
     .Build();
 
 Section("ICardCollection is the whole of what the library asks of your storage");
@@ -44,9 +44,9 @@ Section("ICardCollection is the whole of what the library asks of your storage")
 // loop. The engine asks once per pool per opening instead, so a real implementation is a single
 // `WHERE card_id IN (...)`.
 var saveFile = new SaveFileCollection();
-saveFile.Record("ember-001", 3);
-saveFile.Record("ember-002", 1);
-saveFile.Record("ember-020", 2);
+saveFile.Record(new CardId("ember-001"), 3);
+saveFile.Record(new CardId("ember-002"), 1);
+saveFile.Record(new CardId("ember-020"), 2);
 
 Console.WriteLine("  A save-file-backed collection (see the bottom of this file):");
 Console.WriteLine($"    asked about the commons pool ({commons.CardIds.Count} ids) ->");
@@ -62,7 +62,7 @@ Section("Collections and owned-card sets you do not have to write");
 
 // For tests, prototypes and the "player owns nothing" case.
 var nobody = CardCollections.Empty;
-var someone = CardCollections.Owning("ember-001", "ember-002");
+var someone = CardCollections.Owning(new CardId("ember-001"), new CardId("ember-002"));
 var counted = CardCollections.FromCounts(new[]
 {
     new KeyValuePair<CardId, int>(new CardId("ember-001"), 4),
@@ -99,7 +99,7 @@ Section("The same seed, three policies: the context is an INPUT");
 // selection roll, which changes the pool's total weight, which changes the bound handed to the
 // generator. So the same seed under a different collection is a legitimately different opening
 // — and replaying an opening means replaying the context alongside the seed.
-var player = CardCollections.Owning("ember-001", "ember-002", "ember-010", "ember-020");
+var player = CardCollections.Owning(new CardId("ember-001"), new CardId("ember-002"), new CardId("ember-010"), new CardId("ember-020"));
 
 Console.WriteLine("  player owns: ember-001, ember-002, ember-010, ember-020");
 Console.WriteLine();
@@ -129,7 +129,7 @@ Section("Exhausted: the player already owns everything the slot could offer");
 // ExcludeOwned cannot exclude everything, so when a pool is fully owned the engine draws
 // anyway and SAYS SO on the card. Failing instead would turn a completed collection into an
 // error, and silently dropping the protection would be a lie.
-var completionist = CardCollections.Owning("ember-001", "ember-002", "ember-003", "ember-004");
+var completionist = CardCollections.Owning(new CardId("ember-001"), new CardId("ember-002"), new CardId("ember-003"), new CardId("ember-004"));
 
 var exhausted = PackOpener.Open(
     pack,
@@ -223,14 +223,14 @@ static void Section(string title)
 /// </remarks>
 internal sealed class SaveFileCollection : ICardCollection
 {
-    private readonly Dictionary<string, int> _counts = new(StringComparer.Ordinal);
+    private readonly Dictionary<CardId, int> _counts = new();
 
-    internal void Record(string cardId, int count) => _counts[cardId] = count;
+    internal void Record(CardId cardId, int count) => _counts[cardId] = count;
 
     internal void Add(CardId id)
     {
-        _counts.TryGetValue(id.Value, out var count);
-        _counts[id.Value] = count + 1;
+        _counts.TryGetValue(id, out var count);
+        _counts[id] = count + 1;
     }
 
     public OwnedCards GetOwned(IReadOnlyList<CardId> ids)
@@ -242,7 +242,7 @@ internal sealed class SaveFileCollection : ICardCollection
         // on an unspecified order.
         for (var i = 0; i < ids.Count; i++)
         {
-            if (_counts.TryGetValue(ids[i].Value, out var count) && count > 0)
+            if (_counts.TryGetValue(ids[i], out var count) && count > 0)
             {
                 owned.Add(new KeyValuePair<CardId, int>(ids[i], count));
             }
@@ -250,4 +250,19 @@ internal sealed class SaveFileCollection : ICardCollection
 
         return OwnedCards.FromCounts(owned);
     }
+}
+
+/// <summary>Every set, named once.</summary>
+static class Sets
+{
+    public static readonly SetId Emberfall = new("emberfall");
+}
+
+/// <summary>Every rarity tier, named once.</summary>
+static class Tiers
+{
+    public static readonly Rarity Common = new("common");
+    public static readonly Rarity Uncommon = new("uncommon");
+    public static readonly Rarity Rare = new("rare");
+    public static readonly Rarity Mythic = new("mythic");
 }

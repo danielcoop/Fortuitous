@@ -81,7 +81,7 @@ namespace PackOpening
                 return rank;
             }
 
-            return rarity.Value == "secret" ? Catalogue.RarityLadder.Ranked.Count : 0;
+            return rarity == GameContent.Tiers.Secret ? Catalogue.RarityLadder.Ranked.Count : 0;
         }
 
         private OpeningContext Context() =>
@@ -142,7 +142,7 @@ namespace PackOpening
         public IReadOnlyList<PityMeter> PityMeters(string setId)
         {
             var meters = new List<PityMeter>();
-            var seen = new List<string>();
+            var seen = new List<PityCounterKey>();
             foreach (var slot in PackFor(setId).Slots)
             {
                 for (var tier = slot.Upgrade; tier != null; tier = tier.Upgrade)
