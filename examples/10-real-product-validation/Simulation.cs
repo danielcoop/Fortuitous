@@ -116,7 +116,7 @@ internal sealed class Simulation
     {
         // The season is a tag on the printing. CardFilter has no tag axis, so the pack could not
         // select on it — but a consumer reading results back certainly can.
-        var season = card.Tags.Count > 0 ? card.Tags[0] : "unknown";
+        var season = card.Tags.Count > 0 ? card.Tags[0].Value : "unknown";
 
         _landsBySeason.TryGetValue(season, out var count);
         _landsBySeason[season] = count + 1;

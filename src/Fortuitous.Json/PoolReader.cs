@@ -111,7 +111,7 @@ namespace Fortuitous.Json
             for (var i = 0; i < entries.Count; i++)
             {
                 builder.Add(
-                    ContentReader.Require(entries[i].Card, $"{path}.entries[{i}].card"),
+                    ContentReader.ReadCardId(entries[i].Card, $"{path}.entries[{i}].card"),
                     entries[i].Weight ?? 1);
             }
         }
@@ -139,7 +139,7 @@ namespace Fortuitous.Json
 
                 if (line.Card is not null)
                 {
-                    builder.Add(line.Card, share);
+                    builder.Add(ContentReader.ReadCardId(line.Card, $"{linePath}.card"), share);
                 }
                 else if (line.Filter is not null)
                 {

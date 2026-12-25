@@ -28,8 +28,14 @@ keep their own. Which type lives where is in [ARCHITECTURE §8.1](docs/ARCHITECT
 
 ### Content authoring
 
-- `CardId`, `SetId`, `Rarity`, `VariantDescriptor`, `AbstractCardId` — validated value types with
-  ordinal comparison throughout.
+- **Every authoring method takes a typed value, and none takes a string**: `CardId`, `SetId`,
+  `Rarity`, `VariantDescriptor`, `AbstractCardId`, `Tag`, `PityCounterKey`. Text enters through their
+  constructors or through a JSON document, and nowhere else.
+- **A pool whose filter names something the catalogue does not hold refuses to build**, naming it —
+  including one misspelt name among several, which would otherwise build a pool missing a tier.
+- `Catalogue.GetCard` and `GetSet` for names your code expects to exist, beside `TryGetCard` and
+  `TryGetSet` for ids that arrive from storage.
+- All seven are validated value types with ordinal comparison throughout.
 - `CardDefinition` as a **printing**: 1:1 with a set. Variants (foil, alt-art) are separate
   printings linked by an optional `AbstractCardId`, not an orthogonal axis.
 - `Catalogue` with load-time validation: duplicate ids, cross-set mismatches and alias collisions
@@ -37,9 +43,6 @@ keep their own. Which type lives where is in [ARCHITECTURE §8.1](docs/ARCHITECT
 - **Card id aliases** (`previousIds`) with silent lookup fallback, explicit `Resolve` reporting
   redirection, and load-time collision detection — the one failure mode that otherwise corrupts a
   persisted collection silently.
-- `Rarity` overloads beside every string-taking rarity method — `WithRarityLadder`, `AddCard`,
-  `CardFilter.Rarity`, `RarityAtLeast`, `RarityBetween` — so tier names can live as constants in one
-  place. Deliberately not enum overloads: renaming an enum member silently stops it matching content.
 - `RarityLadder` for declared ordering, with unranked side tiers that never satisfy a comparison
   filter.
 - Load-time diagnostics for the mistakes that are otherwise invisible: `CaseOnlyIdCollision`,
@@ -97,6 +100,13 @@ keep their own. Which type lives where is in [ARCHITECTURE §8.1](docs/ARCHITECT
   it needs, rather than loading here and being silently misread by the build it claims to target.
   `JsonContent.SchemaVersion` is the version this build writes and the newest it reads.
 
+### Compile-time constants
+
+- `Fortuitous.Generators` — a source generator that turns a JSON content document into typed
+  constants: `Content.Cards.Mewtwo`, `Content.Sets.Base`, `Content.PityCounters.Mythic`. A misspelt or
+  deleted name is a compile error. Ships as an analyzer and adds nothing to the build output. Not yet
+  run in a Unity editor ([docs/CONSTANTS.md](docs/CONSTANTS.md)).
+
 ### Test support
 
 - `Fortuitous.Scenarios` — `ScriptedRandomSource`, `RandomSources.AlwaysLowest`/`AlwaysHighest`,
@@ -105,18 +115,15 @@ keep their own. Which type lives where is in [ARCHITECTURE §8.1](docs/ARCHITECT
 
 ### Platform
 
-- All three packages target `netstandard2.1` for Unity and Godot. Core takes **no** package
+- The three runtime packages target `netstandard2.1` for Unity and Godot. Core takes **no** package
   dependencies.
 - A `netstandard2.1` consumer project at `LangVersion 8.0` compiles against the whole public API on
   every test run, so the promise is checked rather than asserted.
 
 ### Known limitations
 
-- **A slot carries at most one upgrade tier.** Three-deep chase slots (rare → mythic → secret) must
-  be flattened into a single weighted pool, which costs per-tier provenance and means only one tier
-  per slot can carry a `PityRule`.
-- **The replay record carries no content identifier.** Three of the contract's four terms are
-  recorded; content is the consumer's to persist. See [docs/VERSIONING.md](docs/VERSIONING.md).
+- **Core cannot identify content for you.** The replay record carries a content id only if you supply
+  one through `OpeningContext.WithContentId`.
 - **`Xoshiro256StarStar` is stateful and not thread-safe.** Use one generator per opening; never
   share one across concurrent openings.
 - **`AbstractCardId` carries no stability guarantee.** Resolved deliberately — see below.

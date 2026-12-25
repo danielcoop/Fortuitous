@@ -101,7 +101,7 @@ public class RealisticBoosterTests
                 pityUpgrades++;
             }
 
-            Assert.True(counters.MissesFor(MythicCounter) < 12);
+            Assert.True(counters.MissesFor(Key(MythicCounter)) < 12);
         }
 
         Assert.Equal(2, pityUpgrades);
@@ -158,8 +158,8 @@ public class RealisticBoosterTests
         var pack = Booster(catalogue);
 
         var context = new OpeningContext(
-            CardCollections.Owning("bulbasaur", "charizard"),
-            PityCounters.From((MythicCounter, 7u)),
+            CardCollections.Owning(Id("bulbasaur"), Id("charizard")),
+            PityCounters.From((Key(MythicCounter), 7u)),
             DuplicateProtection.PreferNew(3));
 
         var original = PackOpener.Open(pack, context, new Xoshiro256StarStar(seed: 20260829));
@@ -183,7 +183,7 @@ public class RealisticBoosterTests
             .AddSlot(
                 "rare",
                 builder.Pool("base:rare", scope.Rarity("rare")),
-                new SlotUpgrade(1, 8, ChasePool(catalogue), new PityRule(MythicCounter, threshold: 12)))
+                new SlotUpgrade(1, 8, ChasePool(catalogue), new PityRule(Key(MythicCounter), threshold: 12)))
             .Build();
     }
 

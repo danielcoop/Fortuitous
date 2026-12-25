@@ -7,6 +7,9 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <!-- Drives the constants generator directly, to test what it reports. Newer than the version
+         the generator is built against, as a consumer's compiler will be. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
@@ -14,6 +17,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="Fortuitous.Tests.StringAuthoring" Static="true" />
   </ItemGroup>
 
   <ItemGroup>
@@ -31,6 +35,17 @@
        DeviceSmokeCheckTests and platforms/README.md. -->
   <ItemGroup>
     <ProjectReference Include="..\..\platforms\shared\Fortuitous.SmokeCheck.csproj" />
+  </ItemGroup>
+
+  <!-- The constants generator, twice over: as an analyzer, so it runs on this project the way it
+       runs on a consumer's, and as a reference, so its diagnostics can be tested. The documents are
+       the repository's real ones; see Generators/GeneratedConstantsTests. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Fortuitous.Generators\Fortuitous.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="true" />
+    <AdditionalFiles Include="..\..\platforms\shared\alpha.json" />
+    <AdditionalFiles Include="..\..\examples\10-real-product-validation\bloomburrow.json" />
   </ItemGroup>
 
 </Project>

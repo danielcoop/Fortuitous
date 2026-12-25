@@ -1,0 +1,9 @@
+# Public API of FortuitousGenerators
+#
+# Everything listed here is a permanent v1 commitment. A line removed or
+# changed is a breaking change; a line added is a new commitment.
+# Regenerate with FORTUITOUS_REGENERATE_PUBLIC_API=1 once the change is intended.
+
+sealed class Fortuitous.Generators.ContentConstantsGenerator : Microsoft.CodeAnalysis.IIncrementalGenerator
+    .ctor()
+    void Initialize(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext context)

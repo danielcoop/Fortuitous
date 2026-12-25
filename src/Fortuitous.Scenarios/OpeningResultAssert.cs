@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Cards;
 using Fortuitous.Opening;
+using Fortuitous.Packs;
 
 namespace Fortuitous.Scenarios
 {
@@ -26,7 +28,7 @@ namespace Fortuitous.Scenarios
         }
 
         /// <summary>Asserts the card ids drawn, in slot order.</summary>
-        public static void CardIdsInSlotOrder(OpeningResult result, params string[] expected)
+        public static void CardIdsInSlotOrder(OpeningResult result, params CardId[] expected)
         {
             Require(result);
 
@@ -35,10 +37,10 @@ namespace Fortuitous.Scenarios
                 throw new ArgumentNullException(nameof(expected));
             }
 
-            var actual = new string[result.Cards.Count];
+            var actual = new CardId[result.Cards.Count];
             for (var i = 0; i < result.Cards.Count; i++)
             {
-                actual[i] = result.Cards[i].Card.Id.Value;
+                actual[i] = result.Cards[i].Card.Id;
             }
 
             if (actual.Length != expected.Length)
@@ -50,7 +52,7 @@ namespace Fortuitous.Scenarios
 
             for (var i = 0; i < expected.Length; i++)
             {
-                if (!string.Equals(actual[i], expected[i], StringComparison.Ordinal))
+                if (actual[i] != expected[i])
                 {
                     throw new OpeningAssertionException(
                         $"Card at slot {i} was '{actual[i]}' but '{expected[i]}' was expected. " +
@@ -151,7 +153,7 @@ namespace Fortuitous.Scenarios
         }
 
         /// <summary>Asserts the misses standing against a pity counter after an opening.</summary>
-        public static void PityMisses(OpeningResult result, string counterKey, uint expected)
+        public static void PityMisses(OpeningResult result, PityCounterKey counterKey, uint expected)
         {
             Require(result);
 
@@ -166,7 +168,7 @@ namespace Fortuitous.Scenarios
         }
 
         /// <summary>Asserts no card in the opening is one the collection already held.</summary>
-        public static void NoDuplicatesOf(OpeningResult result, params string[] ownedCardIds)
+        public static void NoDuplicatesOf(OpeningResult result, params CardId[] ownedCardIds)
         {
             Require(result);
 
@@ -177,11 +179,11 @@ namespace Fortuitous.Scenarios
 
             for (var i = 0; i < result.Cards.Count; i++)
             {
-                var id = result.Cards[i].Card.Id.Value;
+                var id = result.Cards[i].Card.Id;
 
                 for (var j = 0; j < ownedCardIds.Length; j++)
                 {
-                    if (string.Equals(id, ownedCardIds[j], StringComparison.Ordinal))
+                    if (id == ownedCardIds[j])
                     {
                         throw new OpeningAssertionException(
                             $"Slot {i} ('{result.Cards[i].SlotName}') produced '{id}', which was already owned. " +
@@ -267,20 +269,20 @@ namespace Fortuitous.Scenarios
         }
 
         /// <summary>Counts how many times each card id appears across many openings.</summary>
-        public static IReadOnlyDictionary<string, int> CountByCardId(IEnumerable<OpeningResult> results)
+        public static IReadOnlyDictionary<CardId, int> CountByCardId(IEnumerable<OpeningResult> results)
         {
             if (results is null)
             {
                 throw new ArgumentNullException(nameof(results));
             }
 
-            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            var counts = new Dictionary<CardId, int>();
 
             foreach (var result in results)
             {
                 for (var i = 0; i < result.Cards.Count; i++)
                 {
-                    var id = result.Cards[i].Card.Id.Value;
+                    var id = result.Cards[i].Card.Id;
                     counts.TryGetValue(id, out var current);
                     counts[id] = current + 1;
                 }

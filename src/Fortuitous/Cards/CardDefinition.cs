@@ -25,7 +25,10 @@ namespace Fortuitous.Cards
         /// <param name="abstractCard">Optional grouping key shared with other printings of the same card (§2.3).</param>
         /// <param name="tags">Arbitrary tags for cycles, subsets, and chase groupings.</param>
         /// <param name="previousIds">Ids this printing was formerly known by (§3.4).</param>
-        /// <exception cref="ArgumentException"><paramref name="id"/>, <paramref name="set"/>, or <paramref name="rarity"/> is default-constructed.</exception>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="id"/>, <paramref name="set"/>, <paramref name="rarity"/>, or an entry of
+        /// <paramref name="tags"/> is default-constructed.
+        /// </exception>
         /// <exception cref="ArgumentNullException"><paramref name="name"/> is null.</exception>
         public CardDefinition(
             CardId id,
@@ -34,7 +37,7 @@ namespace Fortuitous.Cards
             Rarity rarity,
             VariantDescriptor? variant = null,
             AbstractCardId? abstractCard = null,
-            IReadOnlyList<string>? tags = null,
+            IReadOnlyList<Tag>? tags = null,
             IReadOnlyList<CardId>? previousIds = null)
         {
             if (!id.HasValue)
@@ -52,13 +55,24 @@ namespace Fortuitous.Cards
                 throw new ArgumentException("Rarity must be initialised.", nameof(rarity));
             }
 
+            if (tags is not null)
+            {
+                for (var i = 0; i < tags.Count; i++)
+                {
+                    if (!tags[i].HasValue)
+                    {
+                        throw new ArgumentException("Tags must be initialised.", nameof(tags));
+                    }
+                }
+            }
+
             Id = id;
             Name = name ?? throw new ArgumentNullException(nameof(name));
             Set = set;
             Rarity = rarity;
             Variant = variant;
             AbstractCard = abstractCard;
-            Tags = tags ?? Array.Empty<string>();
+            Tags = tags ?? Array.Empty<Tag>();
             PreviousIds = previousIds ?? Array.Empty<CardId>();
         }
 
@@ -81,7 +95,7 @@ namespace Fortuitous.Cards
         public AbstractCardId? AbstractCard { get; }
 
         /// <summary>Arbitrary tags for cycles, subsets, promos, and chase groupings.</summary>
-        public IReadOnlyList<string> Tags { get; }
+        public IReadOnlyList<Tag> Tags { get; }
 
         /// <summary>
         /// Ids this printing was formerly known by, flat and without chains (ARCHITECTURE.md §3.4).

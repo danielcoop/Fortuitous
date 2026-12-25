@@ -9,6 +9,7 @@ An open-source .NET library for building collectible card experiences: authoring
 Why a release candidate rather than `1.0.0`: nothing outside this repository has consumed the library yet. The other reason, a Unity device build, was settled on 2026-12-14. An IL2CPP player with stripping at High opened every pack identically to the desktop golden files. A serialization regression between M4 and M6 passed every test and would have failed first on a device, which is why that build mattered. See [PLATFORMS.md](docs/PLATFORMS.md).
 
 - [Getting started](docs/GETTING-STARTED.md) — modelling a real product, and the places the obvious move is the wrong one
+- [Typed constants](docs/CONSTANTS.md) — generating `Content.Cards.Mewtwo` from a content document, in .NET and in Unity
 - [Glossary](docs/GLOSSARY.md) — every term the library uses, what it means here, and the type that carries it
 - [The determinism guarantee](docs/DETERMINISM.md) — what it covers, what to persist to replay, what breaks it
 - [Unity and Godot](docs/PLATFORMS.md) — what CI checks, the Unity device build it cannot, and why Godot is unverified
@@ -28,32 +29,32 @@ using Fortuitous.Packs;       // pack definitions, pools, odds
 using Fortuitous.Randomness;  // Xoshiro256StarStar
 
 var catalogue = new CatalogueBuilder()
-    .WithRarityLadder("common", "uncommon", "rare", "mythic")
-    .AddSet("base", "Base Set", set => set
-        .AddCard("bulbasaur", "Bulbasaur", "common")
-        .AddCard("charmander", "Charmander", "common")
-        .AddCard("pikachu", "Pikachu", "uncommon")
-        .AddCard("charizard", "Charizard", "rare")
-        .AddCard("mewtwo", "Mewtwo", "mythic"))
+    .WithRarityLadder(Tier.Common, Tier.Uncommon, Tier.Rare, Tier.Mythic)
+    .AddSet(Sets.Base, "Base Set", set => set
+        .AddCard(new("bulbasaur"), "Bulbasaur", Tier.Common)
+        .AddCard(new("charmander"), "Charmander", Tier.Common)
+        .AddCard(new("pikachu"), "Pikachu", Tier.Uncommon)
+        .AddCard(new("charizard"), "Charizard", Tier.Rare)
+        .AddCard(new("mewtwo"), "Mewtwo", Tier.Mythic))
     .Build();
 
 var packs = new PackDefinitionBuilder(catalogue, "Booster");
-var baseSet = CardFilter.Any.FromSet("base");
+var baseSet = CardFilter.Any.FromSet(Sets.Base);
 
 // "1 in 8 of this slot is the mythic, the rest are rares" — converted to integer
 // weights exactly, and readable back out in the form it was written.
 var chase = packs.PoolBuilder("chase")
-    .Add("mewtwo", Odds.OneIn(8))
-    .Rest(baseSet.RarityAtLeast("rare"))   // "rare or better", walking the ladder
+    .Add(new CardId("mewtwo"), Odds.OneIn(8))
+    .Rest(baseSet.RarityAtLeast(Tier.Rare))   // "rare or better", walking the ladder
     .Build();
 
 var pack = packs
     // WithoutVariant() keeps generated foils out — they inherit their base card's rarity,
-    // so a filter naming only "common" would reach them too.
-    .AddSlots(3, "common", packs.Pool("common", baseSet.Rarity("common").WithoutVariant()))
-    .AddSlot("uncommon", packs.Pool("uncommon", baseSet.Rarity("uncommon")))
-    .AddSlot("rare", packs.Pool("rare", baseSet.Rarity("rare")),
-        new SlotUpgrade(1, 8, chase, new PityRule("mythic", threshold: 12)))
+    // so a filter naming only commons would reach them too.
+    .AddSlots(3, "common", packs.Pool("common", baseSet.Rarity(Tier.Common).WithoutVariant()))
+    .AddSlot("uncommon", packs.Pool("uncommon", baseSet.Rarity(Tier.Uncommon)))
+    .AddSlot("rare", packs.Pool("rare", baseSet.Rarity(Tier.Rare)),
+        new SlotUpgrade(1, 8, chase, new PityRule(Pity.Mythic, threshold: 12)))
     .Build();
 
 var result = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(seed: 12345));
@@ -62,7 +63,20 @@ foreach (var card in result.Cards)
 {
     Console.WriteLine(card); // charizard from 'rare' (pool 'rare')
 }
+
+// Names used more than once are declared once.
+static class Sets { public static readonly SetId Base = new("base"); }
+static class Pity { public static readonly PityCounterKey Mythic = new("mythic"); }
+static class Tier
+{
+    public static readonly Rarity Common = new("common"), Uncommon = new("uncommon"),
+        Rare = new("rare"), Mythic = new("mythic");
+}
 ```
+
+Every name is a typed value, so a set id cannot land where a rarity belongs, and a pool whose filter
+names something the catalogue does not hold refuses to build rather than quietly missing a tier.
+Author your content in JSON and [the constants write themselves](docs/CONSTANTS.md).
 
 Pity counters and the player's collection are inputs, never hidden state:
 
@@ -121,6 +135,18 @@ var content = JsonContent.Read(File.ReadAllText("content.json"));
 content.TryGetPack("Booster", out var pack);
 ```
 
+Reference `Fortuitous.Generators` and the same file becomes compile-time constants, with nothing added to your build output:
+
+```csharp
+[FortuitousContent("content.json")]
+internal static partial class Content { }
+
+CardFilter.Any.FromSet(Content.Sets.Base).RarityAtLeast(Content.Rarities.Rare)
+catalogue.GetCard(Content.Cards.Mewtwo)   // delete the card from the file, and this stops compiling
+```
+
+See [Typed constants](docs/CONSTANTS.md).
+
 A card declares its variants and the loader expands them into separate printings — the runtime model never grows a Card × Variant axis. Unknown properties are **rejected**, not ignored: a document with `"rarties"` in it would otherwise load with every rarity silently defaulted.
 
 ## Validated against a real product
@@ -164,7 +190,7 @@ dotnet run --project examples/01-hello-pack
 | 04 | [`04-slots-and-upgrades`](examples/04-slots-and-upgrades) | Slots, multi-tier upgrade chains, a pity rule per tier, provenance |
 | 05 | [`05-collections-and-duplicates`](examples/05-collections-and-duplicates) | `ICardCollection`, owned cards, the three duplicate-protection policies |
 | 06 | [`06-determinism-and-replay`](examples/06-determinism-and-replay) | The contract's four terms, the replay record, server-side verification, your own PRNG |
-| 07 | [`07-json-content`](examples/07-json-content) | The whole document schema, error paths, round-tripping, schema versions |
+| 07 | [`07-json-content`](examples/07-json-content) | The whole document schema, generated constants, error paths, round-tripping, schema versions |
 | 08 | [`08-testing-with-scenarios`](examples/08-testing-with-scenarios) | Scripted draws, provenance assertions, N+1 detection |
 | 09 | [`09-interactive-console`](examples/09-interactive-console) | An app you drive yourself |
 | 10 | [`10-real-product-validation`](examples/10-real-product-validation) | A real product, checked against its published odds |

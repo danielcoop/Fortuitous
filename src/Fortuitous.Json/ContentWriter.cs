@@ -99,7 +99,7 @@ namespace Fortuitous.Json
                 Rarity = card.Rarity.Value,
                 Variant = card.Variant?.Value,
                 AbstractCard = card.AbstractCard?.Value,
-                Tags = Strings(card.Tags),
+                Tags = Tags(card.Tags),
                 PreviousIds = Ids(card.PreviousIds),
             };
         }
@@ -183,7 +183,7 @@ namespace Fortuitous.Json
                     ? null
                     : new PityDocument
                     {
-                        CounterKey = rule.Pity.CounterKey,
+                        CounterKey = rule.Pity.CounterKey.Value,
                         Threshold = rule.Pity.Threshold,
                     },
                 Upgrade = WriteUpgrade(rule.Upgrade, packName, poolNames, byName, pools),
@@ -237,7 +237,7 @@ namespace Fortuitous.Json
             return pool.Name;
         }
 
-        private static List<string>? Strings(IReadOnlyList<string> values)
+        private static List<string>? Tags(IReadOnlyList<Tag> values)
         {
             if (values.Count == 0)
             {
@@ -248,7 +248,7 @@ namespace Fortuitous.Json
 
             for (var i = 0; i < values.Count; i++)
             {
-                list.Add(values[i]);
+                list.Add(values[i].Value);
             }
 
             return list;

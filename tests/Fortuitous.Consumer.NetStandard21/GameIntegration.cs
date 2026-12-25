@@ -27,6 +27,10 @@ namespace Fortuitous.Consumer
     /// </remarks>
     public sealed class GameIntegration
     {
+        private static readonly SetId Emberfall = new SetId("emberfall");
+        private static readonly VariantDescriptor Foil = new VariantDescriptor("foil");
+        private static readonly Tag Chase = new Tag("chase");
+
         private readonly Catalogue _catalogue;
         private readonly PackDefinition _booster;
 
@@ -34,35 +38,48 @@ namespace Fortuitous.Consumer
         public GameIntegration()
         {
             _catalogue = new CatalogueBuilder()
-                .WithRarityLadder("common", "uncommon", "rare")
-                .AddSet("emberfall", "Emberfall", set => set
-                    .AddCard("ember-001", "Ember Moth", "common")
-                    .AddCard("ember-001-foil", "Ember Moth", "common", variant: "foil")
-                    .AddCard("ember-002", "Cinder Vole", "common")
-                    .AddCard("ember-010", "Kiln Warden", "uncommon")
-                    .AddCard("ember-020", "Forge Herald", "rare", tags: new[] { "chase" }))
+                .WithRarityLadder(Tier.Common, Tier.Uncommon, Tier.Rare)
+                .AddSet(Emberfall, "Emberfall", set => set
+                    .AddCard(new CardId("ember-001"), "Ember Moth", Tier.Common)
+                    .AddCard(new CardId("ember-001-foil"), "Ember Moth", Tier.Common, Foil)
+                    .AddCard(new CardId("ember-002"), "Cinder Vole", Tier.Common)
+                    .AddCard(new CardId("ember-010"), "Kiln Warden", Tier.Uncommon)
+                    .AddCard(new CardId("ember-020"), "Forge Herald", Tier.Rare, tags: new[] { Chase }))
                 .Build();
 
             var builder = new PackDefinitionBuilder(_catalogue, "Booster");
+            var emberfall = CardFilter.Any.FromSet(Emberfall);
 
-            var commons = builder.Pool(
-                "commons",
-                CardFilter.Any.FromSet("emberfall").Rarity("common").WithoutVariant());
-
-            var rares = builder.Pool("rares", CardFilter.Any.FromSet("emberfall").RarityAtLeast("rare"));
-            var foils = builder.Pool("foils", CardFilter.Any.FromSet("emberfall").Variant("foil"));
-            var chase = builder.Pool("chase", CardFilter.Any.FromSet("emberfall").Tagged("chase"));
+            var commons = builder.Pool("commons", emberfall.Rarity(Tier.Common).WithoutVariant());
+            var rares = builder.Pool("rares", emberfall.RarityAtLeast(Tier.Rare));
+            var foils = builder.Pool("foils", emberfall.Variant(Foil));
+            var chase = builder.Pool("chase", emberfall.Tagged(Chase));
 
             // Two tiers on one slot, each with its own guarantee: the rare slot becomes a chase
             // 1 in 8, and a chase becomes a foil chase 1 in 5 of those. The five-argument
             // constructor is the one a C# 8 caller has to be able to reach.
-            var foilChase = new SlotUpgrade(1, 5, foils, new PityRule("foil-chase", 12), null);
+            var foilChase = new SlotUpgrade(1, 5, foils, new PityRule(Pity.FoilChase, 12), null);
 
             _booster = builder
                 .AddSlots(2, "common", commons)
                 .AddSlot("foil", foils)
-                .AddSlot("rare", rares, new SlotUpgrade(1, 8, chase, new PityRule("chase", 10), foilChase))
+                .AddSlot("rare", rares, new SlotUpgrade(1, 8, chase, new PityRule(Pity.Chase, 10), foilChase))
                 .Build();
+        }
+
+        /// <summary>Every rarity tier the game uses, each spelt once.</summary>
+        private static class Tier
+        {
+            internal static readonly Rarity Common = new Rarity("common");
+            internal static readonly Rarity Uncommon = new Rarity("uncommon");
+            internal static readonly Rarity Rare = new Rarity("rare");
+        }
+
+        /// <summary>Persisted counter keys: rename the field freely, never the text.</summary>
+        private static class Pity
+        {
+            internal static readonly PityCounterKey Chase = new PityCounterKey("chase");
+            internal static readonly PityCounterKey FoilChase = new PityCounterKey("foil-chase");
         }
 
         /// <summary>The content release this integration serves; recorded on every opening.</summary>
@@ -98,7 +115,7 @@ namespace Fortuitous.Consumer
         }
 
         /// <summary>The counter keys to validate against player storage at load time (§4.2).</summary>
-        public IReadOnlyList<string> CounterKeys => _booster.PityCounterKeys;
+        public IReadOnlyList<PityCounterKey> CounterKeys => _booster.PityCounterKeys;
 
         /// <summary>Loads content from a document, the way a game shipping JSON would.</summary>
         /// <remarks>
@@ -156,10 +173,10 @@ namespace Fortuitous.Consumer
         /// </remarks>
         public sealed class SaveFileCollection : ICardCollection
         {
-            private readonly Dictionary<string, int> _counts = new Dictionary<string, int>();
+            private readonly Dictionary<CardId, int> _counts = new Dictionary<CardId, int>();
 
             /// <summary>Records that the player owns <paramref name="count"/> of a printing.</summary>
-            public void Record(string cardId, int count) => _counts[cardId] = count;
+            public void Record(CardId cardId, int count) => _counts[cardId] = count;
 
             /// <inheritdoc />
             public OwnedCards GetOwned(IReadOnlyList<CardId> ids)
@@ -168,7 +185,7 @@ namespace Fortuitous.Consumer
 
                 for (var i = 0; i < ids.Count; i++)
                 {
-                    if (_counts.TryGetValue(ids[i].Value, out var count) && count > 0)
+                    if (_counts.TryGetValue(ids[i], out var count) && count > 0)
                     {
                         owned.Add(new KeyValuePair<CardId, int>(ids[i], count));
                     }

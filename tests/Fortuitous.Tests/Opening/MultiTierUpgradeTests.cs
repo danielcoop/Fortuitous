@@ -126,11 +126,11 @@ public class MultiTierUpgradeTests
         // the thing a single upgrade could not do at all.
         var result = PackOpener.Open(
             TieredPack(),
-            new OpeningContext(CardCollections.Empty, PityCounters.From((MythicCounter, 2u))),
+            new OpeningContext(CardCollections.Empty, PityCounters.From((Key(MythicCounter), 2u))),
             new ScriptedRandomSource(0, 2, 0));
 
-        OpeningResultAssert.PityMisses(result, MythicCounter, 0);
-        OpeningResultAssert.PityMisses(result, SecretCounter, 1);
+        OpeningResultAssert.PityMisses(result, Key(MythicCounter), 0);
+        OpeningResultAssert.PityMisses(result, Key(SecretCounter), 1);
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public class MultiTierUpgradeTests
             1,
             3,
             builder.Pool("secret", CardFilter.Any.Rarity("secret")),
-            new PityRule(SecretCounter, threshold: 3),
+            new PityRule(Key(SecretCounter), threshold: 3),
             null);
 
         // No guarantee on the first tier, so a run of misses really is a run of misses.
@@ -164,7 +164,7 @@ public class MultiTierUpgradeTests
         // Ten packs, no attempt at the second tier, so its guarantee has not moved a step
         // closer. A guarantee at three means three attempts at that tier — not three packs,
         // which is the same "attempts, not packs" rule §4.2 already states.
-        Assert.Equal(0u, counters.MissesFor(SecretCounter));
+        Assert.Equal(0u, counters.MissesFor(Key(SecretCounter)));
     }
 
     /// <summary>
@@ -180,7 +180,7 @@ public class MultiTierUpgradeTests
     public void A_guarantee_on_a_lower_tier_still_reaches_the_tier_above_it()
     {
         var pack = TieredPack();
-        var counters = PityCounters.From((MythicCounter, 3u));
+        var counters = PityCounters.From((Key(MythicCounter), 3u));
 
         // The fourth consecutive miss against a threshold of four: the first tier is forced,
         // and the second is therefore attempted — a third draw this slot would not otherwise
@@ -193,7 +193,7 @@ public class MultiTierUpgradeTests
         Assert.Equal(3, random.Consumed);
 
         // Reached and missed, so the second tier's own counter advances for the first time.
-        OpeningResultAssert.PityMisses(result, SecretCounter, 1);
+        OpeningResultAssert.PityMisses(result, Key(SecretCounter), 1);
     }
 
     [Fact]
@@ -206,13 +206,13 @@ public class MultiTierUpgradeTests
 
         var result = PackOpener.Open(
             TieredPack(),
-            new OpeningContext(CardCollections.Empty, PityCounters.From((SecretCounter, 2u))),
+            new OpeningContext(CardCollections.Empty, PityCounters.From((Key(SecretCounter), 2u))),
             random);
 
         OpeningResultAssert.UpgradedByPity(result, slotIndex: 0);
         OpeningResultAssert.UpgradedToTier(result, slotIndex: 0, tier: 2);
         Assert.Equal(3, random.Consumed);
-        OpeningResultAssert.PityMisses(result, SecretCounter, 0);
+        OpeningResultAssert.PityMisses(result, Key(SecretCounter), 0);
     }
 
     [Fact]
@@ -222,7 +222,7 @@ public class MultiTierUpgradeTests
 
         // "Guaranteed mythic every 4, guaranteed secret every 3" — the sentence a single
         // SlotUpgrade could not say, because PityRule hangs off the upgrade.
-        Assert.Equal(new[] { MythicCounter, SecretCounter }, pack.PityCounterKeys);
+        Assert.Equal(new[] { Key(MythicCounter), Key(SecretCounter) }, pack.PityCounterKeys);
     }
 
     /// <summary>
@@ -249,7 +249,7 @@ public class MultiTierUpgradeTests
             .Build();
 
         Assert.Equal(
-            new[] { MythicCounter, SecretCounter, "other-mythic", "other-secret" },
+            new[] { Key(MythicCounter), Key(SecretCounter), Key("other-mythic"), Key("other-secret") },
             pack.PityCounterKeys);
     }
 
@@ -277,14 +277,14 @@ public class MultiTierUpgradeTests
         var builder = new PackDefinitionBuilder(catalogue, "Shared");
         var rares = builder.Pool("rare", CardFilter.Any.Rarity("rare"));
         var mythics = builder.Pool("mythic", CardFilter.Any.Rarity("mythic"));
-        var shared = new PityRule(MythicCounter, threshold: 4);
+        var shared = new PityRule(Key(MythicCounter), threshold: 4);
 
         var pack = builder
             .AddSlot("first", rares, new SlotUpgrade(1, 4, mythics, shared))
             .AddSlot("second", rares, new SlotUpgrade(1, 4, mythics, shared))
             .Build();
 
-        Assert.Equal(new[] { MythicCounter }, pack.PityCounterKeys);
+        Assert.Equal(new[] { Key(MythicCounter) }, pack.PityCounterKeys);
     }
 
     [Fact]
@@ -322,7 +322,7 @@ public class MultiTierUpgradeTests
         var result = PackOpener.Open(
             TieredPack(),
             new OpeningContext(
-                CardCollections.Owning("t-s1"),
+                CardCollections.Owning(Id("t-s1")),
                 PityCounters.None,
                 DuplicateProtection.ExcludeOwned),
             new ScriptedRandomSource(0, 0, 0));
@@ -420,8 +420,8 @@ public class MultiTierUpgradeTests
 
     private static SlotUpgrade Chain(CardPool mythics, CardPool secrets, string firstKey, string secondKey)
     {
-        var secret = new SlotUpgrade(1, 3, secrets, new PityRule(secondKey, threshold: 3), null);
+        var secret = new SlotUpgrade(1, 3, secrets, new PityRule(Key(secondKey), threshold: 3), null);
 
-        return new SlotUpgrade(1, 4, mythics, new PityRule(firstKey, threshold: 4), secret);
+        return new SlotUpgrade(1, 4, mythics, new PityRule(Key(firstKey), threshold: 4), secret);
     }
 }

@@ -57,7 +57,7 @@ public class ReplayRecordTests
     public void No_policy_means_no_ownership_was_read()
     {
         var pack = TestContent.Booster(TestContent.Catalogue());
-        var collection = new RecordingCardCollection("bulbasaur");
+        var collection = new RecordingCardCollection(Id("bulbasaur"));
 
         var result = PackOpener.Open(pack, new OpeningContext(collection), RandomSources.AlwaysLowest);
 
@@ -73,7 +73,7 @@ public class ReplayRecordTests
         var pack = TestContent.Booster(catalogue);
 
         var context = new OpeningContext(
-            CardCollections.Owning("bulbasaur", "bulbasaur", "charizard"),
+            CardCollections.Owning(Id("bulbasaur"), Id("bulbasaur"), Id("charizard")),
             duplicateProtection: DuplicateProtection.ExcludeOwned);
 
         var record = PackOpener.Open(pack, context, RandomSources.AlwaysHighest).ReplayRecord!;
@@ -98,7 +98,7 @@ public class ReplayRecordTests
 
         // A player who owns everything in a much larger catalogue than this pack touches.
         var context = new OpeningContext(
-            CardCollections.Owning(catalogue.Cards.Select(c => c.Id.Value).ToArray()),
+            CardCollections.Owning(catalogue.Cards.Select(c => c.Id).ToArray()),
             duplicateProtection: DuplicateProtection.ExcludeOwned);
 
         var record = PackOpener.Open(pack, context, RandomSources.AlwaysHighest).ReplayRecord!;
@@ -119,7 +119,7 @@ public class ReplayRecordTests
 
         // Named in an order deliberately unlike the pool's.
         var context = new OpeningContext(
-            CardCollections.Owning("squirtle", "bulbasaur"),
+            CardCollections.Owning(Id("squirtle"), Id("bulbasaur")),
             duplicateProtection: DuplicateProtection.ExcludeOwned);
 
         var record = PackOpener.Open(pack, context, RandomSources.AlwaysHighest).ReplayRecord!;
@@ -132,13 +132,13 @@ public class ReplayRecordTests
     public void The_record_holds_the_counters_read_not_the_counters_written()
     {
         var pack = ProtectedBooster();
-        var context = new OpeningContext(pityCounters: PityCounters.From((CounterKey, 2u)));
+        var context = new OpeningContext(pityCounters: PityCounters.From((Key(CounterKey), 2u)));
 
         var result = PackOpener.Open(pack, context, RandomSources.AlwaysHighest);
 
         // Inputs on the record, outputs on the result. Replaying needs the former.
-        Assert.Equal(2u, result.ReplayRecord!.PityCountersRead.MissesFor(CounterKey));
-        Assert.Equal(3u, result.UpdatedPityCounters.MissesFor(CounterKey));
+        Assert.Equal(2u, result.ReplayRecord!.PityCountersRead.MissesFor(Key(CounterKey)));
+        Assert.Equal(3u, result.UpdatedPityCounters.MissesFor(Key(CounterKey)));
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public class ReplayRecordTests
         // Absent and zero mean the same thing to MissesFor, so recording zeroes would only make
         // the record bigger. PackDefinition.PityCounterKeys is what names the keys a pack reads.
         Assert.Empty(result.ReplayRecord!.PityCountersRead.Keys);
-        Assert.Equal(0u, result.ReplayRecord.PityCountersRead.MissesFor(CounterKey));
+        Assert.Equal(0u, result.ReplayRecord.PityCountersRead.MissesFor(Key(CounterKey)));
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public class ReplayRecordTests
         // The point of exposing these: a consumer can check at load time that the keys a pack
         // expects are the keys their storage holds. A typo reads as zero misses forever, and a
         // guarantee that never arrives is indistinguishable from bad luck.
-        Assert.Equal(new[] { CounterKey }, pack.PityCounterKeys);
+        Assert.Equal(new[] { Key(CounterKey) }, pack.PityCounterKeys);
     }
 
     [Fact]
@@ -180,11 +180,11 @@ public class ReplayRecordTests
         var upgrade = new SlotUpgrade(
             1, 8,
             builder.Pool("mythic", scope.Rarity("mythic")),
-            new PityRule(CounterKey, threshold: 4));
+            new PityRule(Key(CounterKey), threshold: 4));
 
         var pack = builder.AddSlots(2, "rare", builder.Pool("rare", scope.Rarity("rare")), upgrade).Build();
 
-        Assert.Equal(new[] { CounterKey }, pack.PityCounterKeys);
+        Assert.Equal(new[] { Key(CounterKey) }, pack.PityCounterKeys);
     }
 
     [Fact]
@@ -198,13 +198,13 @@ public class ReplayRecordTests
 
         var pack = builder
             .AddSlot("uncommon", builder.Pool("uncommon", scope.Rarity("uncommon")),
-                new SlotUpgrade(1, 4, rares, new PityRule("zzz-first-slot", threshold: 3)))
-            .AddSlot("rare", rares, new SlotUpgrade(1, 8, mythics, new PityRule("aaa-second-slot", threshold: 5)))
+                new SlotUpgrade(1, 4, rares, new PityRule(Key("zzz-first-slot"), threshold: 3)))
+            .AddSlot("rare", rares, new SlotUpgrade(1, 8, mythics, new PityRule(Key("aaa-second-slot"), threshold: 5)))
             .Build();
 
         // Slot order, not sorted order: it is the order an author reading the pack expects, and
         // nothing selects on it.
-        Assert.Equal(new[] { "zzz-first-slot", "aaa-second-slot" }, pack.PityCounterKeys);
+        Assert.Equal(new[] { Key("zzz-first-slot"), Key("aaa-second-slot") }, pack.PityCounterKeys);
     }
 
     [Fact]
@@ -213,10 +213,10 @@ public class ReplayRecordTests
         var pack = ProtectedBooster();
 
         // The validation the exposure exists to enable, as a consumer would write it.
-        var stored = PityCounters.From(("mythics", 4u));
-        var unknown = pack.PityCounterKeys.Where(k => !stored.Keys.Contains(k, StringComparer.Ordinal)).ToArray();
+        var stored = PityCounters.From((Key("mythics"), 4u));
+        var unknown = pack.PityCounterKeys.Where(k => !stored.Keys.Contains(k)).ToArray();
 
-        Assert.Equal(new[] { "mythic" }, unknown);
+        Assert.Equal(new[] { Key("mythic") }, unknown);
     }
 
     private static PackDefinition ProtectedBooster()
@@ -228,7 +228,7 @@ public class ReplayRecordTests
         return builder
             .AddSlot("rare", builder.Pool("rare", scope.Rarity("rare")),
                 new SlotUpgrade(1, 8, builder.Pool("mythic", scope.Rarity("mythic")),
-                    new PityRule(CounterKey, threshold: 6)))
+                    new PityRule(Key(CounterKey), threshold: 6)))
             .Build();
     }
 }
