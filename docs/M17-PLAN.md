@@ -11,6 +11,12 @@ plan as it was agreed.
 >   transaction on MySQL, failed with a database error instead of `PlayerConflictException`. Fixed.
 > - **Removing a card's print run is allowed**, unlike changing its size. It stops new numbers and
 >   leaves the old ones.
+> - **The EF Core half then moved to `Fortuitous.Storage`**, after `rc.3`, on the owner's question. The
+>   database-free version dropped under *Where it lives* was built after all, as `CopyLedger`.
+>   Reasoning in ARCHITECTURE §8. Below, `Minter` is now `CopyStore`.
+> - **Choice 2 was reopened by the owner the same day:** B is now an option beside A, which stays the
+>   default. It proved no harder with two players at once, because the counter is unchanged and only
+>   what it is turned into differs (ARCHITECTURE §8).
 
 M12 lets a card say *"there are 500 of me"*. M17 hands out the numbers: this player got `#47 of 500`,
 and nobody gets a 501st. "Token" means a row in the consumer's own database. Nothing here involves a

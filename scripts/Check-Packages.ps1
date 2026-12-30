@@ -37,7 +37,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $frameworks = [ordered]@{
     'Fortuitous'           = 'netstandard2.1'
     'Fortuitous.Json'      = 'netstandard2.1'
-    'Fortuitous.Minting'   = 'net10.0'
+    'Fortuitous.Minting'   = 'netstandard2.1'
     'Fortuitous.Scenarios' = 'netstandard2.1'
     'Fortuitous.Storage'   = 'net10.0'
 }
@@ -178,7 +178,7 @@ if (!loaded.TryGetPack(Content.Packs.Booster, out var pack)) throw new Exception
 var result = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(1));
 OpeningResultAssert.CardIdsInSlotOrder(result, Content.Cards.Moth);
 Console.WriteLine($"Opened {result.Cards[0].Card.Name} from the packages.");
-Console.WriteLine($"Minting: {typeof(Minter).Assembly.GetName().Name}");
+Console.WriteLine($"Minting: {typeof(CopyLedger).Assembly.GetName().Name}");
 Console.WriteLine($"Storage: {typeof(PlayerStore).Assembly.GetName().Name}, {typeof(GameDb).BaseType}");
 
 [FortuitousContent("content.json")]

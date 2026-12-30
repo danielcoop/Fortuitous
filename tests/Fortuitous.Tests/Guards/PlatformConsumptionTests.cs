@@ -38,6 +38,7 @@ public class PlatformConsumptionTests
     {
         "Fortuitous",
         "Fortuitous.Json",
+        "Fortuitous.Minting",
         "Fortuitous.Scenarios",
     };
 
@@ -78,6 +79,7 @@ public class PlatformConsumptionTests
             "System.Text.Encodings.Web",
             "Fortuitous",
             "Fortuitous.Json",
+            "Fortuitous.Minting",
             "Fortuitous.Scenarios",
         };
 
@@ -127,7 +129,7 @@ public class PlatformConsumptionTests
             .Select(type => $"{metadata.GetString(type.Namespace)}.{metadata.GetString(type.Name)}")
             .ToHashSet(StringComparer.Ordinal);
 
-        var unused = new[] { "Fortuitous", "Fortuitous.Json", "Fortuitous.Scenarios" }
+        var unused = new[] { "Fortuitous", "Fortuitous.Json", "Fortuitous.Minting", "Fortuitous.Scenarios" }
             .SelectMany(name => Assembly.Load(name).GetExportedTypes())
             .Select(type => type.FullName!)
             .Where(name => !used.Contains(name))

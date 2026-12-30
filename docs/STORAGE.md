@@ -81,5 +81,6 @@ commit.
   current card. Their row stays as it was.
 - **Cards removed from content are kept,** under the id they were saved with.
 - **Deleting a player's row in `FortuitousPlayers` deletes their cards and counters too.**
-- **It stores a count per printing, for limited cards too.** Which copy is #47, and stopping at 500, is
-  `Fortuitous.Minting` ([MINTING.md](MINTING.md)). It adds tables of its own and leaves these alone.
+- **`PlayerStore` keeps a count per printing, for limited cards too.** Which copy is #47, and stopping
+  at 500, is `CopyStore`, in this package ([MINTING.md](MINTING.md)). It has tables of its own, which you
+  get only by calling `AddFortuitousMinting`.

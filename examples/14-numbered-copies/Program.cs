@@ -3,8 +3,9 @@
 // A card limited to three copies, and a number for each one: Ignis #1 of 3. The cards, the numbers
 // and the price are saved together or not at all, and when the three are gone they are gone.
 //
-// Covers all of Fortuitous.Minting: AddFortuitousMinting, Minter, MintedCopy, and its three
-// exceptions, PrintRunSoldOutException, OpeningAlreadyMintedException and MintingConflictException.
+// Covers all of Fortuitous.Minting (CopyLedger, MintedCopy, PrintRunSoldOutException and
+// OpeningAlreadyMintedException) and the half of Fortuitous.Storage that numbers copies in a database
+// (CopyStore, NumberOrder and AddFortuitousMinting).
 //
 //     dotnet run --project examples/14-numbered-copies
 
@@ -67,18 +68,43 @@ Section("What each player holds");
 
 using (var db = new GameDb(connection))
 {
-    var minter = new Minter(db, catalogue);
+    var numbers = new CopyStore(db, catalogue);
 
     foreach (var wallet in await db.Wallets.OrderBy(wallet => wallet.PlayerId).ToListAsync())
     {
         var player = await new PlayerStore(db, catalogue).LoadAsync(wallet.PlayerId);
-        var copies = await minter.FindPlayerCopiesAsync(wallet.PlayerId);
+        var copies = await numbers.FindPlayerCopiesAsync(wallet.PlayerId);
 
         Console.WriteLine($"  {wallet.PlayerId}, {wallet.Coins} coins left");
         Console.WriteLine($"    counted:  {string.Join(", ", player.Cards.Select(card => $"{card.Value} x {catalogue.GetCard(card.Key).Name}"))}");
         Console.WriteLine($"    numbered: {string.Join(", ", copies.Select(Describe))}");
     }
 }
+
+Section("Without a database: one player, one device, one save file");
+
+// The same rules, kept in memory. "Limited to 3" means three in this save, not three in the world.
+var ledger = CopyLedger.Empty;
+
+for (ulong pull = 1; pull <= 3; pull++)
+{
+    ledger = ledger.Mint($"pull-{pull}", "me", PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(pull)));
+}
+
+// Or shuffled, so that the first Ignis need not be #1. For a database: new CopyStore(db, catalogue,
+// NumberOrder.Shuffled). Fixed here, like the packs, so that this prints the same thing every time.
+var shuffled = CopyLedger.Empty;
+var shuffle = new Xoshiro256StarStar(4);
+
+for (ulong pull = 1; pull <= 3; pull++)
+{
+    shuffled = shuffled.Mint($"pull-{pull}", "me", PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(pull)), shuffle);
+}
+
+// Save the copies however the game saves anything, and rebuild the ledger from them.
+var restored = CopyLedger.From(ledger.Copies);
+Console.WriteLine($"  in order: {string.Join(", ", restored.Copies.Select(Describe))}");
+Console.WriteLine($"  shuffled: {string.Join(", ", shuffled.Copies.Select(Describe))}");
 
 async Task Buy(string orderId, string playerId)
 {
@@ -87,7 +113,7 @@ async Task Buy(string orderId, string playerId)
         // A new context each time, as a web request would have.
         using var db = new GameDb(connection);
         var store = new PlayerStore(db, catalogue);
-        var minter = new Minter(db, catalogue);
+        var numbers = new CopyStore(db, catalogue);
 
         // Leaving this block without committing undoes everything in it.
         using var transaction = await db.Database.BeginTransactionAsync();
@@ -99,7 +125,7 @@ async Task Buy(string orderId, string playerId)
 
             (await db.Wallets.SingleAsync(wallet => wallet.PlayerId == playerId)).Coins -= PackPrice;
             await store.SaveAsync(player.Apply(result));
-            var copies = await minter.MintAsync(orderId, playerId, result);
+            var copies = await numbers.MintAsync(orderId, playerId, result);
             await transaction.CommitAsync();
 
             // Only now is any of it true, so only now is it shown.
@@ -113,11 +139,11 @@ async Task Buy(string orderId, string playerId)
         catch (OpeningAlreadyMintedException)
         {
             await transaction.RollbackAsync();
-            var copies = await minter.FindOpeningAsync(orderId);
+            var copies = await numbers.FindOpeningAsync(orderId);
             Console.WriteLine($"  {orderId}  {playerId,-5}  already done, nothing charged: {string.Join(", ", copies!.Select(Describe))}");
             return;
         }
-        catch (Exception conflict) when (conflict is MintingConflictException or PlayerConflictException)
+        catch (PlayerConflictException)
         {
             // Another request got in the way. This one never happened, so try again.
         }
