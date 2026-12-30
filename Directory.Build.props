@@ -35,6 +35,15 @@
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
   </PropertyGroup>
 
+  <!-- One icon for every package. icon.png is assets/icon.svg at 128 pixels: change the drawing,
+       then export it again, because NuGet does not accept SVG. -->
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src'))">
+    <PackageIcon>icon.png</PackageIcon>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PackageIcon)' != ''">
+    <None Include="$(MSBuildThisFileDirectory)assets/icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
   <!-- Source Link and deterministic builds.
 
        A library whose entire proposition is "same inputs, same output" should not ship a build

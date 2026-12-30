@@ -9,7 +9,7 @@
          TreatWarningsAsErrors, so the whole public surface stays documented. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>Fortuitous.Json</PackageId>
-    <Description>Versioned JSON content schema for Fortuitous: load and write catalogues and pack definitions with source-generated, AOT-safe serialization. Unknown properties are rejected rather than ignored, and every document error names the failing path.</Description>
+    <Description>Versioned JSON content schema for Fortuitous: load and write catalogues and pack definitions, and load price lists, with source-generated, AOT-safe serialization. Unknown properties are rejected rather than ignored, and every document error names the failing path.</Description>
     <PackageTags>collectible;card-game;tcg;fortuitous;json;content;schema;aot;unity;godot;gamedev</PackageTags>
   </PropertyGroup>
 
@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Fortuitous\Fortuitous.csproj" />
+    <!-- For JsonPrices: a price list has a document of its own. -->
+    <ProjectReference Include="..\Fortuitous.Economy\Fortuitous.Economy.csproj" />
   </ItemGroup>
 
   <!-- The README travels inside the package, so the NuGet listing is not blank. All three

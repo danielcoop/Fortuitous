@@ -31,13 +31,7 @@ public static class FortuitousMintingModelBuilderExtensions
             run.Property(row => row.ShuffleKey).HasMaxLength(NumberShuffle.KeyLength);
         });
 
-        modelBuilder.Entity<StoredOpening>(opening =>
-        {
-            opening.ToTable("FortuitousOpenings");
-            opening.HasKey(row => row.OpeningId);
-            Id(opening.Property(row => row.OpeningId));
-            Id(opening.Property(row => row.PlayerId));
-        });
+        modelBuilder.HasOpenings(idCollation);
 
         modelBuilder.Entity<StoredCopy>(copy =>
         {
@@ -56,14 +50,6 @@ public static class FortuitousMintingModelBuilderExtensions
 
         return modelBuilder;
 
-        void Id(PropertyBuilder<string> column)
-        {
-            column.HasMaxLength(FortuitousStorageModelBuilderExtensions.MaximumKeyLength);
-
-            if (idCollation is not null)
-            {
-                column.UseCollation(idCollation);
-            }
-        }
+        void Id(PropertyBuilder<string> column) => column.IsId(idCollation);
     }
 }

@@ -42,6 +42,7 @@ namespace Fortuitous.Json
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true)]
     [JsonSerializable(typeof(ContentDocument))]
+    [JsonSerializable(typeof(PricesDocument))]
     internal sealed partial class ContentSerializerContext : JsonSerializerContext
     {
         /// <summary>
@@ -55,5 +56,8 @@ namespace Fortuitous.Json
         /// like the deviation it would be.
         /// </remarks>
         internal static JsonTypeInfo<ContentDocument> Document => Default.ContentDocument;
+
+        /// <summary>The generated contract for a price document, used as <see cref="Document"/> is.</summary>
+        internal static JsonTypeInfo<PricesDocument> Prices => Default.PricesDocument;
     }
 }

@@ -20,3 +20,7 @@ static class Fortuitous.Json.JsonContent
     static Fortuitous.Json.LoadedContent Read(string json)
     static string Write(Fortuitous.Cards.Catalogue catalogue, IReadOnlyList<Fortuitous.Packs.PackDefinition> packs = default)
     static string Write(Fortuitous.Json.LoadedContent content)
+
+static class Fortuitous.Json.JsonPrices
+    property int SchemaVersion { get; } (static)
+    static Fortuitous.Economy.PriceList Read(string json, IReadOnlyList<Fortuitous.Packs.PackDefinition> packs)

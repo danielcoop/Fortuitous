@@ -67,11 +67,10 @@ var numbers = new CopyStore(db, catalogue);
 
 await using var transaction = await db.Database.BeginTransactionAsync();
 
-var player = await store.LoadAsync(userId);
+var player = (await store.LoadAsync(userId)).Pay(prices, pack, now, Coins);   // see ECONOMY.md
 var result = PackOpener.Open(pack, player.CreateContext(), rng);
 
-wallet.Coins -= price;
-await store.SaveAsync(player.Apply(result));
+await store.SaveAsync(player.Apply(result), openingId);
 var copies = await numbers.MintAsync(openingId, userId, result);
 
 await transaction.CommitAsync();    // the charge, the cards and the numbers, or none of them
@@ -79,6 +78,8 @@ await transaction.CommitAsync();    // the charge, the cards and the numbers, or
 
 - **`openingId` is your own id for this opening**, such as an order number. Choose it before opening,
   and send the same one when a request is retried.
+- **Give `SaveAsync` and `MintAsync` the same id,** and save first. If you do not need prices, leave out
+  `Pay` and the id in `SaveAsync`.
 - **`MintAsync` needs a transaction**, and refuses to run without one.
 - **After any exception, roll back.** Committing would keep the cards without their numbers.
 - **Show the player nothing until the commit.**
@@ -92,7 +93,7 @@ inside `db.Database.CreateExecutionStrategy().ExecuteAsync(...)`.
 | Exception | It means | After rolling back |
 |---|---|---|
 | `PrintRunSoldOutException` | the pack held a limited card with none left | open again with a new seed |
-| `OpeningAlreadyMintedException` | this opening id was used before | show what `FindOpeningAsync` returns |
+| `OpeningAlreadySavedException` or `OpeningAlreadyMintedException` | this opening id was used before | show what `FindOpeningAsync` returns |
 | `PlayerConflictException` | another save got in the way, here or in `SaveAsync` | load, open and save again |
 
 **A pack does not know what is sold out**, so it can still draw it. Two things follow:
@@ -119,7 +120,7 @@ Save(ledger.Copies);                                    // however your game sav
 ```
 
 - **Save every copy.** One left out looks as if it was never issued, and its number may come up again.
-- **The exceptions are the first two above.** Keep the ledger you had, and nothing has happened.
+- **It throws `PrintRunSoldOutException` or `OpeningAlreadyMintedException`.** Keep the ledger you had, and nothing has happened.
 - **An opening with no numbered card is not remembered,** so sending that one twice is not noticed.
 - **It has been compiled for Unity's profile, not run in Unity.**
 

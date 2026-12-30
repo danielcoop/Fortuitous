@@ -26,9 +26,10 @@ Read [DETERMINISM.md](DETERMINISM.md) before you persist a seed anywhere.
 | Package | Contains |
 |---|---|
 | `Fortuitous` | Domain model, builders, pack engine, PRNG, collection abstraction |
-| `Fortuitous.Json` | Versioned content schema, source-generated converters, loader and writer |
+| `Fortuitous.Json` | Versioned content schema, source-generated converters, loader and writer. Also reads price lists |
 | `Fortuitous.Scenarios` | Scripted randomness and provenance assertions — reference it from your test project |
-| `Fortuitous.Storage` | Saves players and numbered copies in your EF Core database — servers and desktop only ([STORAGE.md](STORAGE.md)) |
+| `Fortuitous.Economy` | Pack and bundle prices in your own currencies, and free packs on a timer ([ECONOMY.md](ECONOMY.md)) |
+| `Fortuitous.Storage` | Saves players, currency and numbered copies in your EF Core database — servers and desktop only ([STORAGE.md](STORAGE.md)) |
 | `Fortuitous.Minting` | Numbers the copies of limited cards, #47 of 500, with no database ([MINTING.md](MINTING.md)) |
 | `Fortuitous.Generators` | Compile-time constants from a JSON content document — see [CONSTANTS.md](CONSTANTS.md) |
 

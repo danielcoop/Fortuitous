@@ -10,6 +10,7 @@
 //     dotnet run --project examples/14-numbered-copies
 
 using Fortuitous.Cards;
+using Fortuitous.Economy;
 using Fortuitous.Minting;
 using Fortuitous.Opening;
 using Fortuitous.Packs;
@@ -18,7 +19,6 @@ using Fortuitous.Storage;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
-const int PackPrice = 100;
 const int MostAttempts = 20;
 
 var catalogue = new CatalogueBuilder()
@@ -39,6 +39,9 @@ var commons = builder.Pool("commons", CardFilter.Any.Rarity(Tiers.Common));
 var mythics = builder.Pool("mythics", CardFilter.Any.Rarity(Tiers.Mythic));
 var pack = builder.AddSlot("common", commons).AddSlot("mythic", mythics).Build();
 
+var prices = new PriceListBuilder().Pack(pack, cost => cost.Price(Money.Coins, 100)).Build();
+var players = new[] { "ada", "grace" };
+
 // A database that lasts as long as this connection. A real one is a connection string away.
 using var connection = new SqliteConnection("DataSource=:memory:");
 connection.Open();
@@ -46,8 +49,13 @@ connection.Open();
 using (var db = new GameDb(connection))
 {
     db.Database.EnsureCreated();
-    db.Wallets.AddRange(new Wallet { PlayerId = "ada", Coins = 1000 }, new Wallet { PlayerId = "grace", Coins = 1000 });
-    await db.SaveChangesAsync();
+    var store = new PlayerStore(db, catalogue);
+
+    foreach (var playerId in players)
+    {
+        var player = await store.LoadAsync(playerId);
+        await store.SaveAsync(player.WithPurse(player.Purse.Add(Money.Coins, 1000)));
+    }
 }
 
 // Fixed seeds, so this prints the same thing every time. A real game takes them from SeedSource.
@@ -70,12 +78,12 @@ using (var db = new GameDb(connection))
 {
     var numbers = new CopyStore(db, catalogue);
 
-    foreach (var wallet in await db.Wallets.OrderBy(wallet => wallet.PlayerId).ToListAsync())
+    foreach (var playerId in players)
     {
-        var player = await new PlayerStore(db, catalogue).LoadAsync(wallet.PlayerId);
-        var copies = await numbers.FindPlayerCopiesAsync(wallet.PlayerId);
+        var player = await new PlayerStore(db, catalogue).LoadAsync(playerId);
+        var copies = await numbers.FindPlayerCopiesAsync(playerId);
 
-        Console.WriteLine($"  {wallet.PlayerId}, {wallet.Coins} coins left");
+        Console.WriteLine($"  {playerId}, {player.Purse} left");
         Console.WriteLine($"    counted:  {string.Join(", ", player.Cards.Select(card => $"{card.Value} x {catalogue.GetCard(card.Key).Name}"))}");
         Console.WriteLine($"    numbered: {string.Join(", ", copies.Select(Describe))}");
     }
@@ -120,10 +128,9 @@ async Task Buy(string orderId, string playerId)
 
         try
         {
-            var player = await store.LoadAsync(playerId);
+            var player = (await store.LoadAsync(playerId)).Pay(prices, pack, DateTimeOffset.UtcNow, Money.Coins);
             var result = PackOpener.Open(pack, player.CreateContext(), new Xoshiro256StarStar(++seed));
 
-            (await db.Wallets.SingleAsync(wallet => wallet.PlayerId == playerId)).Coins -= PackPrice;
             await store.SaveAsync(player.Apply(result));
             var copies = await numbers.MintAsync(orderId, playerId, result);
             await transaction.CommitAsync();
@@ -173,24 +180,20 @@ internal static class Tiers
     public static readonly Rarity Mythic = new("mythic");
 }
 
+internal static class Money
+{
+    public static readonly CurrencyId Coins = new("coins");
+}
+
 /// <summary>Your own context, with your own tables. One call each adds the library's.</summary>
 internal sealed class GameDb(SqliteConnection connection) : DbContext
 {
-    public DbSet<Wallet> Wallets => Set<Wallet>();
-
     protected override void OnConfiguring(DbContextOptionsBuilder options) => options.UseSqlite(connection);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Wallet>().HasKey(wallet => wallet.PlayerId);
         modelBuilder.AddFortuitousStorage();
         modelBuilder.AddFortuitousMinting();
+        modelBuilder.AddFortuitousEconomy();
     }
-}
-
-internal sealed class Wallet
-{
-    public required string PlayerId { get; init; }
-
-    public int Coins { get; set; }
 }

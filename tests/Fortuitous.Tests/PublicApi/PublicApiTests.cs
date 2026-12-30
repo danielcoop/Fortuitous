@@ -27,6 +27,7 @@ public class PublicApiTests
     public static TheoryData<string> ShippedAssemblies => new()
     {
         "Fortuitous",
+        "Fortuitous.Economy",
         "Fortuitous.Json",
         "Fortuitous.Minting",
         "Fortuitous.Scenarios",
