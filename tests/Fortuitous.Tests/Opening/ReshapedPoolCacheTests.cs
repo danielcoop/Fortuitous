@@ -75,7 +75,7 @@ public class ReshapedPoolCacheTests
         var pack = WithoutReplacementBooster(catalogue, commonSlots: 4);
 
         var context = new OpeningContext(
-            new RecordingCardCollection("base-c1", "base-c2"),
+            new RecordingCardCollection(Id("base-c1"), Id("base-c2")),
             duplicateProtection: DuplicateProtection.ExcludeOwned);
 
         var result = PackOpener.Open(pack, context, RandomSources.AlwaysLowest);
@@ -91,7 +91,7 @@ public class ReshapedPoolCacheTests
         var pack = WithoutReplacementBooster(catalogue, commonSlots: 4);
 
         var context = new OpeningContext(
-            new RecordingCardCollection("base-c1", "base-c2"),
+            new RecordingCardCollection(Id("base-c1"), Id("base-c2")),
             duplicateProtection: DuplicateProtection.PreferNew(4));
 
         for (ulong seed = 0; seed < 250; seed++)
@@ -125,7 +125,7 @@ public class ReshapedPoolCacheTests
         Assert.All(CommonSlotOutcomes(applied), o => Assert.Equal(DuplicateProtectionOutcome.Applied, o));
 
         var everything = new RecordingCardCollection(
-            "base-c1", "base-c2", "base-c3", "base-c4", "base-c5", "base-c6");
+            Id("base-c1"), Id("base-c2"), Id("base-c3"), Id("base-c4"), Id("base-c5"), Id("base-c6"));
 
         var exhausted = PackOpener.Open(
             pack,
@@ -148,7 +148,7 @@ public class ReshapedPoolCacheTests
     {
         var catalogue = Catalogue();
         var pack = SharedPoolBooster(catalogue, commonSlots: 7);
-        var collection = new RecordingCardCollection("base-c1");
+        var collection = new RecordingCardCollection(Id("base-c1"));
         var context = new OpeningContext(collection, duplicateProtection: DuplicateProtection.ExcludeOwned);
 
         PackOpener.Open(pack, context, RandomSources.AlwaysLowest);
@@ -202,7 +202,7 @@ public class ReshapedPoolCacheTests
 
     /// <summary>A collection owning half of the commons, where protection does the most work.</summary>
     private static ICardCollection HalfOwned() =>
-        new RecordingCardCollection("base-c1", "base-c3", "base-c5");
+        new RecordingCardCollection(Id("base-c1"), Id("base-c3"), Id("base-c5"));
 
     private static Catalogue Catalogue() =>
         new CatalogueBuilder()

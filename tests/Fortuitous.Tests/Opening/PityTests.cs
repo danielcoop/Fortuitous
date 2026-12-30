@@ -23,19 +23,19 @@ public class PityTests
         var result = PackOpener.Open(pack, OpeningContext.Empty, RandomSources.AlwaysHighest);
 
         OpeningResultAssert.NotUpgraded(result, slotIndex: 4);
-        OpeningResultAssert.PityMisses(result, CounterKey, 1);
+        OpeningResultAssert.PityMisses(result, Key(CounterKey), 1);
     }
 
     [Fact]
     public void A_hit_resets_the_counter()
     {
         var pack = ProtectedBooster(threshold: 4);
-        var context = new OpeningContext(pityCounters: PityCounters.From((CounterKey, 2u)));
+        var context = new OpeningContext(pityCounters: PityCounters.From((Key(CounterKey), 2u)));
 
         var result = PackOpener.Open(pack, context, RandomSources.AlwaysLowest);
 
         OpeningResultAssert.Upgraded(result, slotIndex: 4);
-        OpeningResultAssert.PityMisses(result, CounterKey, 0);
+        OpeningResultAssert.PityMisses(result, Key(CounterKey), 0);
     }
 
     [Fact]
@@ -44,11 +44,11 @@ public class PityTests
         var pack = ProtectedBooster(threshold: 4);
 
         // Three misses already stand, so this fourth attempt is guaranteed however it rolls.
-        var context = new OpeningContext(pityCounters: PityCounters.From((CounterKey, 3u)));
+        var context = new OpeningContext(pityCounters: PityCounters.From((Key(CounterKey), 3u)));
         var result = PackOpener.Open(pack, context, RandomSources.AlwaysHighest);
 
         OpeningResultAssert.UpgradedByPity(result, slotIndex: 4);
-        OpeningResultAssert.PityMisses(result, CounterKey, 0);
+        OpeningResultAssert.PityMisses(result, Key(CounterKey), 0);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class PityTests
         var lucky = PackOpener.Open(pack, OpeningContext.Empty, RandomSources.AlwaysLowest);
         var guaranteed = PackOpener.Open(
             pack,
-            new OpeningContext(pityCounters: PityCounters.From((CounterKey, 3u))),
+            new OpeningContext(pityCounters: PityCounters.From((Key(CounterKey), 3u))),
             RandomSources.AlwaysHighest);
 
         // Both upgraded, and a player is owed a different explanation for each.
@@ -81,7 +81,7 @@ public class PityTests
             var result = PackOpener.Open(pack, new OpeningContext(pityCounters: counters), RandomSources.AlwaysHighest);
             counters = result.UpdatedPityCounters;
 
-            Assert.True(counters.MissesFor(CounterKey) < 5);
+            Assert.True(counters.MissesFor(Key(CounterKey)) < 5);
 
             if (result.Cards[4].WasUpgraded)
             {
@@ -105,7 +105,7 @@ public class PityTests
             var result = PackOpener.Open(pack, OpeningContext.Empty, RandomSources.AlwaysHighest);
 
             OpeningResultAssert.NotUpgraded(result, slotIndex: 4);
-            OpeningResultAssert.PityMisses(result, CounterKey, 1);
+            OpeningResultAssert.PityMisses(result, Key(CounterKey), 1);
         }
     }
 
@@ -118,7 +118,7 @@ public class PityTests
         // its selection roll. The pity rule overrides that upgrade roll without taking another,
         // so the script that fits an unprotected pack fits this one unchanged.
         var script = new ScriptedRandomSource(0, 0, 0, 0, 7, 0);
-        var context = new OpeningContext(pityCounters: PityCounters.From((CounterKey, 1u)));
+        var context = new OpeningContext(pityCounters: PityCounters.From((Key(CounterKey), 1u)));
 
         var result = PackOpener.Open(pack, context, script);
 
@@ -141,14 +141,14 @@ public class PityTests
     {
         var pack = ProtectedBooster(threshold: 4);
         var context = new OpeningContext(
-            pityCounters: PityCounters.From((CounterKey, 1u), ("another-product", 9u)));
+            pityCounters: PityCounters.From((Key(CounterKey), 1u), (Key("another-product"), 9u)));
 
         var result = PackOpener.Open(pack, context, RandomSources.AlwaysHighest);
 
         // A counter belongs to the player, not to this pack: opening one product must not
         // silently discard the progress stored against another.
-        OpeningResultAssert.PityMisses(result, CounterKey, 2);
-        OpeningResultAssert.PityMisses(result, "another-product", 9);
+        OpeningResultAssert.PityMisses(result, Key(CounterKey), 2);
+        OpeningResultAssert.PityMisses(result, Key("another-product"), 9);
     }
 
     [Fact]
@@ -158,20 +158,20 @@ public class PityTests
         var builder = new PackDefinitionBuilder(catalogue, "Two Rare Slots");
         var rares = builder.Pool("rare", CardFilter.Any.FromSet(TestContent.SetId).Rarity("rare"));
         var mythics = builder.Pool("mythic", CardFilter.Any.FromSet(TestContent.SetId).Rarity("mythic"));
-        var upgrade = new SlotUpgrade(1, 8, mythics, new PityRule(CounterKey, threshold: 4));
+        var upgrade = new SlotUpgrade(1, 8, mythics, new PityRule(Key(CounterKey), threshold: 4));
 
         var pack = builder.AddSlots(2, "rare", rares, upgrade).Build();
 
         var result = PackOpener.Open(pack, OpeningContext.Empty, RandomSources.AlwaysHighest);
 
         // One counter, two attempts against it.
-        OpeningResultAssert.PityMisses(result, CounterKey, 2);
+        OpeningResultAssert.PityMisses(result, Key(CounterKey), 2);
     }
 
     [Fact]
     public void A_threshold_of_one_is_rejected_as_an_upgrade_in_disguise()
     {
-        var error = Assert.Throws<ArgumentOutOfRangeException>(() => new PityRule(CounterKey, threshold: 1));
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => new PityRule(Key(CounterKey), threshold: 1));
 
         Assert.Contains("numerator equals its denominator", error.Message, StringComparison.Ordinal);
     }
@@ -180,15 +180,15 @@ public class PityTests
     public void The_same_context_and_seed_reproduce_the_same_opening()
     {
         var pack = ProtectedBooster(threshold: 4);
-        var context = new OpeningContext(pityCounters: PityCounters.From((CounterKey, 3u)));
+        var context = new OpeningContext(pityCounters: PityCounters.From((Key(CounterKey), 3u)));
 
         var first = PackOpener.Open(pack, context, new Xoshiro256StarStar(seed: 99));
         var second = PackOpener.Open(pack, context, new Xoshiro256StarStar(seed: 99));
 
         OpeningResultAssert.Matches(first, second);
         Assert.Equal(
-            first.UpdatedPityCounters.MissesFor(CounterKey),
-            second.UpdatedPityCounters.MissesFor(CounterKey));
+            first.UpdatedPityCounters.MissesFor(Key(CounterKey)),
+            second.UpdatedPityCounters.MissesFor(Key(CounterKey)));
     }
 
     private static PackDefinition ProtectedBooster(uint threshold)
@@ -205,7 +205,7 @@ public class PityTests
         return builder
             .AddSlots(3, "common", commons)
             .AddSlot("uncommon", uncommons)
-            .AddSlot("rare", rares, new SlotUpgrade(1, 8, mythics, new PityRule(CounterKey, threshold)))
+            .AddSlot("rare", rares, new SlotUpgrade(1, 8, mythics, new PityRule(Key(CounterKey), threshold)))
             .Build();
     }
 }

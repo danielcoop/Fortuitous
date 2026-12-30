@@ -20,20 +20,28 @@ namespace Fortuitous.Benchmarks;
 /// </remarks>
 internal static class BenchmarkContent
 {
-    internal const string SetId = "blb";
+    internal static readonly SetId Set = new("blb");
 
-    internal const string MythicCounter = "mythic";
+    internal static readonly PityCounterKey MythicCounter = new("mythic");
+
+    private static class Tiers
+    {
+        internal static readonly Rarity Common = new("common");
+        internal static readonly Rarity Uncommon = new("uncommon");
+        internal static readonly Rarity Rare = new("rare");
+        internal static readonly Rarity Mythic = new("mythic");
+    }
 
     internal static Catalogue Catalogue()
     {
         return new CatalogueBuilder()
-            .WithRarityLadder("common", "uncommon", "rare", "mythic")
-            .AddSet(SetId, "Benchmark Set", set =>
+            .WithRarityLadder(Tiers.Common, Tiers.Uncommon, Tiers.Rare, Tiers.Mythic)
+            .AddSet(Set, "Benchmark Set", set =>
             {
-                Add(set, "c", "common", 81);
-                Add(set, "u", "uncommon", 100);
-                Add(set, "r", "rare", 60);
-                Add(set, "m", "mythic", 20);
+                Add(set, "c", Tiers.Common, 81);
+                Add(set, "u", Tiers.Uncommon, 100);
+                Add(set, "r", Tiers.Rare, 60);
+                Add(set, "m", Tiers.Mythic, 20);
             })
             .Build();
     }
@@ -48,10 +56,10 @@ internal static class BenchmarkContent
     {
         var builder = new PackDefinitionBuilder(catalogue, "Booster");
 
-        var commons = builder.Pool("commons", CardFilter.Any.FromSet(SetId).Rarity("common"));
-        var uncommons = builder.Pool("uncommons", CardFilter.Any.FromSet(SetId).Rarity("uncommon"));
-        var rares = builder.Pool("rares", CardFilter.Any.FromSet(SetId).Rarity("rare"));
-        var mythics = builder.Pool("mythics", CardFilter.Any.FromSet(SetId).Rarity("mythic"));
+        var commons = builder.Pool("commons", CardFilter.Any.FromSet(Set).Rarity(Tiers.Common));
+        var uncommons = builder.Pool("uncommons", CardFilter.Any.FromSet(Set).Rarity(Tiers.Uncommon));
+        var rares = builder.Pool("rares", CardFilter.Any.FromSet(Set).Rarity(Tiers.Rare));
+        var mythics = builder.Pool("mythics", CardFilter.Any.FromSet(Set).Rarity(Tiers.Mythic));
 
         return builder
             .AddSlots(commonSlots, "common", commons)
@@ -78,11 +86,11 @@ internal static class BenchmarkContent
         return CardCollections.FromCounts(owned);
     }
 
-    private static void Add(SetBuilder set, string prefix, string rarity, int count)
+    private static void Add(SetBuilder set, string prefix, Rarity rarity, int count)
     {
         for (var i = 1; i <= count; i++)
         {
-            set.AddCard($"{SetId}-{prefix}{i}", $"Card {prefix}{i}", rarity);
+            set.AddCard(new CardId($"{Set}-{prefix}{i}"), $"Card {prefix}{i}", rarity);
         }
     }
 
@@ -90,7 +98,7 @@ internal static class BenchmarkContent
     {
         for (var i = 1; i <= count; i += 2)
         {
-            owned.Add(new KeyValuePair<CardId, int>(new CardId($"{SetId}-{prefix}{i}"), 1));
+            owned.Add(new KeyValuePair<CardId, int>(new CardId($"{Set}-{prefix}{i}"), 1));
         }
     }
 }

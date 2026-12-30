@@ -24,7 +24,8 @@ namespace Fortuitous.Json
             {
                 for (var i = 0; i < sets.Count; i++)
                 {
-                    filter = filter.FromSet(ContentReader.Require(sets[i], $"{path}.sets[{i}]"));
+                    filter = filter.FromSet(
+                        ContentReader.Read(sets[i], text => new SetId(text), $"{path}.sets[{i}]"));
                     constrained = true;
                 }
             }
@@ -33,22 +34,22 @@ namespace Fortuitous.Json
             {
                 for (var i = 0; i < rarities.Count; i++)
                 {
-                    filter = filter.Rarity(ContentReader.Require(rarities[i], $"{path}.rarities[{i}]"));
+                    filter = filter.Rarity(ContentReader.ReadRarity(rarities[i], $"{path}.rarities[{i}]"));
                     constrained = true;
                 }
             }
 
             if (document.RarityAtLeast is not null)
             {
-                filter = filter.RarityAtLeast(ContentReader.Require(document.RarityAtLeast, $"{path}.rarityAtLeast"));
+                filter = filter.RarityAtLeast(ContentReader.ReadRarity(document.RarityAtLeast, $"{path}.rarityAtLeast"));
                 constrained = true;
             }
 
             if (document.RarityBetween is { } range)
             {
                 filter = filter.RarityBetween(
-                    ContentReader.Require(range.Minimum, $"{path}.rarityBetween.minimum"),
-                    ContentReader.Require(range.Maximum, $"{path}.rarityBetween.maximum"));
+                    ContentReader.ReadRarity(range.Minimum, $"{path}.rarityBetween.minimum"),
+                    ContentReader.ReadRarity(range.Maximum, $"{path}.rarityBetween.maximum"));
 
                 constrained = true;
             }
@@ -57,7 +58,7 @@ namespace Fortuitous.Json
             {
                 for (var i = 0; i < variants.Count; i++)
                 {
-                    filter = filter.Variant(ContentReader.Require(variants[i], $"{path}.variants[{i}]"));
+                    filter = filter.Variant(ContentReader.ReadVariant(variants[i], $"{path}.variants[{i}]"));
                     constrained = true;
                 }
             }
@@ -84,7 +85,7 @@ namespace Fortuitous.Json
             {
                 for (var i = 0; i < tags.Count; i++)
                 {
-                    filter = filter.Tagged(ContentReader.Require(tags[i], $"{path}.tags[{i}]"));
+                    filter = filter.Tagged(ContentReader.ReadTag(tags[i], $"{path}.tags[{i}]"));
                     constrained = true;
                 }
             }

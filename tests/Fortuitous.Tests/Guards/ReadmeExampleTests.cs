@@ -3,11 +3,14 @@ using Fortuitous.Cards;
 using Fortuitous.Json;
 using Fortuitous.Opening;
 using Fortuitous.Randomness;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Fortuitous.Tests.Guards;
 
 /// <summary>
-/// The JSON document in README.md is extracted and actually loaded.
+/// The JSON document in README.md is extracted and actually loaded, and its first C# example is
+/// extracted and actually compiled.
 /// </summary>
 /// <remarks>
 /// A getting-started example is the first code anyone runs, and a broken one costs more trust
@@ -20,6 +23,38 @@ namespace Fortuitous.Tests.Guards;
 /// </remarks>
 public class ReadmeExampleTests
 {
+    /// <remarks>
+    /// Compiled as a program with the SDK's implicit usings, which is what pasting it into a new
+    /// console project does.
+    /// </remarks>
+    [Fact]
+    public void The_getting_started_example_compiles()
+    {
+        var readme = File.ReadAllText(RepositoryPath.Of("README.md"));
+        var example = Regex.Match(readme, "```csharp\r?\n(.*?)```", RegexOptions.Singleline).Groups[1].Value;
+
+        Assert.Contains("PackOpener.Open", example);
+
+        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator)
+            .Append(typeof(CardId).Assembly.Location)
+            .Distinct()
+            .Select(path => MetadataReference.CreateFromFile(path));
+
+        var errors = CSharpCompilation.Create(
+                "Readme",
+                [
+                    CSharpSyntaxTree.ParseText("global using System; global using System.Collections.Generic;"),
+                    CSharpSyntaxTree.ParseText(example),
+                ],
+                references,
+                new CSharpCompilationOptions(OutputKind.ConsoleApplication))
+            .GetDiagnostics()
+            .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+
+        Assert.Empty(errors);
+    }
+
     [Fact]
     public void The_json_document_in_the_readme_loads()
     {
@@ -34,7 +69,7 @@ public class ReadmeExampleTests
 
         // The counter key the README shows is the one the pack actually declares, so a reader
         // copying it into their storage validation gets the right answer.
-        Assert.Equal(new[] { "mythic" }, pack.PityCounterKeys);
+        Assert.Equal(new[] { Key("mythic") }, pack.PityCounterKeys);
     }
 
     [Fact]
@@ -104,6 +139,9 @@ public class ReadmeExampleTests
         var notOurs = new HashSet<string>(StringComparer.Ordinal)
         {
             "Console", "WriteLine", "File", "ReadAllText", "Save", "Length",
+
+            // The constants the samples declare for themselves, or have generated for them.
+            "Base", "Common", "Uncommon", "Rare", "Mythic", "Mewtwo", "Rarities",
         };
 
         var approved = File.ReadAllText(Path.Combine(

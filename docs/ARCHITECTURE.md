@@ -145,6 +145,20 @@ Core fixes *representation and comparison*; it does **not** mandate a *format*. 
 
 > **Ordinal comparison is mandatory.** .NET's default string comparison is culture-sensitive. Culture-sensitive ordering of pool members would produce different results under different locales, silently breaking the determinism contract in §5.
 
+#### The authoring surface is typed only *(added 2026-12-25)*
+
+Every public authoring, filtering, pity, collection and assertion member takes the value type — `CardId`, `SetId`, `Rarity`, `VariantDescriptor`, `AbstractCardId`, `Tag`, `PityCounterKey` — and none has a string overload. Strings enter in exactly two places: a value type's constructor, and a JSON document. This **reverses M9 item 4**, which put `Rarity` overloads *beside* the string ones.
+
+**Why remove rather than add.** While both forms exist, autocomplete offers the string one and examples get copied from it, so the typed one protects only the people who already knew to want it. And the choice had a deadline: adding a typed overload is possible forever, removing a string one is a major version after `1.0.0`.
+
+**Why no implicit conversion from string.** It would restore every raw string while looking typed. `NoRawStringAuditTests` fails on one, and on any new string parameter that is not on its short list of labels.
+
+**What stays text.** Pool, slot and pack names, because they only reach provenance and diagnostics; display names; and the content id, which is opaque by design (§5.4).
+
+**Enums remain rejected**, for the reasons recorded at M9: `ToString()` casing, IL2CPP metadata stripping, and renames that silently change persisted text.
+
+**The accepted cost** is a longer first example, because the names have to be declared before they are used. `Fortuitous.Generators` (§8) removes it for content authored in JSON.
+
 ### 3.2 What core cannot guarantee
 
 Rename-safety and global uniqueness become properties of the **authoring policy the consumer adopts**. Core can validate and warn; it cannot prevent. This is the accepted cost of format-neutrality.
@@ -372,6 +386,12 @@ Load-time checks can only see *inside* one catalogue.
 
 The alias check is load-time **id-reuse detection** (§3.4) — the silent failure, caught in v1 without any tooling.
 
+#### A filter may not name what the catalogue does not hold *(added 2026-12-25)*
+
+Types cannot catch a misspelling: `new Rarity("raer")` is a valid rarity. A filter matching *nothing* always failed, but every axis is a list of alternatives, so a filter with **one** misspelt name of several still matched the others and built a pool with a tier missing. Building a pool now refuses a set the catalogue does not hold, a rarity neither on the ladder nor on any card, a variant or tag no card carries, and a comparison bound that is unranked and so could never match.
+
+It is an error rather than a diagnostic because nothing legitimate looks like it: a ranked tier with no cards yet is still a known name. It lives where a pool is built and not in `CardFilter.SelectFrom`, because asking a catalogue "any foils?" is a fair question with an empty answer.
+
 #### Two failure classes, two exceptions
 
 A loaded document can fail in two unrelated ways, and conflating them would make both harder to act on:
@@ -407,6 +427,7 @@ A checked-in manifest maps each shipped id to a fingerprint, enabling:
 |---|---|---|---|
 | `Fortuitous` | ✅ | `netstandard2.1` | Domain model, builder API, pack engine, PRNG, collection abstraction |
 | `Fortuitous.Scenarios` | ✅ | — | Scripted RNG, outcome forcing, assertion helpers over provenance |
+| `Fortuitous.Generators` | ✅ | `netstandard2.0` analyzer | Compile-time typed constants from a content document ([CONSTANTS.md](CONSTANTS.md)). References nothing of ours and is never deployed; it repeats one loader rule, the id of a generated variant, and a test holds the two together |
 
 > **`Fortuitous.Scenarios` was called `Fortuitous.Testing` until 2026-08-31.** The old name described *where* a consumer would reference it rather than *what it does*, and that was wrong in both directions: it read as though the package were only for unit tests, and it said nothing about the package actually being an instrument for driving the engine under stated conditions — a scripted generator, a known collection, a forced extreme, and an assertion about the provenance that came back. A support engineer replaying a player's reported opening is doing that too, and would have had no reason to look in a package called `.Testing`.
 >
@@ -590,6 +611,10 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 
 | Date | Decision | Section | Direction |
 |---|---|---|---|
+| 2026-12-25 | **The authoring surface is typed only.** String overloads removed; `Tag` and `PityCounterKey` added; no implicit conversions | §3.1 | **Reversed** — M9 item 4 kept strings beside the typed overloads. Breaking, taken before the 1.0 tag while it was free |
+| 2026-12-25 | A pool whose filter **names something the catalogue does not hold** is refused, including one bad name among several | §7.1 | New — would be a breaking change after 1.0 |
+| 2026-12-25 | **`Fortuitous.Generators`**: typed constants generated from a content document, as a separate analyzer package. Colliding names get no constant rather than a chosen winner | §8 | New — a fourth package |
+| 2026-12-25 | `Catalogue.GetCard` / `GetSet` throw on a missing id, beside `TryGetCard` / `TryGetSet` | §3.1 | New — additive |
 | 2026-12-14 | **Godot dropped from the 1.0 verification gate.** Unity is where users are expected; Godot stays a `netstandard2.1` consumer, documented as unverified | §9 | Narrowed — the Godot export is no longer required before `1.0.0` |
 | 2026-12-14 | **`Catalogue` named as the aggregate root**, with its invariants listed (§2.0), and a glossary added. Docs only; the behaviour already existed, unnamed | §2.0 | New — names an existing design |
 | 2026-12-14 | **`OpeningReplayRecord.ContentId`**, supplied through `OpeningContext.WithContentId`: the content term of §5.1, recorded. Opaque, caller-supplied, never read by selection | §5.4 | New — additive, before the 1.0 tag |

@@ -1,3 +1,4 @@
+using Fortuitous.Cards;
 using Fortuitous.Examples.InteractiveConsole;
 using Fortuitous.Opening;
 using Fortuitous.Randomness;
@@ -93,7 +94,8 @@ void Open(string[] parts)
         return;
     }
 
-    var setId = parts[1].ToLowerInvariant();
+    // The one place typed text becomes a set id. Past here it cannot be mistaken for anything else.
+    var setId = new SetId(parts[1].ToLowerInvariant());
 
     if (!packs.TryGetValue(setId, out var pack))
     {

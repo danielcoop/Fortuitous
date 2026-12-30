@@ -97,12 +97,14 @@ namespace Fortuitous.Json
 
             if (document.RarityLadder is { } ladder)
             {
+                var tiers = new Rarity[ladder.Count];
+
                 for (var i = 0; i < ladder.Count; i++)
                 {
-                    Require(ladder[i], $"rarityLadder[{i}]");
+                    tiers[i] = ReadRarity(ladder[i], $"rarityLadder[{i}]");
                 }
 
-                builder.WithRarityLadder(ladder.ToArray());
+                builder.WithRarityLadder(tiers);
             }
 
             var sets = document.Sets ?? new List<SetDocument>();
@@ -112,7 +114,7 @@ namespace Fortuitous.Json
                 var set = sets[i];
                 var path = $"sets[{i}]";
 
-                var id = Require(set.Id, $"{path}.id");
+                var id = Read(set.Id, text => new SetId(text), $"{path}.id");
                 var name = Require(set.Name, $"{path}.name");
                 var cards = set.Cards ?? new List<CardDocument>();
 
@@ -137,20 +139,24 @@ namespace Fortuitous.Json
                 var card = cards[i];
                 var path = $"{setPath}.cards[{i}]";
 
-                var id = Require(card.Id, $"{path}.id");
+                var id = ReadCardId(card.Id, $"{path}.id");
                 var name = Require(card.Name, $"{path}.name");
-                var rarity = Require(card.Rarity, $"{path}.rarity");
+                var rarity = ReadRarity(card.Rarity, $"{path}.rarity");
+                var abstractCard = card.AbstractCard is null
+                    ? (AbstractCardId?)null
+                    : Read(card.AbstractCard, text => new AbstractCardId(text), $"{path}.abstractCard");
+                var tags = ReadTags(card.Tags, $"{path}.tags");
 
                 set.AddCard(
                     id,
                     name,
                     rarity,
-                    card.Variant,
-                    card.AbstractCard,
-                    card.Tags,
-                    card.PreviousIds);
+                    card.Variant is null ? (VariantDescriptor?)null : ReadVariant(card.Variant, $"{path}.variant"),
+                    abstractCard,
+                    tags,
+                    ReadPreviousIds(card.PreviousIds, $"{path}.previousIds"));
 
-                AddVariants(set, card, id, name, rarity, path);
+                AddVariants(set, card, id, name, rarity, abstractCard, tags, path);
             }
         }
 
@@ -170,9 +176,11 @@ namespace Fortuitous.Json
         private static void AddVariants(
             SetBuilder set,
             CardDocument card,
-            string baseId,
+            CardId baseId,
             string baseName,
-            string baseRarity,
+            Rarity baseRarity,
+            AbstractCardId? abstractCard,
+            IReadOnlyList<Tag>? baseTags,
             string path)
         {
             if (card.Variants is not { } variants)
@@ -184,7 +192,7 @@ namespace Fortuitous.Json
             {
                 var variant = variants[i];
                 var variantPath = $"{path}.variants[{i}]";
-                var descriptor = Require(variant.Variant, $"{variantPath}.variant");
+                var descriptor = ReadVariant(variant.Variant, $"{variantPath}.variant");
 
                 if (card.Variant is not null)
                 {
@@ -196,16 +204,16 @@ namespace Fortuitous.Json
 
                 // Defaulted rather than required: the derived id is deterministic and visible in
                 // the document, and making every variant restate it invites transcription errors.
-                var suffix = variant.IdSuffix ?? "-" + descriptor;
+                var suffix = variant.IdSuffix ?? "-" + descriptor.Value;
 
                 set.AddCard(
-                    baseId + suffix,
+                    ReadCardId(baseId.Value + suffix, $"{variantPath}.idSuffix"),
                     variant.Name ?? baseName,
-                    variant.Rarity ?? baseRarity,
+                    variant.Rarity is null ? baseRarity : ReadRarity(variant.Rarity, $"{variantPath}.rarity"),
                     descriptor,
-                    card.AbstractCard,
-                    variant.Tags ?? card.Tags,
-                    variant.PreviousIds);
+                    abstractCard,
+                    variant.Tags is null ? baseTags : ReadTags(variant.Tags, $"{variantPath}.tags"),
+                    ReadPreviousIds(variant.PreviousIds, $"{variantPath}.previousIds"));
             }
         }
 
@@ -320,11 +328,12 @@ namespace Fortuitous.Json
 
             if (document.Pity is { } pityDocument)
             {
-                pity = Build(
-                    () => new PityRule(
-                        Require(pityDocument.CounterKey, $"{path}.pity.counterKey"),
-                        pityDocument.Threshold),
-                    $"{path}.pity");
+                var key = Read(
+                    pityDocument.CounterKey,
+                    text => new PityCounterKey(text),
+                    $"{path}.pity.counterKey");
+
+                pity = Build(() => new PityRule(key, pityDocument.Threshold), $"{path}.pity");
             }
 
             SlotUpgrade? next = null;
@@ -374,6 +383,64 @@ namespace Fortuitous.Json
             {
                 throw new JsonContentException($"{path}: {error.Message}", error);
             }
+        }
+
+        internal static CardId ReadCardId(string? value, string path) =>
+            Read(value, text => new CardId(text), path);
+
+        internal static Rarity ReadRarity(string? value, string path) =>
+            Read(value, text => new Rarity(text), path);
+
+        internal static VariantDescriptor ReadVariant(string? value, string path) =>
+            Read(value, text => new VariantDescriptor(text), path);
+
+        internal static Tag ReadTag(string? value, string path) => Read(value, text => new Tag(text), path);
+
+        /// <summary>
+        /// Turns document text into a typed value, so malformed text is reported with its path.
+        /// </summary>
+        /// <remarks>
+        /// This is the one place strings become the model's types. The value types own what
+        /// counts as malformed; the document layer adds where in the file it was.
+        /// </remarks>
+        internal static T Read<T>(string? value, Func<string, T> construct, string path)
+        {
+            var text = Require(value, path);
+            return Build(() => construct(text), path);
+        }
+
+        private static IReadOnlyList<Tag>? ReadTags(List<string>? values, string path)
+        {
+            if (values is null)
+            {
+                return null;
+            }
+
+            var tags = new Tag[values.Count];
+
+            for (var i = 0; i < tags.Length; i++)
+            {
+                tags[i] = ReadTag(values[i], $"{path}[{i}]");
+            }
+
+            return tags;
+        }
+
+        private static IReadOnlyList<CardId>? ReadPreviousIds(List<string>? values, string path)
+        {
+            if (values is null)
+            {
+                return null;
+            }
+
+            var ids = new CardId[values.Count];
+
+            for (var i = 0; i < ids.Length; i++)
+            {
+                ids[i] = ReadCardId(values[i], $"{path}[{i}]");
+            }
+
+            return ids;
         }
 
         internal static string Require(string? value, string path)

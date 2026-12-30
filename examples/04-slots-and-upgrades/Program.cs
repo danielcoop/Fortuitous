@@ -12,32 +12,32 @@ using Fortuitous.Randomness;
 // ---------------------------------------------------------------------------------------------
 
 var catalogue = new CatalogueBuilder()
-    .WithRarityLadder("common", "uncommon", "rare", "mythic")
-    .AddSet("emberfall", "Emberfall", set => set
-        .AddCard("ember-001", "Ember Moth", "common")
-        .AddCard("ember-002", "Cinder Vole", "common")
-        .AddCard("ember-003", "Ash Newt", "common")
-        .AddCard("ember-010", "Kiln Warden", "uncommon")
-        .AddCard("ember-011", "Flue Serpent", "uncommon")
-        .AddCard("ember-020", "Forge Herald", "rare")
-        .AddCard("ember-021", "Slag Colossus", "rare")
-        .AddCard("ember-030", "Ignis, the First Flame", "mythic")
-        .AddCard("ember-031", "Vaultwarden", "mythic")
+    .WithRarityLadder(Tiers.Common, Tiers.Uncommon, Tiers.Rare, Tiers.Mythic)
+    .AddSet(Sets.Emberfall, "Emberfall", set => set
+        .AddCard(new("ember-001"), "Ember Moth", Tiers.Common)
+        .AddCard(new("ember-002"), "Cinder Vole", Tiers.Common)
+        .AddCard(new("ember-003"), "Ash Newt", Tiers.Common)
+        .AddCard(new("ember-010"), "Kiln Warden", Tiers.Uncommon)
+        .AddCard(new("ember-011"), "Flue Serpent", Tiers.Uncommon)
+        .AddCard(new("ember-020"), "Forge Herald", Tiers.Rare)
+        .AddCard(new("ember-021"), "Slag Colossus", Tiers.Rare)
+        .AddCard(new("ember-030"), "Ignis, the First Flame", Tiers.Mythic)
+        .AddCard(new("ember-031"), "Vaultwarden", Tiers.Mythic)
 
         // A "secret" tier, deliberately off the rarity ladder: in real products it is a
         // marketing tier rather than a rank, and nothing should reach it by comparison.
-        .AddCard("ember-090", "Ignis, Unbound", "secret")
-        .AddCard("ember-091", "Vaultwarden, Unsealed", "secret"))
+        .AddCard(new("ember-090"), "Ignis, Unbound", Tiers.Secret)
+        .AddCard(new("ember-091"), "Vaultwarden, Unsealed", Tiers.Secret))
     .Build();
 
 var builder = new PackDefinitionBuilder(catalogue, "Emberfall Booster");
-var emberfall = CardFilter.Any.FromSet("emberfall");
+var emberfall = CardFilter.Any.FromSet(Sets.Emberfall);
 
-var commons = builder.Pool("commons", emberfall.Rarity("common"));
-var uncommons = builder.Pool("uncommons", emberfall.Rarity("uncommon"));
-var rares = builder.Pool("rares", emberfall.Rarity("rare"));
-var mythics = builder.Pool("mythics", emberfall.Rarity("mythic"));
-var secrets = builder.Pool("secrets", emberfall.Rarity("secret"));
+var commons = builder.Pool("commons", emberfall.Rarity(Tiers.Common));
+var uncommons = builder.Pool("uncommons", emberfall.Rarity(Tiers.Uncommon));
+var rares = builder.Pool("rares", emberfall.Rarity(Tiers.Rare));
+var mythics = builder.Pool("mythics", emberfall.Rarity(Tiers.Mythic));
+var secrets = builder.Pool("secrets", emberfall.Rarity(Tiers.Secret));
 
 Section("One slot, one upgrade: the two-way branch");
 
@@ -51,7 +51,7 @@ Section("Bad-luck protection, on the upgrade that needs guaranteeing");
 
 // The RULE is authored on the pack, because it is part of what the product promises. The
 // COUNTER is not: it lives in your storage, arrives on the context, and leaves on the result.
-var guaranteed = new SlotUpgrade(1, 4, mythics, new PityRule("mythic", threshold: 5));
+var guaranteed = new SlotUpgrade(1, 4, mythics, new PityRule(Pity.Mythic, threshold: 5));
 Console.WriteLine($"  {guaranteed}");
 Console.WriteLine("    A threshold of 5 means at most four consecutive misses; the fifth attempt");
 Console.WriteLine("    is forced. Thresholds count ATTEMPTS at the rule, not packs.");
@@ -61,8 +61,8 @@ Section("Upgrades chain: rare -> mythic -> secret, a guarantee on each tier");
 // Each tier's odds are stated RELATIVE TO THE TIER BELOW, which is how a published odds sheet
 // reads: "1 in 3" here means one in three mythics, not one in three packs. That relativity is
 // exactly what a flat list of tiers could not express unambiguously.
-var secretTier = new SlotUpgrade(1, 3, secrets, new PityRule("secret", threshold: 4), null);
-var mythicTier = new SlotUpgrade(1, 4, mythics, new PityRule("mythic", threshold: 5), secretTier);
+var secretTier = new SlotUpgrade(1, 3, secrets, new PityRule(Pity.Secret, threshold: 4), null);
+var mythicTier = new SlotUpgrade(1, 4, mythics, new PityRule(Pity.Mythic, threshold: 5), secretTier);
 
 Console.WriteLine($"  {mythicTier}");
 Console.WriteLine();
@@ -162,8 +162,8 @@ try
         1,
         3,
         mythics,
-        new PityRule("shared", threshold: 4),
-        new SlotUpgrade(1, 3, secrets, new PityRule("shared", threshold: 4), null));
+        new PityRule(Pity.Shared, threshold: 4),
+        new SlotUpgrade(1, 3, secrets, new PityRule(Pity.Shared, threshold: 4), null));
 }
 catch (ArgumentException error)
 {
@@ -175,7 +175,7 @@ Console.WriteLine();
 
 // Sharing a key between separate SLOTS is deliberate and stays legal: several slots may
 // advance one guarantee.
-var shared = new PityRule("any-mythic", threshold: 6);
+var shared = new PityRule(Pity.AnyMythic, threshold: 6);
 var twoSlots = new PackDefinitionBuilder(catalogue, "Two chances")
     .AddSlot("rare a", rares, new SlotUpgrade(1, 4, mythics, shared))
     .AddSlot("rare b", rares, new SlotUpgrade(1, 4, mythics, shared))
@@ -202,7 +202,7 @@ Console.WriteLine();
 
 try
 {
-    _ = new PityRule("mythic", threshold: 1);
+    _ = new PityRule(Pity.Mythic, threshold: 1);
 }
 catch (ArgumentOutOfRangeException error)
 {
@@ -250,4 +250,29 @@ static string Wrap(string text)
 
     lines.Add(line);
     return string.Join("\n    ", lines);
+}
+
+/// <summary>Every set, named once.</summary>
+static class Sets
+{
+    public static readonly SetId Emberfall = new("emberfall");
+}
+
+/// <summary>Every rarity tier, named once.</summary>
+static class Tiers
+{
+    public static readonly Rarity Common = new("common");
+    public static readonly Rarity Uncommon = new("uncommon");
+    public static readonly Rarity Rare = new("rare");
+    public static readonly Rarity Mythic = new("mythic");
+    public static readonly Rarity Secret = new("secret");
+}
+
+/// <summary>Persisted counter keys: rename a field freely, never its text.</summary>
+static class Pity
+{
+    public static readonly PityCounterKey Mythic = new("mythic");
+    public static readonly PityCounterKey Secret = new("secret");
+    public static readonly PityCounterKey Shared = new("shared");
+    public static readonly PityCounterKey AnyMythic = new("any-mythic");
 }

@@ -28,6 +28,7 @@ Read [DETERMINISM.md](DETERMINISM.md) before you persist a seed anywhere.
 | `Fortuitous` | Domain model, builders, pack engine, PRNG, collection abstraction |
 | `Fortuitous.Json` | Versioned content schema, source-generated converters, loader and writer |
 | `Fortuitous.Scenarios` | Scripted randomness and provenance assertions — reference it from your test project |
+| `Fortuitous.Generators` | Compile-time constants from a JSON content document — see [CONSTANTS.md](CONSTANTS.md) |
 
 Core is split into one namespace per component, so the `using` lines at the top of a file say which
 parts of the engine it touches:
@@ -40,9 +41,9 @@ parts of the engine it touches:
 | `Fortuitous.Collections` | Telling the engine what the player owns: `ICardCollection`, `OwnedCards` |
 | `Fortuitous.Randomness` | The generator: `Xoshiro256StarStar`, `IRandomSource` |
 
-All three target **`netstandard2.1`**, which is a deliberate choice rather than a legacy one: Unity
+The first three target **`netstandard2.1`**, which is a deliberate choice rather than a legacy one: Unity
 runs a .NET Standard 2.1 API profile and Godot 4.2+ targets .NET 8, and neither can consume a
-`net10.0` assembly. Anything that runs .NET Standard 2.1 or newer can consume all three.
+`net10.0` assembly. Anything that runs .NET Standard 2.1 or newer can consume them. `Fortuitous.Generators` runs inside the compiler and is never deployed.
 
 The `Fortuitous.Json` loader uses **source-generated** `System.Text.Json` converters throughout,
 which is what keeps it working under IL2CPP and Godot's AOT export. See
@@ -66,6 +67,30 @@ the result, which is what makes an opening replayable, parallelisable and verifi
 
 ## 3. Modelling a product
 
+### Names are typed values, declared once
+
+Every authoring method takes a typed value — `CardId`, `SetId`, `Rarity`, `VariantDescriptor`, `Tag`,
+`PityCounterKey` — and there is no overload that takes a string. Declare each name you use more than
+once in one place:
+
+```csharp
+static class Tier
+{
+    public static readonly Rarity Common = new("common");
+    public static readonly Rarity Rare = new("rare");
+}
+```
+
+If your content is in JSON, do not write these by hand: [CONSTANTS.md](CONSTANTS.md) generates them.
+
+A type cannot catch a misspelling, because `new Rarity("raer")` is a valid rarity. So building a pool
+checks every name in its filter against the catalogue and refuses one it has never heard of. That
+includes one bad name among several, which would otherwise still match the others and ship a pool
+with a tier missing.
+
+The snippets below assume constants like these. Pool, slot and pack names stay strings: they are
+labels, and only ever appear in provenance and diagnostics.
+
 ### Rarity is a label; probability lives in the pack
 
 This is the decision most likely to be fought at first, and the one that pays off fastest. A card
@@ -74,9 +99,9 @@ label appears:
 
 ```csharp
 var pack = builder
-    .AddSlots(7, "common",  builder.Pool("commons",  set.Rarity("common")))
-    .AddSlots(3, "uncommon", builder.Pool("uncommons", set.Rarity("uncommon")))
-    .AddSlot("rare", builder.Pool("rares", set.Rarity("rare")),
+    .AddSlots(7, "common",  builder.Pool("commons",  set.Rarity(Tier.Common)))
+    .AddSlots(3, "uncommon", builder.Pool("uncommons", set.Rarity(Tier.Uncommon)))
+    .AddSlot("rare", builder.Pool("rares", set.Rarity(Tier.Rare)),
         new SlotUpgrade(1, 7, mythics))
     .Build();
 ```
@@ -95,8 +120,8 @@ sometimes becomes a secret — and the odds sheet writes the second number **rel
 
 ```csharp
 // "1 in 8 rares is a mythic. 1 in 25 of those is a secret."
-var secret = new SlotUpgrade(1, 25, secrets, new PityRule("secret", threshold: 200), null);
-var mythic = new SlotUpgrade(1, 8,  mythics, new PityRule("mythic", threshold: 30), secret);
+var secret = new SlotUpgrade(1, 25, secrets, new PityRule(Pity.Secret, threshold: 200), null);
+var mythic = new SlotUpgrade(1, 8,  mythics, new PityRule(Pity.Mythic, threshold: 30), secret);
 
 var pack = builder
     .AddSlots(10, "common", commons)
@@ -127,8 +152,8 @@ Designers write odds sheets, not weights. So write odds:
 
 ```csharp
 var chase = builder.PoolBuilder("chase")
-    .Add("legendary-dragon", Odds.OneIn(8))     // exactly 1 in 8
-    .Rest(set.RarityAtLeast("rare"))            // everything else shares the remainder
+    .Add(Cards.LegendaryDragon, Odds.OneIn(8))  // exactly 1 in 8
+    .Rest(set.RarityAtLeast(Tier.Rare))         // everything else shares the remainder
     .Build();
 ```
 
@@ -144,14 +169,14 @@ with AND.
 
 ```csharp
 CardFilter.Any
-    .FromSet("emberfall")            // set axis
-    .Rarity("common")                // rarity axis
+    .FromSet(Sets.Emberfall)         // set axis
+    .Rarity(Tier.Common)             // rarity axis
     .WithoutVariant()                // variant axis — base printings only
-    .Tagged("core")                  // tag axis
+    .Tagged(Tags.Core)               // tag axis
 ```
 
 Calling a method twice widens its axis rather than narrowing the filter:
-`Any.RarityAtLeast("rare").Rarity("promo")` reads as "rare-or-better **or** a promo".
+`Any.RarityAtLeast(Tier.Rare).Rarity(Tier.Promo)` reads as "rare-or-better **or** a promo".
 
 **Comparisons never match an unranked tier.** A rarity that is not on the catalogue's
 `RarityLadder` is unranked, and `RarityAtLeast` and `RarityBetween` exclude it. This is
@@ -165,9 +190,9 @@ This is the single most common way to get a pool quietly wrong. A generated foil
 printing** that inherits its base card's rarity, so:
 
 ```csharp
-set.Rarity("common")                    // every common — including every foil common
-set.Rarity("common").WithoutVariant()   // the 81 base commons, which is what you meant
-set.Variant("foil")                     // the foil slot: any rarity, foil finish
+set.Rarity(Tier.Common)                    // every common — including every foil common
+set.Rarity(Tier.Common).WithoutVariant()   // the 81 base commons, which is what you meant
+set.Variant(Variants.Foil)                 // the foil slot: any rarity, foil finish
 ```
 
 Modelling a real set, the first line matched 162 printings where 81 were wanted. Nothing about that
@@ -190,10 +215,10 @@ every common draw in the product.
 The fix is to relabel them on import to a tier of your own, off the ladder:
 
 ```csharp
-.WithRarityLadder("common", "uncommon", "rare", "mythic")   // "land" is deliberately absent
+.WithRarityLadder(Tier.Common, Tier.Uncommon, Tier.Rare, Tier.Mythic)   // Tier.Land is deliberately absent
 ```
 
-An off-ladder tier can only be reached by naming it explicitly, so `RarityAtLeast("rare")` can never
+An off-ladder tier can only be reached by naming it explicitly, so `RarityAtLeast(Tier.Rare)` can never
 reach a basic land by accident. This is the conservative comparison rule from §3 doing useful work.
 
 ### Variants are generated at authoring time
@@ -220,8 +245,8 @@ player's saved collection.
 Declare renames rather than performing them:
 
 ```csharp
-set.AddCard("emberfall-042", "Ember Moth", "common",
-    previousIds: new[] { "emberfall-42" });
+set.AddCard(new("emberfall-042"), "Ember Moth", Tier.Common,
+    previousIds: new[] { new CardId("emberfall-42") });
 ```
 
 Lookups fall back through aliases silently; `Catalogue.Resolve` reports when a redirection happened,
@@ -293,8 +318,8 @@ Two more things about pity:
   12" is not "guaranteed every 12 packs" unless the pack has exactly one such slot. On a multi-tier
   slot, a higher tier is only attempted when the tier below it fires, so its threshold counts those
   — see [Products with more than two tiers](#products-with-more-than-two-tiers).
-- **Counter keys are free strings**, so a typo reads as zero misses forever. Validate them at load
-  time against your storage:
+- **A counter key is saved data.** Declare each `PityCounterKey` once and never change its text: a
+  key your storage does not hold reads as zero misses forever. Validate them at load time:
 
 ```csharp
 foreach (var key in pack.PityCounterKeys)
@@ -385,7 +410,7 @@ off:
 
 ```csharp
 var commons = builder.PoolBuilder("commons")
-    .AddAll(set.Rarity("common").WithoutVariant())
+    .AddAll(set.Rarity(Tier.Common).WithoutVariant())
     .WithoutReplacement()          // one pack never draws the same printing twice
     .Build();
 ```

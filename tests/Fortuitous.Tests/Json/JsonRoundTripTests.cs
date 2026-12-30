@@ -34,8 +34,8 @@ public class JsonRoundTripTests
         for (ulong seed = 0; seed < 32; seed++)
         {
             var context = new OpeningContext(
-                CardCollections.Owning("alpha-c2", "alpha-r2"),
-                PityCounters.From((Golden.GoldenContent.MythicCounter, 4u)),
+                CardCollections.Owning(Id("alpha-c2"), Id("alpha-r2")),
+                PityCounters.From((Key(Golden.GoldenContent.MythicCounter), 4u)),
                 DuplicateProtection.ExcludeOwned);
 
             OpeningResultAssert.Matches(

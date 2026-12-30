@@ -86,7 +86,7 @@ public class JsonVariantGeneratorTests
 
         Assert.Equal("Ignis, the First Flame", foil.Name);
         Assert.Equal("mythic", foil.Rarity.Value);
-        Assert.Equal(new[] { "chase" }, foil.Tags);
+        Assert.Equal(new[] { new Tag("chase") }, foil.Tags);
 
         // The alt art overrode only its name.
         Assert.Equal("Ignis (Alternate Art)", altArt.Name);

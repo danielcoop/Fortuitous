@@ -50,8 +50,8 @@ public class WeightedSelectionTests
             .Select(seed => PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar((ulong)seed)));
 
         var counts = OpeningResultAssert.CountByCardId(results);
-        counts.TryGetValue("heavy", out var heavy);
-        counts.TryGetValue("light", out var light);
+        counts.TryGetValue(Id("heavy"), out var heavy);
+        counts.TryGetValue(Id("light"), out var light);
 
         Assert.Equal(4000, heavy + light);
 

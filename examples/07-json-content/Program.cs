@@ -1,15 +1,17 @@
 using Fortuitous.Cards;
 using Fortuitous.Collections;
+using Fortuitous.Generators;
 using Fortuitous.Json;
 using Fortuitous.Opening;
+using Fortuitous.Packs;
 using Fortuitous.Randomness;
 
 // ---------------------------------------------------------------------------------------------
 // 07 — Authoring content in JSON
 //
 // Covers: the whole document schema, loading, the difference between a DOCUMENT error and a
-// CONTENT error, generated variants, multi-tier upgrades (schema version 2), and what writing
-// normalises.
+// CONTENT error, generated variants, multi-tier upgrades (schema version 2), typed constants
+// generated from the document, and what writing normalises.
 // ---------------------------------------------------------------------------------------------
 
 Section($"A complete document — schema version {JsonContent.SchemaVersion}");
@@ -18,95 +20,10 @@ Section($"A complete document — schema version {JsonContent.SchemaVersion}");
 // entries, as a filter at a flat weight, or as exact odds with a remainder — the same three
 // ways the code-first builders offer, deliberately rather than a fourth way to say the same
 // thing.
-const string Document = """
-{
-  "schemaVersion": 2,
-  "rarityLadder": ["common", "uncommon", "rare", "mythic"],
-
-  "sets": [
-    {
-      "id": "emberfall",
-      "name": "Emberfall",
-      "cards": [
-        { "id": "ember-001", "name": "Ember Moth",   "rarity": "common", "tags": ["insect"] },
-        { "id": "ember-002", "name": "Cinder Vole",  "rarity": "common", "tags": ["beast"] },
-        { "id": "ember-003", "name": "Ash Newt",     "rarity": "common", "tags": ["beast"] },
-        { "id": "ember-010", "name": "Kiln Warden",  "rarity": "uncommon" },
-        { "id": "ember-011", "name": "Flue Serpent", "rarity": "uncommon" },
-
-        // A renamed printing: collections saved under the old id keep resolving.
-        { "id": "ember-020", "name": "Obsidian Colossus", "rarity": "rare",
-          "previousIds": ["obsidian-giant"] },
-
-        // Variants are GENERATED here rather than written out by hand. Each becomes a separate
-        // printing sitting immediately after its base card, inheriting name, rarity, tags and
-        // abstract card — and never previousIds, which would make two printings claim one
-        // retired id.
-        { "id": "ember-030", "name": "Ignis, the First Flame", "rarity": "mythic",
-          "abstractCard": "ignis",
-          "variants": [
-            { "variant": "foil" },
-            { "variant": "alt-art", "idSuffix": "-showcase", "name": "Ignis, Showcase" }
-          ] },
-
-        { "id": "ember-090", "name": "Ignis, Unbound", "rarity": "secret" }
-      ]
-    }
-  ],
-
-  "packs": [
-    {
-      "name": "Emberfall Booster",
-      "pools": [
-        // (a) a filter at a flat weight
-        { "name": "commons",
-          "filter": { "sets": ["emberfall"], "rarities": ["common"] } },
-
-        // ...and the same, drawing without replacement, so one pack never repeats a common
-        { "name": "commons-distinct",
-          "filter": { "sets": ["emberfall"], "rarities": ["common"] },
-          "withoutReplacement": true },
-
-        // (b) explicit entries and integer weights
-        { "name": "uncommons",
-          "entries": [
-            { "card": "ember-010", "weight": 3 },
-            { "card": "ember-011" }
-          ] },
-
-        { "name": "rares",
-          "filter": { "sets": ["emberfall"], "rarities": ["rare"] } },
-
-        // (c) exact odds with a remainder: the foil is 1 in 6 of this pool, and the base
-        //     printings share what is left
-        { "name": "mythics",
-          "odds": [ { "card": "ember-030-foil", "oneIn": 6 } ],
-          "rest": { "sets": ["emberfall"], "rarities": ["mythic"], "withoutVariant": true } },
-
-        { "name": "secrets",
-          "filter": { "sets": ["emberfall"], "rarities": ["secret"] } }
-      ],
-
-      "slots": [
-        { "name": "common", "pool": "commons-distinct", "count": 3 },
-        { "name": "uncommon", "pool": "uncommons" },
-        { "name": "rare", "pool": "rares",
-
-          // Schema version 2: an upgrade may nest an upgrade. Each tier's odds are relative to
-          // the tier below, and each carries its own guarantee.
-          "upgrade": {
-            "numerator": 1, "denominator": 4, "pool": "mythics",
-            "pity": { "counterKey": "mythic", "threshold": 5 },
-            "upgrade": {
-              "numerator": 1, "denominator": 3, "pool": "secrets",
-              "pity": { "counterKey": "secret", "threshold": 4 }
-            }
-          } }
-      ]
-    }
-  ]
-}
-""";
+//
+// It is a file beside this one, emberfall.json, because that is how a game ships content - and
+// because a file is something the constants generator can read. See "Constants from the document".
+var Document = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "emberfall.json"));
 
 LoadedContent loaded = JsonContent.Read(Document);
 
@@ -129,9 +46,25 @@ Console.WriteLine("  The generated ids are 'base + suffix', defaulting to '-' + 
 Console.WriteLine("  Each sits immediately after its base card, so document order still decides");
 Console.WriteLine("  pool order — and pool order feeds selection.");
 
+Section("Constants from the document");
+
+// Content, at the bottom of this file, is an empty partial class marked with the document's name.
+// Fortuitous.Generators fills it in at compile time: one typed constant per card, set, rarity,
+// variant, tag, counter key and pack. Autocomplete lists them, and deleting a card from the
+// document breaks the build at every line that still names it.
+var showcase = loaded.Catalogue.GetCard(Content.Cards.Ember030Showcase);
+var beasts = CardFilter.Any.FromSet(Content.Sets.Emberfall).Tagged(Content.Tags.Beast).SelectFrom(loaded.Catalogue);
+
+Console.WriteLine($"  Content.Cards.Ember030Showcase  {showcase}");
+Console.WriteLine($"  Content.Tags.Beast              {string.Join(", ", beasts.Select(c => c.Name))}");
+Console.WriteLine($"  Content.PityCounters.Secret     '{Content.PityCounters.Secret}', a persisted key spelt once");
+Console.WriteLine();
+Console.WriteLine("  Names come from ids, which never change, not from display names, which may.");
+Console.WriteLine("  The generator ships as an analyzer: nothing is added to the build output.");
+
 Section("Opening the JSON-authored pack");
 
-if (!loaded.TryGetPack("Emberfall Booster", out var pack))
+if (!loaded.TryGetPack(Content.Packs.EmberfallBooster, out var pack))
 {
     throw new InvalidOperationException("The document did not define the pack.");
 }
@@ -232,7 +165,7 @@ Section("Writing NORMALISES: behaviour is preserved, authoring shape is not");
 // seed.
 var written = JsonContent.Write(loaded);
 var reloaded = JsonContent.Read(written);
-reloaded.TryGetPack("Emberfall Booster", out var reloadedPack);
+reloaded.TryGetPack(Content.Packs.EmberfallBooster, out var reloadedPack);
 
 Console.WriteLine($"  the written document declares schemaVersion {JsonContent.SchemaVersion}");
 Console.WriteLine($"  contains \"oneIn\"?           {written.Contains("\"oneIn\"", StringComparison.Ordinal)}");
@@ -304,4 +237,10 @@ static string Wrap(string text)
 
     lines.Add(line);
     return string.Join("\n    ", lines);
+}
+
+/// <summary>Filled in at compile time from emberfall.json.</summary>
+[FortuitousContent("emberfall.json")]
+internal static partial class Content
+{
 }

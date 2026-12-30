@@ -7,23 +7,44 @@ namespace Fortuitous.Examples.InteractiveConsole;
 /// The sample catalogue and its packs.
 /// </summary>
 /// <remarks>
-/// Content is authored code-first, which is the only authoring path today; a JSON loader
-/// arrives with <c>Fortuitous.Json</c> (ROADMAP M4).
+/// Content is authored code-first here; <c>07-json-content</c> authors the same shapes in JSON.
+/// Every name used more than once is declared once, below, as a typed value.
 /// </remarks>
 internal static class SampleContent
 {
-    internal const string Emberfall = "emberfall";
-    internal const string Tidebreak = "tidebreak";
+    internal static readonly SetId Emberfall = new("emberfall");
+    internal static readonly SetId Tidebreak = new("tidebreak");
+
+    /// <summary>Every rarity tier the sample uses.</summary>
+    internal static class Tiers
+    {
+        internal static readonly Rarity Common = new("common");
+        internal static readonly Rarity Uncommon = new("uncommon");
+        internal static readonly Rarity Rare = new("rare");
+        internal static readonly Rarity Mythic = new("mythic");
+
+        /// <summary>Off the ladder: a marketing tier, not a rank. A pack slot names it.</summary>
+        internal static readonly Rarity Secret = new("secret");
+
+        /// <summary>Off the ladder, and in no pack.</summary>
+        internal static readonly Rarity Promo = new("promo");
+    }
+
+    private static class Variants
+    {
+        internal static readonly VariantDescriptor Foil = new("foil");
+        internal static readonly VariantDescriptor SecretArt = new("secret-art");
+    }
 
     /// <summary>
     /// The foil printing in each set. A variant is its own printing with its own id, so a pack
     /// prices it by name rather than by toggling a flag on the regular card.
     /// </summary>
-    private static readonly IReadOnlyDictionary<string, string> FoilMythic =
-        new Dictionary<string, string>(StringComparer.Ordinal)
+    private static readonly IReadOnlyDictionary<SetId, CardId> FoilMythic =
+        new Dictionary<SetId, CardId>
         {
-            [Emberfall] = "ignis-foil",
-            [Tidebreak] = "nerath-foil",
+            [Emberfall] = new("ignis-foil"),
+            [Tidebreak] = new("nerath-foil"),
         };
 
     internal static Catalogue BuildCatalogue()
@@ -32,47 +53,47 @@ internal static class SampleContent
             // Rarity is a label; pull odds live in pack slots. The ladder declares ordering in
             // one place. "promo" is deliberately absent from it — off-ladder tiers are unranked
             // and never satisfy a comparison filter.
-            .WithRarityLadder("common", "uncommon", "rare", "mythic")
+            .WithRarityLadder(Tiers.Common, Tiers.Uncommon, Tiers.Rare, Tiers.Mythic)
             .AddSet(Emberfall, "Emberfall", set => set
-                .AddCard("cinder-imp", "Cinder Imp", "common")
-                .AddCard("ash-sprite", "Ash Sprite", "common")
-                .AddCard("ember-hound", "Ember Hound", "common")
-                .AddCard("soot-crawler", "Soot Crawler", "common")
-                .AddCard("flame-herald", "Flame Herald", "uncommon")
-                .AddCard("magma-drake", "Magma Drake", "uncommon")
-                .AddCard("pyre-warden", "Pyre Warden", "rare")
+                .AddCard(new("cinder-imp"), "Cinder Imp", Tiers.Common)
+                .AddCard(new("ash-sprite"), "Ash Sprite", Tiers.Common)
+                .AddCard(new("ember-hound"), "Ember Hound", Tiers.Common)
+                .AddCard(new("soot-crawler"), "Soot Crawler", Tiers.Common)
+                .AddCard(new("flame-herald"), "Flame Herald", Tiers.Uncommon)
+                .AddCard(new("magma-drake"), "Magma Drake", Tiers.Uncommon)
+                .AddCard(new("pyre-warden"), "Pyre Warden", Tiers.Rare)
                 // Renamed after publication. The old id still resolves, so a collection saved
                 // before the rename keeps working.
-                .AddCard("obsidian-colossus", "Obsidian Colossus", "rare",
-                    previousIds: new[] { "obsidian-giant" })
-                .AddCard("ignis", "Ignis, the First Flame", "mythic",
-                    abstractCard: "ignis")
+                .AddCard(new("obsidian-colossus"), "Obsidian Colossus", Tiers.Rare,
+                    previousIds: [new("obsidian-giant")])
+                .AddCard(new("ignis"), "Ignis, the First Flame", Tiers.Mythic,
+                    abstractCard: new("ignis"))
                 // A variant is its own printing, linked to the same abstract card — not a flag
                 // on the card above.
-                .AddCard("ignis-foil", "Ignis, the First Flame", "mythic",
-                    variant: "foil", abstractCard: "ignis")
+                .AddCard(new("ignis-foil"), "Ignis, the First Flame", Tiers.Mythic,
+                    variant: Variants.Foil, abstractCard: new("ignis"))
                 // The top of the upgrade chain. Like "promo" it is off the ladder — a secret
                 // tier is a marketing tier, not a rank — but unlike promo, a pack slot names it.
-                .AddCard("ignis-unbound", "Ignis, Unbound", "secret",
-                    variant: "secret-art", abstractCard: "ignis")
+                .AddCard(new("ignis-unbound"), "Ignis, Unbound", Tiers.Secret,
+                    variant: Variants.SecretArt, abstractCard: new("ignis"))
                 // Never appears in packs: promos are unranked, and this pack names its pools
                 // explicitly anyway.
-                .AddCard("emberfall-champion", "Emberfall Champion", "promo"))
+                .AddCard(new("emberfall-champion"), "Emberfall Champion", Tiers.Promo))
             .AddSet(Tidebreak, "Tidebreak", set => set
-                .AddCard("tide-sprite", "Tide Sprite", "common")
-                .AddCard("reef-crawler", "Reef Crawler", "common")
-                .AddCard("salt-wraith", "Salt Wraith", "common")
-                .AddCard("foam-dancer", "Foam Dancer", "common")
-                .AddCard("current-weaver", "Current Weaver", "uncommon")
-                .AddCard("depth-stalker", "Depth Stalker", "uncommon")
-                .AddCard("abyssal-sentinel", "Abyssal Sentinel", "rare")
-                .AddCard("coral-titan", "Coral Titan", "rare")
-                .AddCard("nerath", "Nerath, the Deep Tide", "mythic",
-                    abstractCard: "nerath")
-                .AddCard("nerath-foil", "Nerath, the Deep Tide", "mythic",
-                    variant: "foil", abstractCard: "nerath")
-                .AddCard("nerath-unbound", "Nerath, Unbound", "secret",
-                    variant: "secret-art", abstractCard: "nerath"))
+                .AddCard(new("tide-sprite"), "Tide Sprite", Tiers.Common)
+                .AddCard(new("reef-crawler"), "Reef Crawler", Tiers.Common)
+                .AddCard(new("salt-wraith"), "Salt Wraith", Tiers.Common)
+                .AddCard(new("foam-dancer"), "Foam Dancer", Tiers.Common)
+                .AddCard(new("current-weaver"), "Current Weaver", Tiers.Uncommon)
+                .AddCard(new("depth-stalker"), "Depth Stalker", Tiers.Uncommon)
+                .AddCard(new("abyssal-sentinel"), "Abyssal Sentinel", Tiers.Rare)
+                .AddCard(new("coral-titan"), "Coral Titan", Tiers.Rare)
+                .AddCard(new("nerath"), "Nerath, the Deep Tide", Tiers.Mythic,
+                    abstractCard: new("nerath"))
+                .AddCard(new("nerath-foil"), "Nerath, the Deep Tide", Tiers.Mythic,
+                    variant: Variants.Foil, abstractCard: new("nerath"))
+                .AddCard(new("nerath-unbound"), "Nerath, Unbound", Tiers.Secret,
+                    variant: Variants.SecretArt, abstractCard: new("nerath")))
             .Build();
     }
 
@@ -85,13 +106,13 @@ internal static class SampleContent
     /// Every pool is scoped to its own set. A catalogue holds every set a game has shipped, so
     /// an unscoped filter would let a Tidebreak card fall out of an Emberfall pack.
     /// </remarks>
-    internal static IReadOnlyDictionary<string, PackDefinition> BuildPacks(Catalogue catalogue)
+    internal static IReadOnlyDictionary<SetId, PackDefinition> BuildPacks(Catalogue catalogue)
     {
-        var packs = new Dictionary<string, PackDefinition>(StringComparer.Ordinal);
+        var packs = new Dictionary<SetId, PackDefinition>();
 
         foreach (var set in catalogue.Sets)
         {
-            var id = set.Id.Value;
+            var id = set.Id;
             var builder = new PackDefinitionBuilder(catalogue, $"{set.Name} Booster");
 
             // Drawing without replacement is what a physical booster does: commons come off a
@@ -99,20 +120,20 @@ internal static class SampleContent
             // property, and it reshapes the pool before the single selection roll rather than
             // rejecting and redrawing.
             var commons = builder.PoolBuilder($"{id}:common")
-                .AddAll(CardFilter.Any.FromSet(id).Rarity("common"))
+                .AddAll(CardFilter.Any.FromSet(id).Rarity(Tiers.Common))
                 .WithoutReplacement()
                 .Build();
 
-            var uncommons = builder.Pool($"{id}:uncommon", CardFilter.Any.FromSet(id).Rarity("uncommon"));
-            var rares = builder.Pool($"{id}:rare", CardFilter.Any.FromSet(id).Rarity("rare"));
-            var secrets = builder.Pool($"{id}:secret", CardFilter.Any.FromSet(id).Rarity("secret"));
+            var uncommons = builder.Pool($"{id}:uncommon", CardFilter.Any.FromSet(id).Rarity(Tiers.Uncommon));
+            var rares = builder.Pool($"{id}:rare", CardFilter.Any.FromSet(id).Rarity(Tiers.Rare));
+            var secrets = builder.Pool($"{id}:secret", CardFilter.Any.FromSet(id).Rarity(Tiers.Secret));
 
             // Authored as odds rather than weights: the foil is 1 in 5 of this pool and the
             // regular printings share what is left, which is how a printed odds sheet reads.
             // Conversion to integer weights is exact, so the pool reads back as these odds.
             var mythics = builder.PoolBuilder($"{id}:mythic")
                 .Add(FoilMythic[id], Odds.OneIn(5))
-                .Rest(CardFilter.Any.FromSet(id).Rarity("mythic"))
+                .Rest(CardFilter.Any.FromSet(id).Rarity(Tiers.Mythic))
                 .Build();
 
             // Upgrades chain, and each tier's odds are relative to the tier below: "1 in 4" here
@@ -122,14 +143,14 @@ internal static class SampleContent
                 1,
                 4,
                 secrets,
-                new PityRule($"{id}:secret", threshold: 10),
+                new PityRule(new PityCounterKey($"{id}:secret"), threshold: 10),
                 null);
 
             var mythicTier = new SlotUpgrade(
                 1,
                 8,
                 mythics,
-                new PityRule($"{id}:mythic", threshold: 16),
+                new PityRule(new PityCounterKey($"{id}:mythic"), threshold: 16),
                 secretTier);
 
             packs.Add(

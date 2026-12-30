@@ -13,30 +13,30 @@ using Fortuitous.Randomness;
 // ---------------------------------------------------------------------------------------------
 
 var catalogue = new CatalogueBuilder()
-    .WithRarityLadder("common", "uncommon", "rare", "mythic")
-    .AddSet("emberfall", "Emberfall", set => set
-        .AddCard("ember-001", "Ember Moth", "common")
-        .AddCard("ember-002", "Cinder Vole", "common")
-        .AddCard("ember-003", "Ash Newt", "common")
-        .AddCard("ember-004", "Soot Finch", "common")
-        .AddCard("ember-010", "Kiln Warden", "uncommon")
-        .AddCard("ember-011", "Flue Serpent", "uncommon")
-        .AddCard("ember-020", "Forge Herald", "rare")
-        .AddCard("ember-021", "Slag Colossus", "rare")
-        .AddCard("ember-030", "Ignis, the First Flame", "mythic"))
+    .WithRarityLadder(Tiers.Common, Tiers.Uncommon, Tiers.Rare, Tiers.Mythic)
+    .AddSet(Sets.Emberfall, "Emberfall", set => set
+        .AddCard(new("ember-001"), "Ember Moth", Tiers.Common)
+        .AddCard(new("ember-002"), "Cinder Vole", Tiers.Common)
+        .AddCard(new("ember-003"), "Ash Newt", Tiers.Common)
+        .AddCard(new("ember-004"), "Soot Finch", Tiers.Common)
+        .AddCard(new("ember-010"), "Kiln Warden", Tiers.Uncommon)
+        .AddCard(new("ember-011"), "Flue Serpent", Tiers.Uncommon)
+        .AddCard(new("ember-020"), "Forge Herald", Tiers.Rare)
+        .AddCard(new("ember-021"), "Slag Colossus", Tiers.Rare)
+        .AddCard(new("ember-030"), "Ignis, the First Flame", Tiers.Mythic))
     .Build();
 
 var builder = new PackDefinitionBuilder(catalogue, "Emberfall Booster");
-var emberfall = CardFilter.Any.FromSet("emberfall");
+var emberfall = CardFilter.Any.FromSet(Sets.Emberfall);
 
 var pack = builder
-    .AddSlots(3, "common", builder.Pool("commons", emberfall.Rarity("common")))
-    .AddSlot("uncommon", builder.Pool("uncommons", emberfall.Rarity("uncommon")))
+    .AddSlots(3, "common", builder.Pool("commons", emberfall.Rarity(Tiers.Common)))
+    .AddSlot("uncommon", builder.Pool("uncommons", emberfall.Rarity(Tiers.Uncommon)))
     .AddSlot(
         "rare",
-        builder.Pool("rares", emberfall.Rarity("rare")),
-        new SlotUpgrade(1, 4, builder.Pool("mythics", emberfall.Rarity("mythic")),
-            new PityRule("mythic", threshold: 5)))
+        builder.Pool("rares", emberfall.Rarity(Tiers.Rare)),
+        new SlotUpgrade(1, 4, builder.Pool("mythics", emberfall.Rarity(Tiers.Mythic)),
+            new PityRule(Pity.Mythic, threshold: 5)))
     .Build();
 
 Section("The contract has FOUR terms, not one");
@@ -53,8 +53,8 @@ Section("The contract has FOUR terms, not one");
 const string ContentVersion = "emberfall-2026.08";
 
 var context = new OpeningContext(
-    CardCollections.Owning("ember-001", "ember-020"),
-    PityCounters.From(("mythic", 3u)),
+    CardCollections.Owning(new CardId("ember-001"), new CardId("ember-020")),
+    PityCounters.From((Pity.Mythic, 3u)),
     DuplicateProtection.ExcludeOwned)
     .WithContentId(ContentVersion);
 
@@ -71,8 +71,8 @@ Console.WriteLine();
 // Change ONE term of the context and the same seed is a different opening. This is the contract
 // working, not an exception to it.
 var otherPlayer = new OpeningContext(
-    CardCollections.Owning("ember-002", "ember-020"),
-    PityCounters.From(("mythic", 3u)),
+    CardCollections.Owning(new CardId("ember-002"), new CardId("ember-020")),
+    PityCounters.From((Pity.Mythic, 3u)),
     DuplicateProtection.ExcludeOwned);
 
 Console.WriteLine($"  same seed, other player: {Cards(PackOpener.Open(pack, otherPlayer, new Xoshiro256StarStar(Seed)))}");
@@ -163,8 +163,8 @@ var claim = new StoredOpening(
     Seed: Seed,
     AlgorithmId: record.AlgorithmId,
     ContentId: record.ContentId,
-    OwnedIds: new[] { "ember-001", "ember-020" },
-    CountersAsRead: new[] { ("mythic", 3u) },
+    OwnedIds: new[] { new CardId("ember-001"), new CardId("ember-020") },
+    CountersAsRead: new[] { (Pity.Mythic, 3u) },
     Protection: DuplicateProtection.ExcludeOwned,
     Cards: first.Cards.Select(c => c.Card.Id.Value).ToArray());
 
@@ -267,8 +267,8 @@ internal sealed record StoredOpening(
     ulong Seed,
     string AlgorithmId,
     string? ContentId,
-    string[] OwnedIds,
-    (string Key, uint Misses)[] CountersAsRead,
+    CardId[] OwnedIds,
+    (PityCounterKey Key, uint Misses)[] CountersAsRead,
     DuplicateProtection Protection,
     string[] Cards);
 
@@ -300,4 +300,25 @@ internal sealed class SplitMix64 : RandomSource
             return z ^ (z >> 31);
         }
     }
+}
+
+/// <summary>Every set, named once.</summary>
+static class Sets
+{
+    public static readonly SetId Emberfall = new("emberfall");
+}
+
+/// <summary>Every rarity tier, named once.</summary>
+static class Tiers
+{
+    public static readonly Rarity Common = new("common");
+    public static readonly Rarity Uncommon = new("uncommon");
+    public static readonly Rarity Rare = new("rare");
+    public static readonly Rarity Mythic = new("mythic");
+}
+
+/// <summary>Persisted counter keys: rename a field freely, never its text.</summary>
+static class Pity
+{
+    public static readonly PityCounterKey Mythic = new("mythic");
 }

@@ -184,7 +184,7 @@ public sealed class PlayerSession : ICardCollection
                 }
 
                 meters.Add(new PityMeter(
-                    tier.Pity.CounterKey,
+                    tier.Pity.CounterKey.Value,
                     TierName(tier.Pool),
                     $"{tier.Numerator} in {tier.Denominator}",
                     PityCounters.MissesFor(tier.Pity.CounterKey),

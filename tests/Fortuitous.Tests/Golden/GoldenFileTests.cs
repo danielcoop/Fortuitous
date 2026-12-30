@@ -66,8 +66,8 @@ public class GoldenFileTests
         var pack = GoldenContent.Booster(catalogue);
 
         var context = new OpeningContext(
-            CardCollections.Owning("alpha-c1", "alpha-c2", "alpha-u1", "alpha-r1"),
-            PityCounters.From((GoldenContent.MythicCounter, 2u)),
+            CardCollections.Owning(Id("alpha-c1"), Id("alpha-c2"), Id("alpha-u1"), Id("alpha-r1")),
+            PityCounters.From((Key(GoldenContent.MythicCounter), 2u)),
             DuplicateProtection.ExcludeOwned);
 
         var writer = Writer(
@@ -100,8 +100,8 @@ public class GoldenFileTests
         var pack = GoldenContent.BoosterWithoutReplacement(catalogue);
 
         var context = new OpeningContext(
-            CardCollections.Owning("alpha-c1", "alpha-c2", "alpha-u1", "alpha-r1"),
-            PityCounters.From((GoldenContent.MythicCounter, 2u)),
+            CardCollections.Owning(Id("alpha-c1"), Id("alpha-c2"), Id("alpha-u1"), Id("alpha-r1")),
+            PityCounters.From((Key(GoldenContent.MythicCounter), 2u)),
             DuplicateProtection.PreferNew(3));
 
         var writer = Writer(
@@ -125,7 +125,7 @@ public class GoldenFileTests
         var pack = GoldenContent.Booster(catalogue);
 
         var context = new OpeningContext(
-            CardCollections.Owning("alpha-c1", "alpha-c3", "alpha-r2"),
+            CardCollections.Owning(Id("alpha-c1"), Id("alpha-c3"), Id("alpha-r2")),
             PityCounters.None,
             DuplicateProtection.PreferNew(4));
 
@@ -163,7 +163,7 @@ public class GoldenFileTests
 
         var random = new Xoshiro256StarStar(seed: 20260831);
         var collection = new Scenarios.RecordingCardCollection();
-        var counters = PityCounters.From((GoldenContent.MythicCounter, 2u), (GoldenContent.SecretCounter, 1u));
+        var counters = PityCounters.From((Key(GoldenContent.MythicCounter), 2u), (Key(GoldenContent.SecretCounter), 1u));
 
         var writer = Writer(
             "booster-multi-tier",

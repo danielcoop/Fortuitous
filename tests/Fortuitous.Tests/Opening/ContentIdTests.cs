@@ -49,8 +49,8 @@ public class ContentIdTests
     [Fact]
     public void Adding_an_id_keeps_the_rest_of_the_context_and_leaves_the_original_alone()
     {
-        var collection = CardCollections.Owning("charizard");
-        var counters = PityCounters.From(("mythic", 3u));
+        var collection = CardCollections.Owning(Id("charizard"));
+        var counters = PityCounters.From((Key("mythic"), 3u));
         var original = new OpeningContext(collection, counters, DuplicateProtection.ExcludeOwned);
 
         var withId = original.WithContentId("v1");

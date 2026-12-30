@@ -20,6 +20,7 @@ namespace Fortuitous.Cards
         private readonly Dictionary<CardId, CardDefinition> _byAlias;
         private readonly CardDefinition[] _cards;
         private readonly SetDefinition[] _sets;
+        private readonly Dictionary<SetId, SetDefinition> _setsById;
         private readonly CatalogueDiagnostic[] _diagnostics;
 
         internal Catalogue(
@@ -64,6 +65,7 @@ namespace Fortuitous.Cards
                 }
             }
 
+            _setsById = seenSets;
             _cards = cards.ToArray();
             _byId = new Dictionary<CardId, CardDefinition>(_cards.Length);
             _byAlias = new Dictionary<CardId, CardDefinition>();
@@ -138,6 +140,37 @@ namespace Fortuitous.Cards
 
             return _byAlias.TryGetValue(id, out card!);
         }
+
+        /// <summary>
+        /// Returns a printing that is expected to exist, resolving retired ids through aliases
+        /// silently.
+        /// </summary>
+        /// <remarks>
+        /// For content the caller names in code, where an absent id is a mistake rather than a
+        /// case to handle. Use <see cref="TryGetCard"/> for ids that arrive from storage.
+        /// </remarks>
+        /// <param name="id">The printing's id, live or retired.</param>
+        /// <returns>The printing.</returns>
+        /// <exception cref="KeyNotFoundException">No printing has, or ever had, this id.</exception>
+        public CardDefinition GetCard(CardId id) =>
+            TryGetCard(id, out var card)
+                ? card
+                : throw new KeyNotFoundException($"The catalogue has no card '{id}'.");
+
+        /// <summary>Looks up a set by id.</summary>
+        /// <param name="id">The set's id.</param>
+        /// <param name="set">The set, when found.</param>
+        /// <returns>True when the catalogue holds the set.</returns>
+        public bool TryGetSet(SetId id, out SetDefinition set) => _setsById.TryGetValue(id, out set!);
+
+        /// <summary>Returns a set that is expected to exist.</summary>
+        /// <param name="id">The set's id.</param>
+        /// <returns>The set.</returns>
+        /// <exception cref="KeyNotFoundException">The catalogue holds no such set.</exception>
+        public SetDefinition GetSet(SetId id) =>
+            TryGetSet(id, out var set)
+                ? set
+                : throw new KeyNotFoundException($"The catalogue has no set '{id}'.");
 
         /// <summary>
         /// Looks up a printing and reports whether the id was a retired alias, so migration
@@ -269,7 +302,7 @@ namespace Fortuitous.Cards
         /// <para>
         /// <b>What this catches is the typo that looks exactly like one.</b> A card authored
         /// <c>"comon"</c> is accepted as an unranked tier, silently never satisfies
-        /// <c>RarityAtLeast("common")</c>, and is simply never drawn — no exception, no empty
+        /// a "common or better" filter, and is simply never drawn — no exception, no empty
         /// pool, because the real commons are still there. That failure is invisible in the
         /// content and invisible at runtime, which is the definition of a load-time suspicion.
         /// </para>

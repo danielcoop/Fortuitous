@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- netstandard2.0, not 2.1: this assembly is loaded by the compiler rather than by a game, and
+         2.0 is the only profile every compiler host (dotnet, Visual Studio, Unity) can load. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+
+    <!-- No dot in the assembly name, unlike the package id. Unity hands a content file to a
+         generator by file name, File.AssemblyName.additionalfile, and a dotted assembly name makes
+         that ambiguous. See docs/CONSTANTS.md. -->
+    <AssemblyName>FortuitousGenerators</AssemblyName>
+    <RootNamespace>Fortuitous.Generators</RootNamespace>
+
+    <PackageId>Fortuitous.Generators</PackageId>
+    <Description>Compile-time constants for Fortuitous content: point it at a JSON content document and get Content.Cards.Mewtwo, Content.Sets.Base and Content.Rarities.Mythic as typed values, so a misspelt or deleted card is a compile error. Adds nothing to your build output.</Description>
+    <PackageTags>collectible;card-game;tcg;fortuitous;source-generator;roslyn;content;json;unity;gamedev</PackageTags>
+
+    <!-- Ships as an analyzer: nothing under lib/, nothing for a consumer to reference or deploy.
+         With no lib/ there is no pdb for a symbol package, so the symbols are embedded. -->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <IncludeSymbols>false</IncludeSymbols>
+    <DebugType>embedded</DebugType>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Deliberately old, and the version Unity 6 documents as required. A generator runs inside
+         whatever compiler the consumer has, and one built against a newer Roslyn is not loaded. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(OutputPath)\$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>

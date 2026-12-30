@@ -1,5 +1,4 @@
 using System;
-using Fortuitous.Cards;
 
 namespace Fortuitous.Packs
 {
@@ -30,9 +29,14 @@ namespace Fortuitous.Packs
         /// The attempt on which the upgrade becomes guaranteed. With a threshold of 8, at most
         /// seven consecutive misses can occur before the eighth attempt forces the upgrade.
         /// </param>
-        public PityRule(string counterKey, uint threshold)
+        public PityRule(PityCounterKey counterKey, uint threshold)
         {
-            CounterKey = IdText.Validate(counterKey, nameof(counterKey), "Pity counter key");
+            if (!counterKey.HasValue)
+            {
+                throw new ArgumentException("Pity counter key must be initialised.", nameof(counterKey));
+            }
+
+            CounterKey = counterKey;
 
             if (threshold < 2)
             {
@@ -49,13 +53,13 @@ namespace Fortuitous.Packs
         /// The counter this rule reads and advances, addressed by name rather than by slot.
         /// </summary>
         /// <remarks>
-        /// Free strings on purpose, so several slots and several products can deliberately share
+        /// Any text on purpose, so several slots and several products can deliberately share
         /// one guarantee, and so a counter can outlive the pack definition in a caller's storage.
         /// The cost is a silent failure mode — a key that does not match what was persisted reads
         /// as zero misses forever — which is what
         /// <see cref="PackDefinition.PityCounterKeys"/> exists to make checkable.
         /// </remarks>
-        public string CounterKey { get; }
+        public PityCounterKey CounterKey { get; }
 
         /// <summary>The consecutive attempt on which the upgrade is forced.</summary>
         public uint Threshold { get; }

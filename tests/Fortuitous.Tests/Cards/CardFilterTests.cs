@@ -155,11 +155,16 @@ public class CardFilterTests
     [Fact]
     public void A_pool_from_a_filter_that_matches_nothing_fails_loudly()
     {
-        var catalogue = TestContent.TwoSetCatalogue();
+        // Every name here is one the catalogue knows; it is the combination that is empty. A name
+        // it does not know is reported differently, and is UnknownNameTests' subject.
+        var catalogue = new CatalogueBuilder()
+            .WithRarityLadder("common", "mythic")
+            .AddSet("small", "Small", set => set.AddCard("one", "One", "common"))
+            .Build();
         var builder = new PackDefinitionBuilder(catalogue, "Impossible");
 
         var error = Assert.Throws<ArgumentException>(
-            () => builder.Pool("empty", CardFilter.Any.FromSet(TestContent.SetId).Rarity("legendary")));
+            () => builder.Pool("empty", CardFilter.Any.FromSet("small").Rarity("mythic")));
 
         Assert.Contains("no cards", error.Message, StringComparison.Ordinal);
     }

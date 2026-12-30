@@ -165,7 +165,7 @@ namespace Fortuitous.Packs
             while (tier is not null)
             {
                 if (tier.Pity is { } other &&
-                    string.Equals(other.CounterKey, pity.CounterKey, StringComparison.Ordinal))
+                    other.CounterKey == pity.CounterKey)
                 {
                     throw new ArgumentException(
                         $"Two tiers of one upgrade chain both read pity counter '{pity.CounterKey}' — this tier " +

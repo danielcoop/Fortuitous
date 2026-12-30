@@ -131,13 +131,13 @@ internal static class Display
         Console.WriteLine();
     }
 
-    internal static void Sets(Catalogue catalogue, IReadOnlyDictionary<string, PackDefinition> packs)
+    internal static void Sets(Catalogue catalogue, IReadOnlyDictionary<SetId, PackDefinition> packs)
     {
         Console.WriteLine();
 
         foreach (var set in catalogue.Sets)
         {
-            var slots = packs.TryGetValue(set.Id.Value, out var pack)
+            var slots = packs.TryGetValue(set.Id, out var pack)
                 ? $"{pack.Slots.Count}-card booster"
                 : "no pack defined";
 

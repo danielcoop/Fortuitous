@@ -89,7 +89,7 @@ namespace Fortuitous.Opening
 
             // All four are keyed by object identity and are read-only lookups; none of them
             // orders anything (§5.3 rule 2).
-            Dictionary<string, uint>? pityUpdates = null;
+            Dictionary<PityCounterKey, uint>? pityUpdates = null;
             Dictionary<CardPool, OwnedCards>? ownedByPool = null;
 
             // The reshaped pool duplicate protection produced for each pool, so slots sharing a
@@ -105,7 +105,7 @@ namespace Fortuitous.Opening
             // The replay record (§5.4). Ordered lists, appended as the opening reads things, so
             // the record's order is the order the engine actually asked in.
             var ownership = new List<PoolOwnership>();
-            var countersRead = new List<(string CounterKey, uint Misses)>();
+            var countersRead = new List<(PityCounterKey CounterKey, uint Misses)>();
 
             for (var i = 0; i < slots.Count; i++)
             {
@@ -215,8 +215,8 @@ namespace Fortuitous.Opening
             SlotUpgrade upgrade,
             OpeningContext context,
             IRandomSource random,
-            ref Dictionary<string, uint>? pityUpdates,
-            List<(string CounterKey, uint Misses)> countersRead)
+            ref Dictionary<PityCounterKey, uint>? pityUpdates,
+            List<(PityCounterKey CounterKey, uint Misses)> countersRead)
         {
             var roll = random.NextBounded(upgrade.Denominator);
             var fired = roll < upgrade.Numerator;

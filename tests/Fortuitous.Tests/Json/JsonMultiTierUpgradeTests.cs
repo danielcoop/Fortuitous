@@ -39,7 +39,7 @@ public class JsonMultiTierUpgradeTests
     {
         JsonContent.Read(Tiered).TryGetPack("Tiered", out var pack);
 
-        Assert.Equal(new[] { "mythic", "secret" }, pack.PityCounterKeys);
+        Assert.Equal(new[] { Key("mythic"), Key("secret") }, pack.PityCounterKeys);
     }
 
     [Fact]

@@ -8,45 +8,48 @@ using Fortuitous.Randomness;
 //
 // Covers: every CardFilter axis, all three ways to author a pool, exact `1 in N` odds, reading
 // the authored odds back out, and drawing without replacement.
+//
+// Names used more than once - sets, tiers, counter keys - are declared once, at the bottom of this
+// file. Every authoring method takes a typed value, so a set id cannot land where a rarity belongs.
 // ---------------------------------------------------------------------------------------------
 
 var catalogue = new CatalogueBuilder()
-    .WithRarityLadder("common", "uncommon", "rare", "mythic")
-    .AddSet("emberfall", "Emberfall", set => set
-        .AddCard("ember-001", "Ember Moth", "common", tags: new[] { "insect" })
-        .AddCard("ember-001f", "Ember Moth", "common", variant: "foil", tags: new[] { "insect" })
-        .AddCard("ember-002", "Cinder Vole", "common", tags: new[] { "beast" })
-        .AddCard("ember-003", "Ash Newt", "common", tags: new[] { "beast" })
-        .AddCard("ember-004", "Soot Finch", "common", tags: new[] { "bird" })
-        .AddCard("ember-010", "Kiln Warden", "uncommon", tags: new[] { "construct" })
-        .AddCard("ember-011", "Flue Serpent", "uncommon", tags: new[] { "beast" })
-        .AddCard("ember-020", "Forge Herald", "rare", tags: new[] { "construct", "chase" })
-        .AddCard("ember-021", "Slag Colossus", "rare", tags: new[] { "construct" })
-        .AddCard("ember-030", "Ignis, the First Flame", "mythic", abstractCard: "ignis")
-        .AddCard("ember-030f", "Ignis, the First Flame", "mythic", variant: "foil", abstractCard: "ignis")
-        .AddCard("ember-promo", "Emberfall Promo", "promo"))
-    .AddSet("tidebreak", "Tidebreak", set => set
-        .AddCard("tide-001", "Reef Moth", "common", tags: new[] { "insect" })
-        .AddCard("tide-020", "Reef Herald", "rare", tags: new[] { "chase" }))
+    .WithRarityLadder(Tiers.Common, Tiers.Uncommon, Tiers.Rare, Tiers.Mythic)
+    .AddSet(Sets.Emberfall, "Emberfall", set => set
+        .AddCard(new("ember-001"), "Ember Moth", Tiers.Common, tags: [Tags.Insect])
+        .AddCard(new("ember-001f"), "Ember Moth", Tiers.Common, variant: Variants.Foil, tags: [Tags.Insect])
+        .AddCard(new("ember-002"), "Cinder Vole", Tiers.Common, tags: [Tags.Beast])
+        .AddCard(new("ember-003"), "Ash Newt", Tiers.Common, tags: [Tags.Beast])
+        .AddCard(new("ember-004"), "Soot Finch", Tiers.Common, tags: [Tags.Bird])
+        .AddCard(new("ember-010"), "Kiln Warden", Tiers.Uncommon, tags: [Tags.Construct])
+        .AddCard(new("ember-011"), "Flue Serpent", Tiers.Uncommon, tags: [Tags.Beast])
+        .AddCard(new("ember-020"), "Forge Herald", Tiers.Rare, tags: [Tags.Construct, Tags.Chase])
+        .AddCard(new("ember-021"), "Slag Colossus", Tiers.Rare, tags: [Tags.Construct])
+        .AddCard(new("ember-030"), "Ignis, the First Flame", Tiers.Mythic, abstractCard: new("ignis"))
+        .AddCard(new("ember-030f"), "Ignis, the First Flame", Tiers.Mythic, variant: Variants.Foil, abstractCard: new("ignis"))
+        .AddCard(new("ember-promo"), "Emberfall Promo", Tiers.Promo))
+    .AddSet(Sets.Tidebreak, "Tidebreak", set => set
+        .AddCard(new("tide-001"), "Reef Moth", Tiers.Common, tags: [Tags.Insect])
+        .AddCard(new("tide-020"), "Reef Herald", Tiers.Rare, tags: [Tags.Chase]))
     .Build();
 
-var emberfall = CardFilter.Any.FromSet("emberfall");
+var emberfall = CardFilter.Any.FromSet(Sets.Emberfall);
 
 Section("Four filter axes. Within an axis, alternatives. Between axes, AND");
 
 Show("everything", CardFilter.Any);
 Show("one set", emberfall);
-Show("one rarity", emberfall.Rarity("common"));
-Show("two rarities (an alternative on one axis)", emberfall.Rarity("rare", "mythic"));
-Show("a ladder comparison", emberfall.RarityAtLeast("rare"));
-Show("an inclusive ladder range", emberfall.RarityBetween("uncommon", "rare"));
-Show("only foils", emberfall.Variant("foil"));
+Show("one rarity", emberfall.Rarity(Tiers.Common));
+Show("two rarities (an alternative on one axis)", emberfall.Rarity(Tiers.Rare, Tiers.Mythic));
+Show("a ladder comparison", emberfall.RarityAtLeast(Tiers.Rare));
+Show("an inclusive ladder range", emberfall.RarityBetween(Tiers.Uncommon, Tiers.Rare));
+Show("only foils", emberfall.Variant(Variants.Foil));
 Show("only base printings", emberfall.WithoutVariant());
-Show("commons, foils excluded", emberfall.Rarity("common").WithoutVariant());
-Show("by tag, across sets", CardFilter.Any.Tagged("chase"));
-Show("two axes, ANDed", emberfall.Rarity("rare").Tagged("chase"));
-Show("an unranked tier, reachable only by name", emberfall.Rarity("promo"));
-Show("unranked never satisfies a comparison", emberfall.RarityAtLeast("common"));
+Show("commons, foils excluded", emberfall.Rarity(Tiers.Common).WithoutVariant());
+Show("by tag, across sets", CardFilter.Any.Tagged(Tags.Chase));
+Show("two axes, ANDed", emberfall.Rarity(Tiers.Rare).Tagged(Tags.Chase));
+Show("an unranked tier, reachable only by name", emberfall.Rarity(Tiers.Promo));
+Show("unranked never satisfies a comparison", emberfall.RarityAtLeast(Tiers.Common));
 
 Console.WriteLine();
 Console.WriteLine("  A generated foil inherits its base card's rarity, so \"commons\" reaches");
@@ -55,41 +58,36 @@ Console.WriteLine();
 
 // Matches answers the same question about a single card — useful when validating content
 // rather than building a pool.
-var mothFoil = Find("ember-001f");
+var mothFoil = catalogue.GetCard(new CardId("ember-001f"));
 Console.WriteLine($"  Matches(ember-001f, commons-without-foils) = " +
-                  $"{emberfall.Rarity("common").WithoutVariant().Matches(mothFoil, catalogue.RarityLadder)}");
+                  $"{emberfall.Rarity(Tiers.Common).WithoutVariant().Matches(mothFoil, catalogue.RarityLadder)}");
 Console.WriteLine();
 
-// Every rarity method also takes a Rarity, so tier names can live as constants in one place
-// (Tiers, at the bottom of this file). A typo becomes a compile error rather than an empty pool,
-// and unlike a C# enum, renaming a constant cannot silently stop it matching JSON content.
-Show("typed: Rarity(Tiers.Rare, Tiers.Mythic)", emberfall.Rarity(Tiers.Rare, Tiers.Mythic));
-Show("typed: RarityAtLeast(Tiers.Rare)", emberfall.RarityAtLeast(Tiers.Rare));
-Show("typed: RarityBetween(Uncommon, Rare)", emberfall.RarityBetween(Tiers.Uncommon, Tiers.Rare));
-
-// The authoring side takes the same constants, so content and filters cannot disagree on spelling.
-var typedCatalogue = new CatalogueBuilder()
-    .WithRarityLadder(Tiers.Uncommon, Tiers.Rare, Tiers.Mythic)
-    .AddSet("typed", "Typed", set => set
-        .AddCard("typed-001", "Lantern Keeper", Tiers.Rare)
-        .AddCard("typed-002", "Cinder Crown", Tiers.Mythic))
-    .Build();
-Console.WriteLine($"  typed catalogue, RarityAtLeast(Tiers.Mythic): " +
-                  string.Join(" ", CardFilter.Any.RarityAtLeast(Tiers.Mythic).SelectFrom(typedCatalogue).Select(c => c.Id.Value)));
+// A type stops a set id being passed as a rarity. It cannot stop a rarity being misspelt, and a
+// misspelt alternative is the quiet kind of wrong: the others still match, and the pool is simply
+// missing a tier. So building a pool checks every name in its filter against the catalogue.
+try
+{
+    new CardPoolBuilder(catalogue, "chase").AddAll(emberfall.Rarity(Tiers.Rare, new Rarity("mythc")));
+}
+catch (ArgumentException error)
+{
+    Console.WriteLine($"  a misspelt tier    {error.Message.Split(" (Parameter")[0]}");
+}
 
 Section("Three ways to author a pool");
 
 var builder = new PackDefinitionBuilder(catalogue, "Emberfall Booster");
 
 // (a) Filter, flat weight. Every match is equally likely.
-var commons = builder.Pool("commons", emberfall.Rarity("common").WithoutVariant());
+var commons = builder.Pool("commons", emberfall.Rarity(Tiers.Common).WithoutVariant());
 Describe("filter, flat weight", commons);
 
 // (b) Explicit printings and weights, when the pool is small and hand-tuned.
 var handTuned = builder.Pool(
     "hand-tuned",
-    ("ember-020", 3u),
-    ("ember-021", 1u));
+    (new CardId("ember-020"), 3u),
+    (new CardId("ember-021"), 1u));
 Describe("explicit entries", handTuned);
 
 // (c) Entry by entry, mixing named cards, filters and exact odds. PoolBuilder hands back a
@@ -97,9 +95,9 @@ Describe("explicit entries", handTuned);
 CardPoolBuilder chaseEntries = builder.PoolBuilder("chase");
 
 var chase = chaseEntries
-    .Add("ember-030f", Odds.OneIn(24))                  // the foil mythic, exactly 1 in 24
-    .Add("ember-030", Odds.OneIn(8))                    // the regular mythic, exactly 1 in 8
-    .Rest(emberfall.Rarity("rare"))                     // rares share whatever is left
+    .Add(new CardId("ember-030f"), Odds.OneIn(24))      // the foil mythic, exactly 1 in 24
+    .Add(new CardId("ember-030"), Odds.OneIn(8))        // the regular mythic, exactly 1 in 8
+    .Rest(emberfall.Rarity(Tiers.Rare))                 // rares share whatever is left
     .Build();
 
 Describe("odds, with a remainder", chase);
@@ -129,8 +127,8 @@ Console.WriteLine($"  TryGetOneIn on 3/20  -> {threeIn20.TryGetOneIn(out _)}");
 
 // A filter can also take a *combined* share: "these four together are 1 in 5".
 var seasonal = builder.PoolBuilder("seasonal")
-    .AddAll(emberfall.Rarity("common").WithoutVariant(), Odds.OneIn(5))
-    .Rest(emberfall.Rarity("uncommon"))
+    .AddAll(emberfall.Rarity(Tiers.Common).WithoutVariant(), Odds.OneIn(5))
+    .Rest(emberfall.Rarity(Tiers.Uncommon))
     .Build();
 
 Console.WriteLine();
@@ -143,10 +141,10 @@ Section("Drawing without replacement: what a physical booster does");
 // card three times. A real booster cannot: commons come off a print sheet. This is an opt-in
 // POOL property, not a cross-slot rule — it reshapes the pool before the single selection roll,
 // so it takes no extra draws and skews no authored weight.
-var repeatable = builder.Pool("commons-repeatable", emberfall.Rarity("common").WithoutVariant());
+var repeatable = builder.Pool("commons-repeatable", emberfall.Rarity(Tiers.Common).WithoutVariant());
 
 var distinct = builder.PoolBuilder("commons-distinct")
-    .AddAll(emberfall.Rarity("common").WithoutVariant())
+    .AddAll(emberfall.Rarity(Tiers.Common).WithoutVariant())
     .WithoutReplacement()
     .Build();
 
@@ -202,12 +200,6 @@ static void Describe(string label, CardPool pool)
     Console.WriteLine();
 }
 
-CardDefinition Find(string cardId)
-{
-    catalogue.TryGetCard(new CardId(cardId), out var card);
-    return card!;
-}
-
 static void Section(string title)
 {
     Console.WriteLine();
@@ -215,10 +207,35 @@ static void Section(string title)
     Console.WriteLine();
 }
 
-/// <summary>Tier names kept in one place; WithRarityLadder and AddCard take them too.</summary>
+/// <summary>Every set, named once.</summary>
+static class Sets
+{
+    public static readonly SetId Emberfall = new("emberfall");
+    public static readonly SetId Tidebreak = new("tidebreak");
+}
+
+/// <summary>Every rarity tier, named once.</summary>
 static class Tiers
 {
+    public static readonly Rarity Common = new("common");
     public static readonly Rarity Uncommon = new("uncommon");
     public static readonly Rarity Rare = new("rare");
     public static readonly Rarity Mythic = new("mythic");
+    public static readonly Rarity Promo = new("promo");
+}
+
+/// <summary>Every finish, named once.</summary>
+static class Variants
+{
+    public static readonly VariantDescriptor Foil = new("foil");
+}
+
+/// <summary>Every tag, named once.</summary>
+static class Tags
+{
+    public static readonly Tag Insect = new("insect");
+    public static readonly Tag Beast = new("beast");
+    public static readonly Tag Bird = new("bird");
+    public static readonly Tag Construct = new("construct");
+    public static readonly Tag Chase = new("chase");
 }

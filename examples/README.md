@@ -16,7 +16,7 @@ dotnet run --project examples/01-hello-pack
 | 04 | [`04-slots-and-upgrades`](04-slots-and-upgrades) | Slots, **multi-tier upgrade chains**, a pity rule per tier, provenance |
 | 05 | [`05-collections-and-duplicates`](05-collections-and-duplicates) | `ICardCollection`, owned cards, the three duplicate-protection policies |
 | 06 | [`06-determinism-and-replay`](06-determinism-and-replay) | The four terms of the contract, the replay record, server-side verification, your own PRNG |
-| 07 | [`07-json-content`](07-json-content) | The whole document schema, error paths, round-tripping, schema versions |
+| 07 | [`07-json-content`](07-json-content) | The whole document schema, generated constants, error paths, round-tripping, schema versions |
 | 08 | [`08-testing-with-scenarios`](08-testing-with-scenarios) | `Fortuitous.Scenarios`: scripted draws, provenance assertions, N+1 detection |
 | 09 | [`09-interactive-console`](09-interactive-console) | An app you drive yourself — open packs, watch the context change the outcome |
 | 10 | [`10-real-product-validation`](10-real-product-validation) | A real product, modelled end to end and checked against its published odds |
@@ -37,7 +37,10 @@ looking for one thing in particular:
 | Feature | Example |
 |---|---|
 | `CatalogueBuilder`, `SetBuilder`, sets and printings | 01, 02 |
-| `CardId` / `SetId` / `Rarity` / `VariantDescriptor` / `AbstractCardId` | 02 |
+| `CardId` / `SetId` / `Rarity` / `VariantDescriptor` / `AbstractCardId` / `Tag` | 02 |
+| `PityCounterKey` | 04, 06, 08 |
+| `Catalogue.GetCard` / `GetSet` / `TryGetSet` | 02, 07 |
+| Typed constants generated from a document (`Fortuitous.Generators`) | 07 |
 | Variants as separate printings; abstract cards | 02, 03, 07 |
 | Tags | 02, 03 |
 | `RarityLadder` — ranked, unranked, comparisons | 02, 03 |
@@ -45,7 +48,8 @@ looking for one thing in particular:
 | `CatalogueValidationException` (errors) vs `CatalogueDiagnostic` (suspicions) | 02, 07 |
 | `CardFilter` — set, rarity, `RarityAtLeast`, `RarityBetween`, variant, `WithoutVariant`, tag | 03 |
 | `CardFilter.SelectFrom` / `Matches` | 03 |
-| `Rarity` overloads — tier names as constants, on the ladder, cards and filters | 03 |
+| Declaring names once, as typed constants | 01, and every one after it |
+| A filter naming something the catalogue does not hold | 03 |
 | `CardPoolBuilder` — `Add`, `AddAll`, `Rest`, `WithoutReplacement` | 03, 09 |
 | `Odds.OneIn` / `Odds.Ratio` / `TryGetOneIn`, and `CardPool.TryGetOdds` | 03, 09 |
 | `CardPool.DrawsWithoutReplacement` | 03, 07, 09, 10 |
@@ -80,7 +84,7 @@ you skip the rest; everything later is this with one idea added at a time.
 ## 02 — The catalogue, and what identity means
 
 A card is a **printing**, 1:1 with a set — a foil is its own `CardDefinition`, not a flag. Shows
-the five id value types and why they are types rather than strings, the rarity ladder with a tier
+the id value types and why they are types rather than strings, checked lookups, the rarity ladder with a tier
 deliberately left off it, and card id aliases.
 
 Ends on the distinction that runs through the whole library: a load-time **error** throws and the
@@ -129,7 +133,8 @@ the-algorithm-moved-on — and ends by plugging in a second PRNG to show the sea
 ## 07 — Authoring content in JSON
 
 One document using every authoring form the schema has, loaded and opened. Shows generated
-variants, all three pool forms, `withoutReplacement`, and a nested upgrade tier.
+variants, all three pool forms, `withoutReplacement`, and a nested upgrade tier. The document is a
+file, `emberfall.json`, and `Fortuitous.Generators` turns it into the `Content` class the program uses.
 
 Then the failure modes, because they are half of what a content format is for: a `JsonContentException`
 names the failing path (`packs[0].slots[2].upgrade.upgrade.pool`), unknown properties are rejected

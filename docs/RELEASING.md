@@ -77,7 +77,7 @@ it breaks stepping into local source, so a release build has to ask for it — C
 
 ## 6. Verify the artefacts before they leave the machine
 
-A `.nupkg` is a zip. Open it and confirm, for each of the three packages:
+A `.nupkg` is a zip. Open it and confirm, for each of the three runtime packages:
 
 - `lib/netstandard2.1/<name>.dll`
 - `lib/netstandard2.1/<name>.xml` — **the XML docs.** `GenerateDocumentationFile` has produced them
@@ -85,6 +85,10 @@ A `.nupkg` is a zip. Open it and confirm, for each of the three packages:
 - `README.md` — so the NuGet listing is not blank
 - a matching `.snupkg` containing `lib/netstandard2.1/<name>.pdb`
 - in the nuspec, a `<repository>` element whose `commit` is the SHA from step 1
+
+`Fortuitous.Generators` is an analyzer and looks different on purpose: the assembly is
+`analyzers/dotnet/cs/FortuitousGenerators.dll`, there is **no** `lib/` folder and no `.snupkg`, and the
+nuspec declares no dependencies. A `lib/` folder there would deploy the generator with every game.
 
 ```powershell
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -115,6 +119,7 @@ a consumer can hit a resolution failure in the gap.
 ```
 dotnet nuget push artifacts/Fortuitous.Json.<version>.nupkg      -s https://api.nuget.org/v3/index.json -k <key>
 dotnet nuget push artifacts/Fortuitous.Scenarios.<version>.nupkg -s https://api.nuget.org/v3/index.json -k <key>
+dotnet nuget push artifacts/Fortuitous.Generators.<version>.nupkg -s https://api.nuget.org/v3/index.json -k <key>
 dotnet nuget push artifacts/Fortuitous.<version>.nupkg           -s https://api.nuget.org/v3/index.json -k <key>
 ```
 
@@ -125,7 +130,7 @@ no fixing a bad package by pushing the same number again.
 
 ## 9. After
 
-- Confirm all three listings render their README and show the correct license and repository link.
+- Confirm all four listings render their README and show the correct license and repository link.
 - `dotnet add package Fortuitous --prerelease` from a machine that has never seen this repository.
 - Open a GitHub release against the tag, with the changelog entry as its body.
 - Bump `VersionSuffix` in `Directory.Build.props` for the next prerelease, or clear it for the
