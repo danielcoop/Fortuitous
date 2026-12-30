@@ -4,7 +4,7 @@ An open-source .NET library for building collectible card experiences: authoring
 
 ## Status
 
-**`1.0.0-rc.1` — release candidate.** The pack engine is real — set-scoped pools, filters across four axes, `1 in N` odds authoring, multi-tier upgrade slots (`rare → mythic → secret`, a guarantee on each tier), bad-luck protection, duplicate protection, and draw-without-replacement all work, and every card reports where it came from. Pack outcomes are pinned against golden files, the suite runs on x64 and ARM64, and **the public API is frozen and pinned to a checked-in listing** — anything added or removed is a deliberate edit to a reviewed file.
+**`1.0.0-rc.2` — release candidate.** The pack engine is real — set-scoped pools, filters across four axes, `1 in N` odds authoring, multi-tier upgrade slots (`rare → mythic → secret`, a guarantee on each tier), bad-luck protection, duplicate protection, and draw-without-replacement all work, and every card reports where it came from. Pack outcomes are pinned against golden files, the suite runs on x64 and ARM64, and **the public API is frozen and pinned to a checked-in listing** — anything added or removed is a deliberate edit to a reviewed file.
 
 Why a release candidate rather than `1.0.0`: nothing outside this repository has consumed the library yet. The other reason, a Unity device build, was settled on 2026-12-14. An IL2CPP player with stripping at High opened every pack identically to the desktop golden files. A serialization regression between M4 and M6 passed every test and would have failed first on a device, which is why that build mattered. See [PLATFORMS.md](docs/PLATFORMS.md).
 
@@ -176,7 +176,7 @@ See [`examples/10-real-product-validation`](examples/10-real-product-validation)
 
 ## Try it
 
-[`examples/`](examples/) holds twelve example programs, numbered in the order they are worth reading. Between them they demonstrate every public type in the three shipped assemblies — the index has a feature-to-example map.
+[`examples/`](examples/) holds thirteen example programs, numbered in the order they are worth reading. Between them they demonstrate every public type in the shipped runtime assemblies — the index has a feature-to-example map.
 
 ```
 dotnet run --project examples/01-hello-pack

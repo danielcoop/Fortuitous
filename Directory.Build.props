@@ -17,14 +17,14 @@
        that a change to Xoshiro256StarStar.AlgorithmId is a major version whatever SemVer would
        permit, because it breaks no compilation and invalidates every persisted seed.
 
-       1.0.0-rc.1 is a prerelease: NuGet hides it from default listings and `dotnet add package`
+       1.0.0-rc.2 is a prerelease: NuGet hides it from default listings and `dotnet add package`
        will not take it unless a prerelease is explicitly asked for. That is the intent. The surface is frozen and the
        engine is finished, and a Unity IL2CPP player build has passed (2026-12-14,
        docs/PLATFORMS.md), but nothing outside this repository has consumed it, so the first published number should
        be one that says "please try this" rather than one that says "depend on this". -->
   <PropertyGroup>
     <VersionPrefix>1.0.0</VersionPrefix>
-    <VersionSuffix>rc.1</VersionSuffix>
+    <VersionSuffix>rc.2</VersionSuffix>
   </PropertyGroup>
 
   <PropertyGroup>

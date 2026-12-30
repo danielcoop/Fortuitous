@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Checks the four release packages before they can be pushed: what is in them, and that a
+    Checks the five release packages before they can be pushed: what is in them, and that a
     project can install and use them.
 
 .DESCRIPTION
@@ -21,7 +21,7 @@
     The commit every package must say it was built from.
 
 .EXAMPLE
-    ./scripts/Check-Packages.ps1 -Directory artifacts/release -Version 1.0.0-rc.1 -Commit (git rev-parse HEAD)
+    ./scripts/Check-Packages.ps1 -Directory artifacts/release -Version 1.0.0-rc.2 -Commit (git rev-parse HEAD)
 #>
 [CmdletBinding()]
 param(
@@ -34,7 +34,13 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$runtime = @('Fortuitous', 'Fortuitous.Json', 'Fortuitous.Scenarios')
+$frameworks = [ordered]@{
+    'Fortuitous'           = 'netstandard2.1'
+    'Fortuitous.Json'      = 'netstandard2.1'
+    'Fortuitous.Scenarios' = 'netstandard2.1'
+    'Fortuitous.Storage'   = 'net10.0'
+}
+$runtime = @($frameworks.Keys)
 $generator = 'Fortuitous.Generators'
 $folder = (Resolve-Path $Directory).Path
 $problems = New-Object System.Collections.Generic.List[string]
@@ -75,10 +81,11 @@ foreach ($id in $runtime + $generator) {
         if ($package.Nuspec -match '<dependency ') { $problems.Add("$id declares a dependency.") }
     }
     else {
-        $required = @('README.md', "lib/netstandard2.1/$id.dll", "lib/netstandard2.1/$id.xml")
+        $lib = "lib/$($frameworks[$id])/$id"
+        $required = @('README.md', "$lib.dll", "$lib.xml")
 
         $symbols = Read-Package "$id.$Version.snupkg"
-        if ($null -ne $symbols -and $symbols.Files -notcontains "lib/netstandard2.1/$id.pdb") {
+        if ($null -ne $symbols -and $symbols.Files -notcontains "$lib.pdb") {
             $problems.Add("$id has no pdb in its symbol package.")
         }
     }
@@ -132,6 +139,7 @@ New-Item -ItemType Directory $probe | Out-Null
     <PackageReference Include="Fortuitous" Version="[$Version]" />
     <PackageReference Include="Fortuitous.Json" Version="[$Version]" />
     <PackageReference Include="Fortuitous.Scenarios" Version="[$Version]" />
+    <PackageReference Include="Fortuitous.Storage" Version="[$Version]" />
     <PackageReference Include="Fortuitous.Generators" Version="[$Version]" PrivateAssets="all" />
     <AdditionalFiles Include="content.json" />
   </ItemGroup>
@@ -159,15 +167,23 @@ using Fortuitous.Json;
 using Fortuitous.Opening;
 using Fortuitous.Randomness;
 using Fortuitous.Scenarios;
+using Fortuitous.Storage;
+using Microsoft.EntityFrameworkCore;
 
 var loaded = JsonContent.Read(File.ReadAllText(args[0]));
 if (!loaded.TryGetPack(Content.Packs.Booster, out var pack)) throw new Exception("The pack did not load.");
 var result = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(1));
 OpeningResultAssert.CardIdsInSlotOrder(result, Content.Cards.Moth);
 Console.WriteLine($"Opened {result.Cards[0].Card.Name} from the packages.");
+Console.WriteLine($"Storage: {typeof(PlayerStore).Assembly.GetName().Name}, {typeof(GameDb).BaseType}");
 
 [FortuitousContent("content.json")]
 internal static partial class Content { }
+
+internal sealed class GameDb : DbContext
+{
+    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddFortuitousStorage();
+}
 '@ | Set-Content (Join-Path $probe 'Program.cs') -Encoding UTF8
 
 try {

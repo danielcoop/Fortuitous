@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Several things are **excluded with rationale** rather than merely missing — cross-slot pack constraints, reveal ordering, serial numbering, trading, gameplay, consumer data on `CardDefinition`, and (as of 2026-08-29) **individually identifiable instances**: v1 is fungible-only, a collection is a count per printing. Re-adding one is a design decision, not an implementation detail. Instances are post-v1, not abandoned: ROADMAP M12 plans them as an *additive* change (`docs/M12-PLAN.md`), and serial-number assignment stays out of core entirely (M17).
 
-**Where things stand:** the version is `1.0.0-rc.1`, unpublished, and the public API is frozen. The Unity IL2CPP player build passed on 2026-12-14 (`platforms/unity-smoke`, Windows x64). What is left before `1.0.0` is owner work: M8's last step is **publishing**, which is the owner's to run — never tag, pack or push a package. **Pushing a `v*` tag publishes**: it starts `.github/workflows/publish.yml` (`docs/RELEASING.md`). M9 is done (2026-12-14): namespaces are one per component, and its additive items — `SeedSource`, the replay record's content id, the structure audit, the glossary — have landed. M9.1 (2026-12-25) made the authoring surface typed only and added `Fortuitous.Generators`; what is left of it is loading the generator in a Unity editor.
+**Where things stand:** the version is `1.0.0-rc.2` (`rc.1` was published 2026-12-30), and the public API is frozen. The Unity IL2CPP player build passed on 2026-12-14 (`platforms/unity-smoke`, Windows x64). What is left before `1.0.0` is a real consumer and the Unity generator check. **Publishing** is the owner's to run — never tag, pack or push a package. **Pushing a `v*` tag publishes**: it starts `.github/workflows/publish.yml` (`docs/RELEASING.md`). M9 is done (2026-12-14): namespaces are one per component, and its additive items — `SeedSource`, the replay record's content id, the structure audit, the glossary — have landed. M9.1 (2026-12-25) made the authoring surface typed only and added `Fortuitous.Generators`; what is left of it is loading the generator in a Unity editor.
 
 ARCHITECTURE §13 is the decision log — reversals are recorded there and in place, never silently rewritten. Questions parked in §12 carry **written triggers**; don't settle one on intuition, check its trigger. The only one still open is manifest fingerprint scope (deferred to M13); it does not block 1.0. A trigger that names a document somebody must go and find is a trigger that does not exist — per-slot duplicate protection was parked twice that way before being decided on the argument instead (§4.2, 2026-08-30).
 
@@ -26,10 +26,14 @@ dotnet test --filter "FullyQualifiedName~Fortuitous.Tests.DeterminismTests"
 FORTUITOUS_REGENERATE_GOLDEN=1 dotnet test
 FORTUITOUS_REGENERATE_PUBLIC_API=1 dotnet test
 
-# Coverage over Fortuitous and Fortuitous.Json only, generated code excluded. Gated in CI
+# Coverage over Fortuitous, Fortuitous.Json and Fortuitous.Storage only, generated code excluded. Gated in CI
 # at 84% line / 73% branch per assembly — a ratchet, not a target. See docs/COVERAGE.md.
 dotnet test --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory TestResults
 pwsh ./scripts/Check-Coverage.ps1
+
+# Storage tests use SQLite unless pointed at a server; CI runs them on PostgreSQL and MySQL.
+FORTUITOUS_TEST_DATABASE=postgres FORTUITOUS_TEST_CONNECTION="Host=...;Username=...;Password=..." \
+  dotnet test --filter "FullyQualifiedName~PlayerStoreTests"
 
 # Performance baseline. Never run in CI: the machine is part of the measurement.
 # Without the filter the switcher stops and asks which benchmarks to run.
@@ -38,7 +42,7 @@ dotnet run -c Release --project benchmarks/Fortuitous.Benchmarks -- --filter "*"
 
 CI (`.github/workflows/ci.yml`) builds and tests in **Release**. `ContinuousIntegrationBuild` (repository-relative source paths) switches on only when `GITHUB_ACTIONS=true`, and only for `src/` projects, so path-dependent behaviour cannot be reproduced locally without setting that variable.
 
-No separate lint step: `Directory.Build.props` sets `TreatWarningsAsErrors` and `EnforceCodeStyleInBuild`, and the four shipped projects set `GenerateDocumentationFile` — so `dotnet build` enforces `.editorconfig` style rules, validates every `<see cref>`, and fails on an undocumented public member (CS1591).
+No separate lint step: `Directory.Build.props` sets `TreatWarningsAsErrors` and `EnforceCodeStyleInBuild`, and the five shipped projects set `GenerateDocumentationFile` — so `dotnet build` enforces `.editorconfig` style rules, validates every `<see cref>`, and fails on an undocumented public member (CS1591).
 
 ## Determinism discipline
 
@@ -66,12 +70,13 @@ The `netstandard2.1` promise is checked rather than assumed: `tests/Fortuitous.C
 - `src/Fortuitous` (`netstandard2.1`) — domain model, builders, pack engine, PRNG. **One namespace per folder** (`Fortuitous.Cards`, `.Packs`, `.Opening`, `.Collections`, `.Randomness`; ARCHITECTURE §8.1) — a new type goes in the folder of the component it belongs to, and takes that folder's namespace. Files state their cross-component dependencies with explicit `using`s; there are no global usings for core namespaces.
 - `src/Fortuitous.Scenarios` (`netstandard2.1`) — scripted randomness and provenance assertions.
 - `src/Fortuitous.Json` (`netstandard2.1`) — versioned content schema, source-generated converters, loader/writer.
+- `src/Fortuitous.Storage` (`net10.0`, EF Core) — saves players in the consumer's own `DbContext` (`docs/STORAGE.md`). The rows are `internal` so the tables are not public API. It must stay a snapshot in, a versioned save out: never hand the engine a live query, never drop the version check, and never leave its rows tracked.
 - `src/Fortuitous.Generators` (`netstandard2.0`, assembly `FortuitousGenerators`) — a source generator turning a content document into typed constants (`docs/CONSTANTS.md`). It references none of the other packages and parses JSON itself, so the rule for a generated variant's id exists in both `ContentNames` and `ContentReader`; `GeneratedConstantsTests` holds them together. How it names things is a compatibility contract.
 - `tests/Fortuitous.Tests` (`net10.0`) — xUnit. Folders mirror `src/` (`Cards/`, `Packs/`, `Opening/`, `Randomness/`, `Json/`); `Golden/`, `PublicApi/` and `Guards/` hold the contract guards instead, which pin a contract rather than a behaviour and read files out of the working tree. Namespaces follow the folders; `TestContent` and `RepositoryPath` sit at the root so every folder sees them without a `using`. **Locate checked-in files with `RepositoryPath`, never `[CallerFilePath]`** — a deterministic build rewrites the latter to a `/_/` root and the file is not found, which fails on CI only.
 - `tests/Fortuitous.Consumer.NetStandard21` (`netstandard2.1`, C# 8) — compiles against the public API; asserts nothing, exists to fail to build.
 - `platforms/` — the M10 device smoke tests, **not in the solution** (they need an engine): `shared/` is the check (a `netstandard2.1` library with the golden content embedded), and `unity-smoke/` builds and runs it as an IL2CPP player with one script. Godot is supported by target but deliberately unverified — not a 1.0 gate (ARCHITECTURE §9). `Fortuitous.Tests` references `shared/`, and `DeviceSmokeCheckTests` checks its expected cards against the golden file on every run.
 - `benchmarks/Fortuitous.Benchmarks` (`net10.0`) — BenchmarkDotNet; baseline in `docs/BENCHMARKS.md`.
-- `examples/NN-name` (`net10.0`) — twelve numbered example programs, `01-hello-pack` through `12-unity-pack-opening`. Between them they exercise every public type in the three shipped assemblies; `examples/README.md` maps features to examples. 01–08 print and exit, 09 is interactive, 10 runs a simulation, 11 is a Blazor Server web app (three.js vendored in its `wwwroot`), and 12 is a Unity project — not in the solution; the editor builds the library into it on open (`Assets/Example/Editor/PluginSync`), and `Build.ps1` makes a player without the editor. Adding a public member means adding it to whichever example owns that feature.
+- `examples/NN-name` (`net10.0`) — thirteen numbered example programs, `01-hello-pack` through `13-saving-a-player`. Between them they exercise every public type in the shipped runtime assemblies; `examples/README.md` maps features to examples. 01–08 print and exit, 09 is interactive, 10 runs a simulation, 11 is a Blazor Server web app (three.js vendored in its `wwwroot`), and 12 is a Unity project — not in the solution; the editor builds the library into it on open (`Assets/Example/Editor/PluginSync`), and `Build.ps1` makes a player without the editor. Adding a public member means adding it to whichever example owns that feature.
 
 `netstandard2.1` is deliberate: Unity (the verified target) and Godot cannot consume `net10.0` (ARCHITECTURE §9). It also forgoes `Guid.CreateVersion7()`, `Random.Shared`, and generic math. **`LangVersion` must stay at 9+** — `netstandard2.1` defaults to C# 8, under which the `System.Text.Json` source generator fails with `SYSLIB1221` and `Fortuitous.Json` silently loses its only AOT-safe serialization path.
 
@@ -95,4 +100,4 @@ Key shapes:
 
 Use `Fortuitous.Scenarios` rather than seed-hunting. `ScriptedRandomSource` scripts bounded draws directly; `RandomSources.AlwaysLowest`/`AlwaysHighest` force a mechanic to fire or not. Both exhaustion and out-of-range scripted values throw, so a drifting script fails loudly. `RecordingCardCollection` counts the engine's bulk collection reads, which is the only way to see an N+1 regression.
 
-Coverage is measured over core and `Fortuitous.Json` and gated in CI, but **it is a smoke alarm, not a certificate** — the M4-to-M6 reflection regression sat in fully covered code and passed every test. The properties this library actually promises are guarded by the golden files, `SelectionPathAuditTests`, the approved API listings and `PlatformConsumptionTests`, none of which coverage has an opinion about. See `docs/COVERAGE.md`.
+Coverage is measured over core, `Fortuitous.Json` and `Fortuitous.Storage` and gated in CI, but **it is a smoke alarm, not a certificate** — the M4-to-M6 reflection regression sat in fully covered code and passed every test. The properties this library actually promises are guarded by the golden files, `SelectionPathAuditTests`, the approved API listings and `PlatformConsumptionTests`, none of which coverage has an opinion about. See `docs/COVERAGE.md`.

@@ -14,11 +14,13 @@
     <Project Path="examples/09-interactive-console/Example09.InteractiveConsole.csproj" />
     <Project Path="examples/10-real-product-validation/Example10.RealProductValidation.csproj" />
     <Project Path="examples/11-blazor-pack-opening/Example11.BlazorPackOpening.csproj" />
+    <Project Path="examples/13-saving-a-player/Example13.SavingAPlayer.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Fortuitous.Generators/Fortuitous.Generators.csproj" />
     <Project Path="src/Fortuitous.Json/Fortuitous.Json.csproj" />
     <Project Path="src/Fortuitous.Scenarios/Fortuitous.Scenarios.csproj" />
+    <Project Path="src/Fortuitous.Storage/Fortuitous.Storage.csproj" />
     <Project Path="src/Fortuitous/Fortuitous.csproj" />
   </Folder>
   <Folder Name="/tests/">

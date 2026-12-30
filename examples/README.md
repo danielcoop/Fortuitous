@@ -1,6 +1,6 @@
 # Examples
 
-Twelve example programs, numbered in the order they are worth reading. Each folder is named after
+Thirteen example programs, numbered in the order they are worth reading. Each folder is named after
 what it teaches, and each is **self-contained** — one `Program.cs` you can read start to finish,
 with its own content, rather than a shared sample library you have to go and find.
 
@@ -22,8 +22,9 @@ dotnet run --project examples/01-hello-pack
 | 10 | [`10-real-product-validation`](10-real-product-validation) | A real product, modelled end to end and checked against its published odds |
 | 11 | [`11-blazor-pack-opening`](11-blazor-pack-opening) | A web front end: openings run on the server, revealed in 3D in the browser |
 | 12 | [`12-unity-pack-opening`](12-unity-pack-opening) | A Unity game: the library as plugin DLLs, an animated opening, an IL2CPP build |
+| 13 | [`13-saving-a-player`](13-saving-a-player) | `Fortuitous.Storage`: a player in a database, and two requests at once |
 
-01 through 08 print and exit, so they are also readable as output. 09 is interactive. 10 runs a
+01 through 08, and 13, print and exit, so they are also readable as output. 09 is interactive. 10 runs a
 simulation and takes a minute. 11 is a web app. 12 is a Unity project, not a `dotnet` project:
 it needs the Unity editor, and is not in the solution.
 
@@ -31,7 +32,7 @@ it needs the Unity editor, and is not in the solution.
 
 ## Where each feature is demonstrated
 
-Every public type in the three shipped assemblies appears in at least one example. If you are
+Every public type in the shipped runtime assemblies appears in at least one example. If you are
 looking for one thing in particular:
 
 | Feature | Example |
@@ -71,6 +72,7 @@ looking for one thing in particular:
 | `ScriptedRandomSource`, `RandomSources.AlwaysLowest` / `AlwaysHighest` | 08 |
 | `OpeningResultAssert` (all of it), `OpeningAssertionException` | 08 |
 | `RecordingCardCollection` and N+1 detection | 08 |
+| `PlayerStore`, `PlayerSnapshot`, `PlayerConflictException` (`Fortuitous.Storage`) | 13 |
 | Consumer data in side tables (art, flavour text) | 09 |
 | Measuring pull rates against a published odds sheet | 08, 10 |
 
