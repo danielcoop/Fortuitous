@@ -11,7 +11,7 @@ one SemVer has no vocabulary for — are in [docs/VERSIONING.md](docs/VERSIONING
 
 ---
 
-## [1.0.0-rc.1] — unreleased
+## [1.0.0-rc.1] — 2026-12-30
 
 **The generator is `xoshiro256**/1`. This is its first published version, so no persisted seed
 predates it.**
