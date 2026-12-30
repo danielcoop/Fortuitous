@@ -76,7 +76,7 @@ foreach ($id in $runtime + $generator) {
     if ($null -eq $package) { continue }
 
     if ($id -eq $generator) {
-        $required = @('README.md', 'analyzers/dotnet/cs/FortuitousGenerators.dll')
+        $required = @('README.md', 'icon.png', 'analyzers/dotnet/cs/FortuitousGenerators.dll')
 
         # lib/ would deploy the generator with every game that uses it.
         if ($package.Files -like 'lib/*') { $problems.Add("$id has a lib/ folder.") }
@@ -84,7 +84,7 @@ foreach ($id in $runtime + $generator) {
     }
     else {
         $lib = "lib/$($frameworks[$id])/$id"
-        $required = @('README.md', "$lib.dll", "$lib.xml")
+        $required = @('README.md', 'icon.png', "$lib.dll", "$lib.xml")
 
         $symbols = Read-Package "$id.$Version.snupkg"
         if ($null -ne $symbols -and $symbols.Files -notcontains "$lib.pdb") {
@@ -98,6 +98,7 @@ foreach ($id in $runtime + $generator) {
     if ($package.Nuspec -notmatch "<version>$([regex]::Escape($Version))</version>") {
         $problems.Add("$id does not declare version $Version.")
     }
+    if ($package.Nuspec -notmatch '<icon>icon\.png</icon>') { $problems.Add("$id does not name its icon.") }
     if ($package.Nuspec -notmatch "commit=`"$Commit`"") {
         $problems.Add("$id does not say it was built from $Commit.")
     }

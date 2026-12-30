@@ -28,6 +28,7 @@ The generator is still `xoshiro256**/1`. No existing seed opens a different pack
 
 ### Added
 
+- Every package has an icon.
 - **`CopyLedger`**, in `Fortuitous.Minting` — numbers copies with no database, for a game that keeps its
   own save file. It counts to 500 in that save, not in the world
   ([docs/MINTING.md](docs/MINTING.md)).
