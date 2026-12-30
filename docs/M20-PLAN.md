@@ -1,6 +1,18 @@
-# M20 — `Fortuitous.Currency`: implementation plan
+# M20 — `Fortuitous.Economy`: implementation plan
 
-**Status: proposed, 2026-12-30.** Nothing is built. Three choices are still open.
+**Status: done, 2026-12-30.** The owner took recommendation A on all three choices and renamed it from
+`Fortuitous.Currency`. The text below is the plan as it was agreed.
+
+> **What the work settled.**
+>
+> - **Currency is taken only when the call names it.** The plan had `Pay` fall back to the price by
+>   itself, so a second tap on a "free pack" button would have spent coins.
+> - **A repeated request must be recognised before paying.** The money is already gone, so it would
+>   have been told "not enough gems" about a pack it had opened. `WasSavedAsync` was added for this.
+> - **One opening id for saving and numbering works by marking the row** as saved and awaiting its
+>   numbers. Rows from before `rc.4` default to "numbered", which is what they are.
+> - **A smaller starting supply is set by the game**, with `WithFreePacks`, and not by the rule. A rule
+>   could not start the timer for a player who has never been saved.
 
 A game says what each pack costs, and gives players free ones on a timer. When a player opens a pack,
 Fortuitous uses a free one if they have it, takes the price if not, and refuses if they have neither.
@@ -102,7 +114,7 @@ free pack with everything else.
 | `FortuitousFreePacks` | player and free-pack id | how many were held, and when that was true |
 | `FortuitousOpenings` | opening id | the player. Exists already, for numbered cards |
 
-- **They appear only if the game calls `AddFortuitousCurrency()`.**
+- **They appear only if the game calls `AddFortuitousEconomy()`.**
 - **They share the player's version number**, so two saves at once cannot spend the same coins. Adding
   gems during a pack opening is therefore a conflict to retry, like any other.
 - **`FortuitousOpenings` gets used from two places**, `SaveAsync` and `MintAsync`. An opening that goes
@@ -111,11 +123,8 @@ free pack with everything else.
 
 ## Where it lives
 
-The same split as numbered copies: the rules in `Fortuitous.Currency`, `netstandard2.1` with no
+The same split as numbered copies: the rules in `Fortuitous.Economy`, `netstandard2.1` with no
 database, and saving in `Fortuitous.Storage`. Core does not change.
-
-**The name.** It covers free packs as well as money, so `Fortuitous.Pricing` or `Fortuitous.Shop` would
-also fit. This plan uses the owner's. A package id is permanent once published.
 
 **Not included**
 - **Paying with real money.** The game takes the payment, then adds the gems. A payment provider can

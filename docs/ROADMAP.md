@@ -33,7 +33,7 @@ Unity check in M9.1, and neither is code.
 | M17 | `Fortuitous.Minting` | ✅ Done — landed early |
 | M18 | `Fortuitous.Trading` | ⏸ Waiting on somebody asking |
 | M19 | `Fortuitous.Play` | ⏸ Waiting |
-| M20 | `Fortuitous.Currency` | ⬜ Next |
+| M20 | `Fortuitous.Economy` | ✅ Done — landed early |
 
 **Legend.** ✅ Done · 🚧 In progress · ⬜ To do · ⏸ Waiting — not scheduled, and each says what it
 is waiting for. A milestone waiting on *a person asking* is waiting on something that arrives by
@@ -362,12 +362,16 @@ rather than a feature.
 **Waiting on:** nothing scheduled. Viable only while `Card` stays data-shaped — which is a property
 to keep protecting, not a milestone to plan.
 
-## M20 — `Fortuitous.Currency` ⬜
+## M20 — `Fortuitous.Economy` ✅
 
 **Goal.** Pack prices in the game's own currencies, and free packs on a timer.
 
-Asked for by the owner on 2026-12-30. Proposed plan, with three choices still open:
-[M20-PLAN.md](M20-PLAN.md).
+- [x] Prices in several currencies; free packs on a timer or at a daily reset
+- [x] Never charged without naming a currency, and never twice for one opening
+- [x] Saved with the player, so simultaneous requests cannot spend the same coins
+
+Asked for by the owner on 2026-12-30. *How to use it: [ECONOMY.md](ECONOMY.md). Why it is this way:
+[M20-PLAN.md](M20-PLAN.md).*
 
 ---
 

@@ -1,6 +1,6 @@
 # Examples
 
-Fourteen example programs, numbered in the order they are worth reading. Each folder is named after
+Fifteen example programs, numbered in the order they are worth reading. Each folder is named after
 what it teaches, and each is **self-contained** — one `Program.cs` you can read start to finish,
 with its own content, rather than a shared sample library you have to go and find.
 
@@ -24,8 +24,9 @@ dotnet run --project examples/01-hello-pack
 | 12 | [`12-unity-pack-opening`](12-unity-pack-opening) | A Unity game: the library as plugin DLLs, an animated opening, an IL2CPP build |
 | 13 | [`13-saving-a-player`](13-saving-a-player) | `Fortuitous.Storage`: a player in a database, and two requests at once |
 | 14 | [`14-numbered-copies`](14-numbered-copies) | Ignis #1 of 3: selling out, a request sent twice, and numbering without a database |
+| 15 | [`15-paying-for-packs`](15-paying-for-packs) | `Fortuitous.Economy`: free packs on a timer, two currencies, and a request sent twice |
 
-01 through 08, 13 and 14 print and exit, so they are also readable as output. 09 is interactive. 10 runs a
+01 through 08, and 13 through 15, print and exit, so they are also readable as output. 09 is interactive. 10 runs a
 simulation and takes a minute. 11 is a web app. 12 is a Unity project, not a `dotnet` project:
 it needs the Unity editor, and is not in the solution.
 
@@ -74,7 +75,9 @@ looking for one thing in particular:
 | `ScriptedRandomSource`, `RandomSources.AlwaysLowest` / `AlwaysHighest` | 08 |
 | `OpeningResultAssert` (all of it), `OpeningAssertionException` | 08 |
 | `RecordingCardCollection` and N+1 detection | 08 |
-| `PlayerStore`, `PlayerSnapshot`, `PlayerConflictException` (`Fortuitous.Storage`) | 13, 14 |
+| `PlayerStore`, `PlayerSnapshot`, `PlayerConflictException` (`Fortuitous.Storage`) | 13, 14, 15 |
+| `Purse`, `PriceList`, `FreePackRule` and the rest of `Fortuitous.Economy` | 15 |
+| `OpeningAlreadySavedException`, `PlayerStore.WasSavedAsync` | 15 |
 | `CopyStore`, `NumberOrder` (`Fortuitous.Storage`) | 14 |
 | `CopyLedger`, `MintedCopy` and the two exceptions (`Fortuitous.Minting`) | 14 |
 | Consumer data in side tables (art, flavour text) | 09 |

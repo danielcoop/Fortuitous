@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Fortuitous.Cards;
+using Fortuitous.Economy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 
@@ -17,6 +18,7 @@ public sealed class PlayerStore
 {
     private readonly DbContext _context;
     private readonly Catalogue _catalogue;
+    private readonly bool _hasEconomy;
 
     /// <summary>Wraps a context and the content the players' cards come from.</summary>
     /// <param name="context">Your context.</param>
@@ -37,6 +39,7 @@ public sealed class PlayerStore
 
         _context = context;
         _catalogue = catalogue;
+        _hasEconomy = context.Model.FindEntityType(typeof(StoredBalance)) is not null;
     }
 
     /// <summary>
@@ -66,11 +69,14 @@ public sealed class PlayerStore
             .Where(row => row.PlayerId == playerId)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+        var purse = _hasEconomy ? await ReadPurseAsync(playerId, cancellationToken).ConfigureAwait(false) : Purse.Empty;
+
         return PlayerSnapshot.Load(
             playerId,
             version,
             cards.ToDictionary(row => row.CardId, row => row.Count, StringComparer.Ordinal),
             counters.ToDictionary(row => row.CounterKey, row => checked((uint)row.Misses), StringComparer.Ordinal),
+            purse,
             _catalogue);
     }
 
@@ -92,12 +98,102 @@ public sealed class PlayerStore
     /// The player was saved by something else since loading, or the database cancelled this save to
     /// let another through.
     /// </exception>
-    public async Task<PlayerSnapshot> SaveAsync(PlayerSnapshot snapshot, CancellationToken cancellationToken = default)
+    public Task<PlayerSnapshot> SaveAsync(PlayerSnapshot snapshot, CancellationToken cancellationToken = default) =>
+        SaveAsync(snapshot, opening: null, cancellationToken);
+
+    /// <summary>
+    /// Saves as <see cref="SaveAsync(PlayerSnapshot, CancellationToken)"/> does, once only for each
+    /// opening id. A request sent twice is granted and charged once.
+    /// </summary>
+    /// <remarks>
+    /// Needs <see cref="FortuitousEconomyModelBuilderExtensions.AddFortuitousEconomy"/> or
+    /// <see cref="FortuitousMintingModelBuilderExtensions.AddFortuitousMinting"/>, and adds one small
+    /// row for each opening. If <see cref="CopyStore"/> numbers the same opening, save first and give
+    /// both the same id.
+    /// </remarks>
+    /// <param name="snapshot">The player, with the opening applied.</param>
+    /// <param name="openingId">
+    /// Your own id for this opening, up to 128 characters. Choose it before opening, and send the same
+    /// one when a request is retried.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the save.</param>
+    /// <returns>The player as saved. Use this one, not <paramref name="snapshot"/>, to carry on.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="snapshot"/> is null.</exception>
+    /// <exception cref="ArgumentException">An id is blank, or longer than 128 characters.</exception>
+    /// <exception cref="InvalidOperationException">The model has no table for openings.</exception>
+    /// <exception cref="OpeningAlreadySavedException">This opening id has been saved before.</exception>
+    /// <exception cref="PlayerConflictException">
+    /// The player was saved by something else since loading, or the database cancelled this save to
+    /// let another through.
+    /// </exception>
+    public Task<PlayerSnapshot> SaveAsync(PlayerSnapshot snapshot, string openingId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(openingId);
+        RequireFits(openingId, "Opening id", nameof(openingId));
+        ArgumentNullException.ThrowIfNull(snapshot);
+        RequireOpenings();
+
+        return SaveAsync(
+            snapshot,
+            new StoredOpening { OpeningId = openingId, PlayerId = snapshot.PlayerId, AwaitsNumbers = true },
+            cancellationToken);
+    }
+
+    /// <summary>Whether an opening id has been saved before.</summary>
+    /// <remarks>
+    /// Ask before <see cref="PlayerSnapshot.Pay"/>. A request sent again finds the money already spent,
+    /// and would otherwise be told there is not enough of it. This is for a better answer, not for
+    /// safety: two requests can both be told no, and saving is what lets only one through.
+    /// </remarks>
+    /// <param name="openingId">The id given to <see cref="SaveAsync(PlayerSnapshot, string, CancellationToken)"/>.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>True when that opening is done.</returns>
+    /// <exception cref="ArgumentException"><paramref name="openingId"/> is blank or too long.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The model has no table for openings, or the database does not compare ids exactly.
+    /// </exception>
+    public async Task<bool> WasSavedAsync(string openingId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(openingId);
+        RequireFits(openingId, "Opening id", nameof(openingId));
+        RequireOpenings();
+
+        var opening = await _context.Set<StoredOpening>().AsNoTracking()
+            .SingleOrDefaultAsync(row => row.OpeningId == openingId, cancellationToken).ConfigureAwait(false);
+
+        if (opening is not null)
+        {
+            RequireExact("opening", openingId, opening.OpeningId);
+        }
+
+        return opening is not null;
+    }
+
+    private void RequireOpenings()
+    {
+        if (_context.Model.FindEntityType(typeof(StoredOpening)) is null)
+        {
+            throw new InvalidOperationException(
+                $"{_context.GetType().Name} has no table for openings. Call " +
+                $"modelBuilder.{nameof(FortuitousEconomyModelBuilderExtensions.AddFortuitousEconomy)}() in OnModelCreating.");
+        }
+    }
+
+    private async Task<PlayerSnapshot> SaveAsync(PlayerSnapshot snapshot, StoredOpening? opening, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
         var cards = snapshot.ChangedCards().ToList();
         var counters = snapshot.ChangedCounters().ToList();
+        var balances = snapshot.ChangedBalances().ToList();
+        var freePacks = snapshot.ChangedFreePacks().ToList();
+
+        if (!_hasEconomy && balances.Count + freePacks.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"{_context.GetType().Name} has nowhere to save the player's purse. Call " +
+                $"modelBuilder.{nameof(FortuitousEconomyModelBuilderExtensions.AddFortuitousEconomy)}() in OnModelCreating.");
+        }
 
         foreach (var card in cards)
         {
@@ -107,6 +203,16 @@ public sealed class PlayerStore
         foreach (var counter in counters)
         {
             RequireFits(counter.CounterKey, "Pity counter key", nameof(snapshot));
+        }
+
+        foreach (var balance in balances)
+        {
+            RequireFits(balance.CurrencyId, "Currency id", nameof(snapshot));
+        }
+
+        foreach (var (supply, _) in freePacks)
+        {
+            RequireFits(supply.Id.Value, "Free pack id", nameof(snapshot));
         }
 
         var rows = new List<EntityEntry>();
@@ -133,10 +239,42 @@ public sealed class PlayerStore
                     misses == 0 ? EntityState.Deleted : exists ? EntityState.Modified : EntityState.Added);
             }
 
+            foreach (var (id, amount, exists) in balances)
+            {
+                Track(
+                    _context.Entry(new StoredBalance { PlayerId = snapshot.PlayerId, CurrencyId = id, Amount = amount }),
+                    amount == 0 ? EntityState.Deleted : exists ? EntityState.Modified : EntityState.Added);
+            }
+
+            foreach (var (supply, exists) in freePacks)
+            {
+                var row = new StoredFreePacks
+                {
+                    PlayerId = snapshot.PlayerId,
+                    FreePackId = supply.Id.Value,
+                    Count = supply.Count,
+                    AsOfTicks = supply.AsOf.UtcTicks,
+                };
+
+                Track(_context.Entry(row), exists ? EntityState.Modified : EntityState.Added);
+            }
+
+            if (opening is not null)
+            {
+                Track(_context.Entry(opening), EntityState.Added);
+            }
+
             await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (DbUpdateException error)
         {
+            // Before asking about the player: two copies of one request also conflict over the player,
+            // and "already done" is the more useful answer.
+            if (opening is not null && await WasSavedBeforeAsync(opening, cancellationToken).ConfigureAwait(false))
+            {
+                throw new OpeningAlreadySavedException(opening.OpeningId, error);
+            }
+
             var isOurs = error is DbUpdateConcurrencyException
                 && error.Entries.Any(entry => rows.Any(row => ReferenceEquals(row.Entity, entry.Entity)));
 
@@ -214,21 +352,72 @@ public sealed class PlayerStore
         }
     }
 
+    /// <summary>
+    /// Whether this opening id is taken. Asked with an update that changes nothing, for the reason
+    /// in <see cref="WasSavedSinceAsync"/>.
+    /// </summary>
+    private async Task<bool> WasSavedBeforeAsync(StoredOpening opening, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _context.Set<StoredOpening>()
+                .Where(row => row.OpeningId == opening.OpeningId)
+                .ExecuteUpdateAsync(set => set.SetProperty(row => row.AwaitsNumbers, row => row.AwaitsNumbers), cancellationToken)
+                .ConfigureAwait(false) > 0;
+        }
+        catch (Exception error) when (WasCancelledByTheDatabase(error))
+        {
+            // Asking was itself caught up in another save, and the transaction is gone. Trying again
+            // will find out.
+            throw new PlayerConflictException(opening.PlayerId, error);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private async Task<Purse> ReadPurseAsync(string playerId, CancellationToken cancellationToken)
+    {
+        var balances = await _context.Set<StoredBalance>().AsNoTracking()
+            .Where(row => row.PlayerId == playerId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var freePacks = await _context.Set<StoredFreePacks>().AsNoTracking()
+            .Where(row => row.PlayerId == playerId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        return Purse.From(
+            balances.Select(row => KeyValuePair.Create(new CurrencyId(row.CurrencyId), row.Amount)),
+            freePacks.Select(row => new FreePackSupply(
+                new FreePackId(row.FreePackId),
+                checked((uint)row.Count),
+                new DateTimeOffset(row.AsOfTicks, TimeSpan.Zero))));
+    }
+
     private async Task<long> ReadVersionAsync(string playerId, CancellationToken cancellationToken)
     {
         var player = await _context.Set<StoredPlayer>().AsNoTracking()
             .SingleOrDefaultAsync(row => row.PlayerId == playerId, cancellationToken).ConfigureAwait(false);
 
-        if (player is not null && !string.Equals(player.PlayerId, playerId, StringComparison.Ordinal))
+        if (player is not null)
         {
             // Carrying on would hand one player another's cards.
-            throw new InvalidOperationException(
-                $"Asked for player '{playerId}', the database answered with '{player.PlayerId}'. It does not compare ids " +
-                "exactly. Pass an exact collation to " +
-                $"{nameof(FortuitousStorageModelBuilderExtensions.AddFortuitousStorage)}.");
+            RequireExact("player", playerId, player.PlayerId);
         }
 
         return player?.Version ?? 0;
+    }
+
+    private static void RequireExact(string what, string asked, string answered)
+    {
+        if (!string.Equals(asked, answered, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"Asked for {what} '{asked}', the database answered with '{answered}'. It does not compare ids " +
+                "exactly. Pass an exact collation to " +
+                $"{nameof(FortuitousStorageModelBuilderExtensions.AddFortuitousStorage)} and the methods like it.");
+        }
     }
 
     private static void RequireFits(string text, string what, string parameter)

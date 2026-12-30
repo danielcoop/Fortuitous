@@ -14,13 +14,19 @@ sealed class Fortuitous.Storage.CopyStore
     Task<IReadOnlyList<Fortuitous.Minting.MintedCopy>> FindPlayerCopiesAsync(string playerId, CancellationToken cancellationToken = default)
     Task<IReadOnlyList<Fortuitous.Minting.MintedCopy>> MintAsync(string openingId, string playerId, Fortuitous.Opening.OpeningResult result, CancellationToken cancellationToken = default)
 
+sealed class Fortuitous.Storage.OpeningAlreadySavedException : Exception
+    property string OpeningId { get; }
+
 sealed class Fortuitous.Storage.PlayerConflictException : Exception
     property string PlayerId { get; }
 
 sealed class Fortuitous.Storage.PlayerSnapshot
     Fortuitous.Opening.OpeningContext CreateContext(Fortuitous.Opening.DuplicateProtection duplicateProtection = default)
     Fortuitous.Storage.PlayerSnapshot Apply(Fortuitous.Opening.OpeningResult result)
+    Fortuitous.Storage.PlayerSnapshot Pay(Fortuitous.Economy.PriceList prices, Fortuitous.Packs.PackDefinition pack, DateTimeOffset now, Fortuitous.Economy.CurrencyId? payWith = default)
+    Fortuitous.Storage.PlayerSnapshot WithPurse(Fortuitous.Economy.Purse purse)
     property Fortuitous.Collections.ICardCollection Collection { get; }
+    property Fortuitous.Economy.Purse Purse { get; }
     property Fortuitous.Opening.PityCounters PityCounters { get; }
     property IReadOnlyList<KeyValuePair<Fortuitous.Cards.CardId, int>> Cards { get; }
     property string PlayerId { get; }
@@ -30,6 +36,11 @@ sealed class Fortuitous.Storage.PlayerStore
     .ctor(Microsoft.EntityFrameworkCore.DbContext context, Fortuitous.Cards.Catalogue catalogue)
     Task<Fortuitous.Storage.PlayerSnapshot> LoadAsync(string playerId, CancellationToken cancellationToken = default)
     Task<Fortuitous.Storage.PlayerSnapshot> SaveAsync(Fortuitous.Storage.PlayerSnapshot snapshot, CancellationToken cancellationToken = default)
+    Task<Fortuitous.Storage.PlayerSnapshot> SaveAsync(Fortuitous.Storage.PlayerSnapshot snapshot, string openingId, CancellationToken cancellationToken = default)
+    Task<bool> WasSavedAsync(string openingId, CancellationToken cancellationToken = default)
+
+static class Fortuitous.Storage.FortuitousEconomyModelBuilderExtensions
+    static Microsoft.EntityFrameworkCore.ModelBuilder AddFortuitousEconomy(Microsoft.EntityFrameworkCore.ModelBuilder modelBuilder, string idCollation = default)
 
 static class Fortuitous.Storage.FortuitousMintingModelBuilderExtensions
     static Microsoft.EntityFrameworkCore.ModelBuilder AddFortuitousMinting(Microsoft.EntityFrameworkCore.ModelBuilder modelBuilder, string idCollation = default)

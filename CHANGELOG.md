@@ -22,7 +22,8 @@ The generator is still `xoshiro256**/1`. No existing seed opens a different pack
   1. Reference `Fortuitous.Storage`, and add `using Fortuitous.Storage;`.
   2. Replace `Minter` with `CopyStore`. Its methods are unchanged.
   3. Replace `MintingConflictException` with `PlayerConflictException`.
-  4. Create a migration. It adds one column, `ShuffleKey`. Numbers already issued stay as they are.
+  4. Create a migration. It adds two columns, `ShuffleKey` and `AwaitsNumbers`. Numbers already issued
+     stay as they are.
 - **`Fortuitous.Minting` no longer needs .NET 10 or EF Core.** It targets `netstandard2.1`.
 
 ### Added
@@ -33,6 +34,13 @@ The generator is still `xoshiro256**/1`. No existing seed opens a different pack
 - **Shuffled numbers.** With `NumberOrder.Shuffled`, or a random source passed to `CopyLedger.Mint`, the
   first copy of a limited card can be any number rather than always #1. Each still comes up once. In
   order remains the default.
+- **`Fortuitous.Economy`** — a new package for what a pack costs: prices in your game's own currencies, and
+  free packs that come back on a timer or at a daily reset. Targets `netstandard2.1`, needs no database,
+  and handles no real money ([docs/ECONOMY.md](docs/ECONOMY.md)).
+- **`Fortuitous.Storage` saves it with the player**, after `AddFortuitousEconomy()`: `PlayerSnapshot.Purse`,
+  `Pay` and `WithPurse`.
+- **`SaveAsync` can take an id for the opening**, and saves each one once, so a request sent twice is not
+  charged twice. `WasSavedAsync` says whether one is done.
 
 ---
 

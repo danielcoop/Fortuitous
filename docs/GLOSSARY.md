@@ -82,3 +82,12 @@ Grouped by component (ARCHITECTURE §8.1), in the order a reader meets them.
 | **Generated constant** | A typed value made at compile time from a name in a document, such as `Content.Cards.Mewtwo` ([CONSTANTS.md](CONSTANTS.md)) |
 | **Golden file** | A checked-in expected outcome. If one changes, determinism broke; it is not a test to regenerate |
 | **Side table** | Consumer data such as art, stats or flavour text, kept outside core and keyed by `CardId` |
+
+## Economy — `Fortuitous.Economy`
+
+| Term | Meaning | Type |
+|---|---|---|
+| **Currency** | Something the game invented to spend, such as coins. Never real money | `CurrencyId` |
+| **Purse** | What one player has to spend: their currencies and their free packs | `Purse` |
+| **Free pack supply** | Free openings that come back by a rule. Several packs can share one | `FreePackId`, `FreePackSupply`, `FreePackRule` |
+| **Price list** | What every pack costs | `PriceList`, `PackQuote` |

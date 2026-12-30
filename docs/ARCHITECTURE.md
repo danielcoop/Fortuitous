@@ -27,7 +27,7 @@ Content authoring · pack definitions · pack opening · rarity and distribution
 | Presentation / reveal ceremony | Inherently UI; core cannot know the medium | Yes — provenance gives UI everything it needs |
 | Persistence / storage | Core defines queries, never storage | Yes — by design |
 
-**The line:** core is opinionated about *collectible economy* concerns and silent about everything game-specific. This is what keeps `Fortuitous.Play` genuinely optional.
+**The line:** core is opinionated about *collecting* (cards, packs, odds, what a player owns) and silent about everything game-specific. This is what keeps `Fortuitous.Play` genuinely optional.
 
 ---
 
@@ -440,8 +440,9 @@ A checked-in manifest maps each shipped id to a fingerprint, enabling:
 > **Renaming was free exactly once, and this was it.** The package is one of the three the frozen surface covers (M6), so the name is part of that surface — but nothing has been published, so no consumer holds a reference to the old identity. After M8 tags 1.0 this would be a package deprecation, a type-forwarding shim, or a major version. *Scenario* was chosen over the alternatives because it is already this repository's word for the thing being built: the golden files are described as five **scenarios**, and each is exactly what this package assembles — known content, known context, known generator, asserted outcome. `Fortuitous.Verification` was rejected for colliding with the *Verifiable openings* candidate in this table, and `Fortuitous.Harness` and `Fortuitous.TestKit` for restating the objection that prompted the rename.
 | `Fortuitous.Json` | ✅ | `netstandard2.1` | Content schema, source-generated converters, loader + validation |
 | Content tooling | ✗ | — | Manifest baseline, verify command, CI recipe |
-| `Fortuitous.Storage` | ✅ | `net10.0` | The write side, on EF Core: applying a result, persisting counts, pity counters and numbered copies ([STORAGE.md](STORAGE.md)) |
+| `Fortuitous.Storage` | ✅ | `net10.0` | The write side, on EF Core: applying a result, persisting counts, pity counters, currency, free packs and numbered copies ([STORAGE.md](STORAGE.md)) |
 | `Fortuitous.Minting` | ✅ | `netstandard2.1` | Numbers the copies of cards with a print run, `#47 of 500`, as an immutable ledger with no database ([MINTING.md](MINTING.md)) |
+| `Fortuitous.Economy` | ✅ | `netstandard2.1` | What a pack costs: prices in the game's own currencies, and free packs on a timer ([ECONOMY.md](ECONOMY.md)) |
 | Verifiable openings | ✗ | — | Commit-reveal and a canonical replay envelope. Candidate only — ROADMAP M15 |
 | `Fortuitous.Play` | ✗ | — | Gameplay, if ever |
 | `Fortuitous.Trading` | ✗ | — | Transfer/marketplace, if ever |
@@ -455,6 +456,8 @@ A checked-in manifest maps each shipped id to a fingerprint, enabling:
 > **The EF Core half moved into `Fortuitous.Storage`** *(2026-12-30, after `rc.3`)*. It shipped as part of `Fortuitous.Minting`, on the argument that a game with no numbered cards should get no extra tables. That argument was wrong: the tables appear only when `AddFortuitousMinting` is called, whichever package holds it. It also made numbering unavailable to any game that does not run EF Core. `Fortuitous.Minting` is now the rules, with no database, and `CopyStore` in Storage applies the same rules to a shared one. **There is no interface joining them.** The two do not work alike, one being a value and the other a transaction, and an interface would be a permanent commitment that nobody has asked to implement.
 >
 > **Shuffled numbers are a permutation of the counter, not a random pick** *(2026-12-30)*. Choosing among the numbers left means reading which are taken, and MySQL answers that inside a transaction with what the transaction first saw, so two players could choose the same one. Instead the counter works exactly as before and a secret per-card key turns "the nth issued" into a number. Nothing is looked up and nothing can collide. The cost is a second contract that can never change: the permutation, pinned by `NumberShuffleTests`, because a run part-way through would begin to repeat. `CopyLedger` holds every copy in memory and has no such problem, so it does pick at random, from an `IRandomSource` the caller passes.
+>
+> **`Fortuitous.Economy` decides a price, and never whether real money changed hands** *(2026-12-30)*. It is immutable, and the time is an input, for the reason randomness is: a rule that read the clock could not be tested or repeated. A game with a server must pass the server's time. The purse is saved under the player's version, not one of its own, because an opening changes both, and two versions would let one half succeed. An opening id makes a retry safe. `FortuitousOpenings` already existed for numbering, so saving shares it, with a column saying the numbers are still to come. Real payments, refunds and receipts are excluded: they carry legal and security duties that belong to the game.
 >
 > **Two such packages exist because core refuses things, not despite it.** The write side is available to a satellite package precisely because §11.2 keeps persistence policy out of core; a canonical replay envelope is available because §5.4 declined to define one. Neither is a gap in core to be filled in later — they are the shape core's refusals leave behind, and a package is where the opinion is allowed to live.
 
@@ -588,7 +591,7 @@ There is a known tension: simulation wants millions of openings per second, but 
 2. **Core owns no persistence, and therefore no persistence policy.**
 3. **Purity over convenience.** State is an explicit input, never hidden.
 4. **Determinism is a public contract**, not an implementation detail.
-5. **Opinionated about the collectible economy; silent about gameplay.**
+5. **Opinionated about collecting; silent about gameplay.** What a pack costs is `Fortuitous.Economy`, outside core.
 
 ---
 
@@ -626,6 +629,7 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 
 | Date | Decision | Section | Direction |
 |---|---|---|---|
+| 2026-12-30 | **`Fortuitous.Economy`**: prices in several currencies and free packs, with real money excluded. Currency is taken only when named; one opening id is charged once | §8, ROADMAP M20 | New — a seventh package |
 | 2026-12-30 | **Numbers can be given out shuffled**, by a keyed permutation of the counter. In order stays the default; a card keeps the order it started with | §8 | **Revised** — M17 first shipped in order only |
 | 2026-12-30 | **EF Core moves out of `Fortuitous.Minting` into `Fortuitous.Storage`**, and Minting becomes `netstandard2.1`. `Minter` is now `CopyStore`; `MintingConflictException` is now `PlayerConflictException` | §8 | **Reversed** — the same day it shipped in `rc.3`. Breaking for its users; the tables are unchanged |
 | 2026-12-30 | **`Fortuitous.Minting`** numbers copies, in order, after the opening. A sold-out card refuses the whole pack; a run size cannot change once copies exist; unlimited runs are numbered too | §8, ROADMAP M17 | New — a sixth package. **Revised** M12's plan, which called unlimited copies unnumbered and proposed the replay record as the retry key |

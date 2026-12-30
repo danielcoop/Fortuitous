@@ -37,6 +37,7 @@ public class PlatformConsumptionTests
     public static TheoryData<string> ShippedAssemblies => new()
     {
         "Fortuitous",
+        "Fortuitous.Economy",
         "Fortuitous.Json",
         "Fortuitous.Minting",
         "Fortuitous.Scenarios",
@@ -78,6 +79,7 @@ public class PlatformConsumptionTests
             // A transitive dependency of System.Text.Json on this profile, not one of ours.
             "System.Text.Encodings.Web",
             "Fortuitous",
+            "Fortuitous.Economy",
             "Fortuitous.Json",
             "Fortuitous.Minting",
             "Fortuitous.Scenarios",
@@ -129,7 +131,7 @@ public class PlatformConsumptionTests
             .Select(type => $"{metadata.GetString(type.Namespace)}.{metadata.GetString(type.Name)}")
             .ToHashSet(StringComparer.Ordinal);
 
-        var unused = new[] { "Fortuitous", "Fortuitous.Json", "Fortuitous.Minting", "Fortuitous.Scenarios" }
+        var unused = new[] { "Fortuitous", "Fortuitous.Economy", "Fortuitous.Json", "Fortuitous.Minting", "Fortuitous.Scenarios" }
             .SelectMany(name => Assembly.Load(name).GetExportedTypes())
             .Select(type => type.FullName!)
             .Where(name => !used.Contains(name))

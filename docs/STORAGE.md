@@ -47,7 +47,7 @@ var store = new PlayerStore(db, catalogue);
 var player = await store.LoadAsync(userId);
 var result = PackOpener.Open(pack, player.CreateContext(DuplicateProtection.ExcludeOwned), rng);
 
-wallet.Coins -= price;                          // your own change, in the same context
+profile.PacksOpened++;                          // your own table, in the same context
 await store.SaveAsync(player.Apply(result));    // both, or neither
 ```
 
@@ -81,6 +81,9 @@ commit.
   current card. Their row stays as it was.
 - **Cards removed from content are kept,** under the id they were saved with.
 - **Deleting a player's row in `FortuitousPlayers` deletes their cards and counters too.**
+- **Prices and free packs** are saved with the player if you call `AddFortuitousEconomy`
+  ([ECONOMY.md](ECONOMY.md)). It also lets `SaveAsync` take an id for the opening, so that a request sent
+  twice is saved once.
 - **`PlayerStore` keeps a count per printing, for limited cards too.** Which copy is #47, and stopping
   at 500, is `CopyStore`, in this package ([MINTING.md](MINTING.md)). It has tables of its own, which you
   get only by calling `AddFortuitousMinting`.

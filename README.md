@@ -176,7 +176,7 @@ See [`examples/10-real-product-validation`](examples/10-real-product-validation)
 
 ## Try it
 
-[`examples/`](examples/) holds fourteen example programs, numbered in the order they are worth reading. Between them they demonstrate every public type in the shipped runtime assemblies — the index has a feature-to-example map.
+[`examples/`](examples/) holds fifteen example programs, numbered in the order they are worth reading. Between them they demonstrate every public type in the shipped runtime assemblies — the index has a feature-to-example map.
 
 ```
 dotnet run --project examples/01-hello-pack
@@ -198,6 +198,7 @@ dotnet run --project examples/01-hello-pack
 | 12 | [`12-unity-pack-opening`](examples/12-unity-pack-opening) | A Unity game: the library as plugin DLLs, an animated opening, an IL2CPP build |
 | 13 | [`13-saving-a-player`](examples/13-saving-a-player) | `Fortuitous.Storage`: a player in a database, and two requests at once |
 | 14 | [`14-numbered-copies`](examples/14-numbered-copies) | Ignis #1 of 3: selling out, a request sent twice, and numbering without a database |
+| 15 | [`15-paying-for-packs`](examples/15-paying-for-packs) | `Fortuitous.Economy`: free packs on a timer, two currencies, and a request sent twice |
 
 The interactive one is worth five minutes by hand:
 

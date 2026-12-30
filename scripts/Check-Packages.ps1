@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Checks the five release packages before they can be pushed: what is in them, and that a
+    Checks the release packages before they can be pushed: what is in them, and that a
     project can install and use them.
 
 .DESCRIPTION
@@ -36,6 +36,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $frameworks = [ordered]@{
     'Fortuitous'           = 'netstandard2.1'
+    'Fortuitous.Economy'   = 'netstandard2.1'
     'Fortuitous.Json'      = 'netstandard2.1'
     'Fortuitous.Minting'   = 'netstandard2.1'
     'Fortuitous.Scenarios' = 'netstandard2.1'
@@ -138,6 +139,7 @@ New-Item -ItemType Directory $probe | Out-Null
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Fortuitous" Version="[$Version]" />
+    <PackageReference Include="Fortuitous.Economy" Version="[$Version]" />
     <PackageReference Include="Fortuitous.Json" Version="[$Version]" />
     <PackageReference Include="Fortuitous.Minting" Version="[$Version]" />
     <PackageReference Include="Fortuitous.Scenarios" Version="[$Version]" />
@@ -164,6 +166,7 @@ New-Item -ItemType Directory $probe | Out-Null
 @'
 using System;
 using System.IO;
+using Fortuitous.Economy;
 using Fortuitous.Generators;
 using Fortuitous.Json;
 using Fortuitous.Minting;
@@ -178,6 +181,7 @@ if (!loaded.TryGetPack(Content.Packs.Booster, out var pack)) throw new Exception
 var result = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(1));
 OpeningResultAssert.CardIdsInSlotOrder(result, Content.Cards.Moth);
 Console.WriteLine($"Opened {result.Cards[0].Card.Name} from the packages.");
+Console.WriteLine($"Economy: {typeof(Purse).Assembly.GetName().Name}");
 Console.WriteLine($"Minting: {typeof(CopyLedger).Assembly.GetName().Name}");
 Console.WriteLine($"Storage: {typeof(PlayerStore).Assembly.GetName().Name}, {typeof(GameDb).BaseType}");
 
@@ -187,7 +191,7 @@ internal static partial class Content { }
 internal sealed class GameDb : DbContext
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-        modelBuilder.AddFortuitousStorage().AddFortuitousMinting();
+        modelBuilder.AddFortuitousStorage().AddFortuitousMinting().AddFortuitousEconomy();
 }
 '@ | Set-Content (Join-Path $probe 'Program.cs') -Encoding UTF8
 
