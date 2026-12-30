@@ -143,8 +143,11 @@ New-Item -ItemType Directory $probe | Out-Null
   "schemaVersion": 2,
   "rarityLadder": ["common"],
   "sets": [{ "id": "base", "name": "Base", "cards": [{ "id": "moth", "name": "Moth", "rarity": "common" }] }],
-  "pools": [{ "name": "all", "entries": [{ "card": "moth" }] }],
-  "packs": [{ "name": "Booster", "slots": [{ "name": "only", "pool": "all" }] }]
+  "packs": [{
+    "name": "Booster",
+    "pools": [{ "name": "all", "entries": [{ "card": "moth" }] }],
+    "slots": [{ "name": "only", "pool": "all" }]
+  }]
 }
 '@ | Set-Content (Join-Path $probe 'content.json') -Encoding UTF8
 
