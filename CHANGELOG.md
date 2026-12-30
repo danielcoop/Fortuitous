@@ -11,7 +11,7 @@ one SemVer has no vocabulary for — are in [docs/VERSIONING.md](docs/VERSIONING
 
 ---
 
-## [Unreleased]
+## [1.0.0-rc.4] — 2026-12-30
 
 The generator is still `xoshiro256**/1`. No existing seed opens a different pack.
 
@@ -247,6 +247,7 @@ until a device has run it.
 - **Individually identifiable instances are deferred**: v1 is fungible-only, a collection is a count
   per printing.
 
+[1.0.0-rc.4]: https://github.com/danielcoop/Fortuitous/releases/tag/v1.0.0-rc.4
 [1.0.0-rc.3]: https://github.com/danielcoop/Fortuitous/releases/tag/v1.0.0-rc.3
 [1.0.0-rc.2]: https://github.com/danielcoop/Fortuitous/releases/tag/v1.0.0-rc.2
 [1.0.0-rc.1]: https://github.com/danielcoop/Fortuitous/releases/tag/v1.0.0-rc.1
