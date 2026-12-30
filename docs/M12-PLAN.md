@@ -1,7 +1,17 @@
 # M12 — Individually identifiable instances: implementation plan
 
-**Status: planned, not started.** Decisions below were taken on 2026-08-31 and are settled; the work
-is not. [ROADMAP.md](ROADMAP.md) carries the milestone status.
+**Status: done, 2026-12-30.** Decisions below were taken on 2026-08-31 and are left as written.
+
+> **What the work settled.**
+>
+> - **A variant does not inherit its base card's print run**, and **a run of 1 is legal**.
+> - **`PrintRun`**, with `PrintRun.Limited(500)` and `PrintRun.Unlimited`. A default value is refused
+>   rather than read as unlimited. A run of zero is refused where it is written, not at catalogue build.
+> - **"Never suppressed" needed a limit of its own.** Read literally, a player who owned every other
+>   card in a pool would be left with only the limited one and pull it from every pack. A limited card
+>   is spared only while the pool holds something new; once everything is owned the pool is exhausted
+>   and drawn as authored, like any other (ARCHITECTURE §4.2).
+> - **The `netstandard2.1` consumer now uses every public type**, and a test keeps it that way.
 
 M12 makes a printing able to say *"there are only 500 of me, and copies of me are told apart"*. It
 does **not** assign anybody a serial number — that is M17, and it lives outside core. The line

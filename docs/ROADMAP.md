@@ -25,13 +25,13 @@ Unity check in M9.1, and neither is code.
 | M9.1 | Strongly typed authoring | 🚧 Built; the generator has not been run in Unity |
 | M10 | Tag `1.0.0` | ⬜ To do |
 | M11 | Multi-tier upgrade slots | ✅ Done — landed early |
-| M12 | Individually identifiable instances | ⬜ Planned — [plan](M12-PLAN.md) |
+| M12 | Individually identifiable instances | ✅ Done — landed early |
 | M13 | Content manifest tooling | ⏸ Waiting |
 | M14 | `Fortuitous.Storage` | ✅ Done — landed early |
 | M15 | Verifiable openings | ⏸ Blocked on M13 |
 | M16 | Cheaper pool reshaping | ⏸ Waiting on a measurement |
-| M17 | `Fortuitous.Minting` | ⏸ Blocked on M12 |
-| M18 | `Fortuitous.Trading` | ⏸ Blocked on M12 |
+| M17 | `Fortuitous.Minting` | ⬜ Next |
+| M18 | `Fortuitous.Trading` | ⏸ Blocked on M17 |
 | M19 | `Fortuitous.Play` | ⏸ Waiting |
 
 **Legend.** ✅ Done · 🚧 In progress · ⬜ To do · ⏸ Waiting — not scheduled, and each says what it
@@ -268,15 +268,14 @@ added, none removed; all six pre-existing golden files byte-identical. 273 tests
 > additive change is cheapest while the release is still a candidate. Nothing in it changes
 > `AlgorithmId`.
 
-## M12 — Individually identifiable instances ⬜
+## M12 — Individually identifiable instances ✅
 
 **Goal.** A printing can declare that there are only 500 of it and that its copies are told apart.
-Today a collection is a count per printing and nothing below that is expressible.
 
-- [ ] `CardDefinition` declares its print run — fungible, tracked-unlimited, or tracked and limited
-- [ ] Duplicate protection stops suppressing printings whose copies are genuinely distinct
-- [ ] Content schema version 3, so documents can express both
-- [ ] Golden file pinning the protection rule; the seven existing ones must not move
+- [x] `CardDefinition` declares its print run — fungible, tracked-unlimited, or tracked and limited
+- [x] Duplicate protection stops suppressing printings whose copies are genuinely distinct
+- [x] Content schema version 3, so documents can express both
+- [x] Golden file pinning the protection rule; the seven existing ones did not move
 
 **Done when:** a serialized `/500` insert is expressible in code and in JSON, and no existing seed
 produces a different opening.
@@ -330,11 +329,11 @@ is genuinely expensive.
 a correct implementation can. Making the reshape itself cheaper is a different question, and
 ARCHITECTURE §10's posture is that optimisation follows measurement.
 
-## M17 — `Fortuitous.Minting` ⏸
+## M17 — `Fortuitous.Minting` ⬜
 
 **Goal.** Assign the `#47 of 500` — allocation, exhaustion, concurrency and idempotency.
 
-**Blocked on:** M12, which declares that a print run exists at all.
+**Unblocked by** M12, which declares that a print run exists at all.
 
 **A package, not a feature.** Minting is allocation from finite, persisted, concurrently accessed
 state, so it cannot happen *during* an opening without ending the pure-function property and
@@ -346,7 +345,7 @@ is allowed to live. Seam and the four problems it owns: [M12-PLAN.md](M12-PLAN.m
 
 **Goal.** Transfer, marketplace, tradeable and locked states.
 
-**Blocked on:** M12. Requires core to own mutation and transactions, which is why it is a package
+**Blocked on:** M17, because a copy with no identity cannot change hands. Requires core to own mutation and transactions, which is why it is a package
 rather than a feature.
 
 ## M19 — `Fortuitous.Play` ⏸

@@ -101,6 +101,9 @@ namespace Fortuitous.Json
                 AbstractCard = card.AbstractCard?.Value,
                 Tags = Tags(card.Tags),
                 PreviousIds = Ids(card.PreviousIds),
+                PrintRun = card.PrintRun is { } run
+                    ? new PrintRunDocument { Size = run.Size, Unlimited = run.IsLimited ? (bool?)null : true }
+                    : null,
             };
         }
 

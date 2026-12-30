@@ -11,6 +11,30 @@ one SemVer has no vocabulary for — are in [docs/VERSIONING.md](docs/VERSIONING
 
 ---
 
+## [Unreleased]
+
+The generator is still `xoshiro256**/1`. No existing seed opens a different pack: only content that
+declares a print run can tell the difference.
+
+### Added
+
+- **`PrintRun`** — a card can say its copies are told apart and how many exist:
+  `PrintRun.Limited(500)` or `PrintRun.Unlimited`, through a new overload of `SetBuilder.AddCard`.
+  Generated variants state their own and never inherit one.
+- **Duplicate protection leaves limited cards alone.** Owning `#47` does not make `#48` a duplicate, so
+  an owned limited card stays in the pool while something new remains there. Once a player owns
+  everything in the pool, it is drawn at its normal odds.
+- **Schema version 3**: `"printRun": { "size": 500 }` or `{ "unlimited": true }` on a card or a
+  variant. Versions 1 and 2 are read unchanged. Documents are now written as version 3, which `rc.2`
+  and earlier refuse to read.
+
+### Known limitations
+
+- **Copies are not numbered, and packs do not stop at the limit.** An opening cannot know how many have
+  been pulled. That is planned as a separate package (ROADMAP M17).
+
+---
+
 ## [1.0.0-rc.2] — 2026-12-30
 
 The generator is still `xoshiro256**/1`. Every seed opens the same pack as it did in `rc.1`, and

@@ -113,7 +113,7 @@ public class JsonMultiTierUpgradeTests
         var json = JsonContent.Write(JsonContent.Read(Tiered));
 
         Assert.Contains($"\"schemaVersion\": {JsonContent.SchemaVersion}", json, StringComparison.Ordinal);
-        Assert.Equal(2, JsonContent.SchemaVersion);
+        Assert.Equal(3, JsonContent.SchemaVersion);
     }
 
     [Fact]

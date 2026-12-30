@@ -23,7 +23,7 @@ Content authoring · pack definitions · pack opening · rarity and distribution
 | Gameplay (decks, zones, turns, rules) | 10× the domain; would force cards to become behaviour carriers | Yes — `Fortuitous.Play` remains possible because `Card` stays data-shaped |
 | Trading / marketplaces / ownership transfer | Requires core to own mutation and transactions, contradicting persistence-agnosticism | Yes — instance identity is meaningful enough to transfer later |
 | Serial/mint numbering (`#47 of 500`) | Requires stateful, contended, persistent sequence allocation in core | Yes — layerable on instance identity |
-| **Individually identifiable instances** (§2.4) | Every collection query must handle two shapes at once; the read interface would carry that cost before any consumer had asked for it | Yes — additive to a count-based interface |
+| **Which individual copies a player owns** (§2.4) — a printing can declare its print run since M12 | Every collection query must handle two shapes at once; the read interface would carry that cost before any consumer had asked for it | Yes — additive to a count-based interface |
 | Presentation / reveal ceremony | Inherently UI; core cannot know the medium | Yes — provenance gives UI everything it needs |
 | Persistence / storage | Core defines queries, never storage | Yes — by design |
 
@@ -88,7 +88,9 @@ Omitted content costs nothing. Digital games that print each card once may never
 
 > **REVISED 2026-08-29 — deferred to post-v1.** The original decision was that fungibility is chosen **per card definition**: commons fungible, a `/10` parallel in the same set individually tracked, with instance identity as an opaque unique id and no per-instance property bag. That decision stands as the eventual design; what changed is *when*.
 
-**v1 is fungible-only.** A collection is a count per printing. Instance identity is not modelled, and `CardDefinition` carries no fungibility flag.
+> **REVISED 2026-12-30 — a printing now declares its print run (M12).** `CardDefinition.PrintRun` is null for an ordinary card, or says that copies are told apart: `PrintRun.Unlimited`, or `PrintRun.Limited(500)`. It lives in core rather than in a side table because it is a published fact about the printing, like rarity, and because duplicate protection reads it (§4.2). Each printing states its own; a generated variant does not inherit one. **What has not changed:** a collection is still a count per printing, no opening produces a numbered copy, and core still never assigns one. That is M17, outside core, because it allocates from shared, finite state. The reasoning below is the original deferral, and it still explains why §6 was not widened.
+
+**A collection is a count per printing.** Which copies a player holds is not modelled.
 
 **Why the deferral, and why now rather than later.** The original decision's own stated consequence was the deciding factor: *a collection holds a mixed bag, and every query must handle both shapes*. That cost lands almost entirely on the **collection read interface** (§6) — the one piece of the design a consumer must implement themselves, over storage the library will never see. Shipping that interface in two shapes, for a capability no consumer has yet asked for, is a cost paid by everyone to serve a case nobody has demonstrated.
 
@@ -292,6 +294,10 @@ Pity counters, owned-collection state, and bad-luck protection arrive as an **ex
 >
 > **What would reopen it:** a consumer whose product protects some slots and not others, asking for it. That is a better trigger than either of the previous two, because it names *a person asking* rather than a document somebody has to go and find — and M5 learned the hard way that a trigger nobody can fire is not a trigger.
 
+**A limited printing is not a duplicate of itself** *(M12, 2026-12-30)*. Owning `#47 of 500` does not make `#48` a repeat, so an owned printing with a limited run stays in the pool, and counts as new under `PreferNew`. The rule keys on *limited*, not on *tracked*: where there is no number, a second copy really is just another copy.
+
+> **It holds only while the pool offers something new.** Applied without that condition, a player who had finished the ordinary cards would be left with a pool of one and pull the limited card from every pack, which is the opposite of what a print run promises. So a pool whose every printing is owned is `Exhausted` exactly as before, and drawn at its authored odds. No content without a limited run can tell the difference, so no existing seed moves.
+
 ### 4.3 Result carries provenance
 
 `OpeningResult` returns the cards **plus how each was obtained**: source slot, pool, whether an upgrade fired and whether it was a roll or a pity rule, how far up the slot's upgrade chain it went, and what duplicate protection did to the draw.
@@ -369,7 +375,7 @@ Core defines **only the read/query surface the engine itself needs**: given the 
 
 > **The interface must be bulk-shaped.** If duplicate protection asks "do I own this?" once per candidate per slot, that is an N+1 against the consumer's database, executed inside the selection loop. The interface hands back the owned-id set for a pool **once**, not per card.
 
-**v1 is count-shaped**, per §2.4: a collection is a count per printing, and instances are post-v1. The eventual mixed-bag interface is additive to this one, which is the reason the deferral is safe.
+**The interface is count-shaped**, per §2.4: a collection is a count per printing, and which copies are held is not asked. The eventual mixed-bag interface is additive to this one, which is the reason the deferral is safe.
 
 > **Implementations must be pure reads, and core cannot enforce it.** The engine calls `GetOwned` during an opening. A collection that mutates under a running opening — or differs between two calls in one opening — breaks replayability with no signal, and ASP.NET Core is a stated integration target where concurrent openings are routine. This sits in the same class as §3.2: core can document and warn, it cannot prevent. A consumer wanting a hard guarantee should hand the engine an immutable snapshot rather than a live repository.
 
@@ -613,6 +619,9 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 
 | Date | Decision | Section | Direction |
 |---|---|---|---|
+| 2026-12-30 | **A printing declares its print run** (`PrintRun`), in core and in content. Not inherited by generated variants; a run of 1 is legal | §2.4, ROADMAP M12 | **Revised** — v1 was to be fungible-only. Additive |
+| 2026-12-30 | **Duplicate protection never treats a limited printing as a duplicate**, but only while the pool holds something new | §4.2 | New — the condition was missing from the plan, and without it a finished collection pulls the limited card every time |
+| 2026-12-30 | Content schema **version 3**: an optional `printRun`. Versions 1 and 2 are still read | §7, CONTRIBUTING | New |
 | 2026-12-30 | **`Fortuitous.Storage`** ships in `1.0.0-rc.2`, on EF Core and `net10.0`, storing counts | §8 | **Reversed** — was blocked on M12. A migration may be needed when instances arrive |
 | 2026-12-25 | **The authoring surface is typed only.** String overloads removed; `Tag` and `PityCounterKey` added; no implicit conversions | §3.1 | **Reversed** — M9 item 4 kept strings beside the typed overloads. Breaking, taken before the 1.0 tag while it was free |
 | 2026-12-25 | A pool whose filter **names something the catalogue does not hold** is refused, including one bad name among several | §7.1 | New — would be a breaking change after 1.0 |

@@ -9,7 +9,7 @@ using Fortuitous.Randomness;
 // 05 — The player: collections and duplicate protection
 //
 // Covers: ICardCollection and why it is bulk-shaped, the built-in collections, OwnedCards, all
-// three duplicate-protection policies, and what "exhausted" means.
+// three duplicate-protection policies, what "exhausted" means, and cards limited to a print run.
 // ---------------------------------------------------------------------------------------------
 
 var catalogue = new CatalogueBuilder()
@@ -144,6 +144,49 @@ foreach (var opened in exhausted.Cards.Take(3))
 Console.WriteLine();
 Console.WriteLine("  Every common is owned, so the protected pool would be empty. The engine draws");
 Console.WriteLine("  from the unreshaped pool and reports Exhausted rather than failing.");
+
+Section("Limited cards: owning #47 does not make #48 a duplicate");
+
+// A printing can say that only so many copies exist. Protection then never treats another one as a
+// duplicate. The library does not hand out the numbers: that takes storage shared by every player.
+var numbered = new CatalogueBuilder()
+    .WithRarityLadder(Tiers.Rare)
+    .AddSet(Sets.Emberfall, "Emberfall Gold", set => set
+        .AddCard(new("gold-001"), "Forge Herald", Tiers.Rare)
+        .AddCard(new("gold-002"), "Slag Colossus", Tiers.Rare)
+        .AddCard(new("gold-003"), "Ignis, Numbered", Tiers.Rare, PrintRun.Limited(500))
+        .AddCard(new("gold-004"), "Ignis, Signed", Tiers.Rare, PrintRun.Unlimited))
+    .Build();
+
+foreach (var card in numbered.Cards)
+{
+    var run = card.PrintRun is { } declared ? declared.ToString() : "(ordinary)";
+    Console.WriteLine($"  {card.Id}  {card.Name,-18}{run}{(card.PrintRun?.Size is { } size ? $", so Size is {size}" : "")}");
+}
+
+var goldBuilder = new PackDefinitionBuilder(numbered, "Gold");
+var goldPack = goldBuilder.AddSlot("gold", goldBuilder.Pool("gold", CardFilter.Any)).Build();
+var allButOne = CardCollections.Owning(new CardId("gold-001"), new CardId("gold-003"), new CardId("gold-004"));
+var everything = CardCollections.Owning(numbered.Cards.Select(card => card.Id).ToArray());
+
+Console.WriteLine();
+Console.WriteLine("  1000 packs under ExcludeOwned:");
+
+foreach (var (label, collection) in new (string, ICardCollection)[] { ("owns all but 002", allButOne), ("owns everything", everything) })
+{
+    var context = new OpeningContext(collection, PityCounters.None, DuplicateProtection.ExcludeOwned);
+    var tally = Enumerable.Range(0, 1000)
+        .Select(seed => PackOpener.Open(goldPack, context, new Xoshiro256StarStar((ulong)seed)).Cards[0].Card.Id)
+        .GroupBy(id => id)
+        .OrderBy(group => group.Key)
+        .Select(group => $"{group.Key.Value.Replace("gold-", string.Empty)}: {group.Count()}");
+
+    Console.WriteLine($"    {label,-18}{string.Join("   ", tally)}");
+}
+
+Console.WriteLine();
+Console.WriteLine("  The owned limited card stays available beside the new one. Once everything is");
+Console.WriteLine("  owned the pool is exhausted, so finishing a set does not make every pack a 1-of-500.");
 
 Section("Protection guards against what you ALREADY owned, not the pack in progress");
 

@@ -11,8 +11,8 @@ namespace Fortuitous.Opening
     public enum DuplicateProtectionOutcome
     {
         /// <summary>
-        /// No policy was in force, or the player owned none of the slot's candidates so the
-        /// authored pool was already the right one.
+        /// No policy was in force, or none of the slot's candidates would have been a duplicate, so
+        /// the authored pool was already the right one.
         /// </summary>
         NotApplied = 0,
 

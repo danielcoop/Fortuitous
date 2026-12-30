@@ -138,6 +138,36 @@ public static class GoldenContent
     }
 
     /// <summary>
+    /// A set with limited cards in it, separate so that nothing pinned before it can move.
+    /// </summary>
+    internal static Catalogue LimitedCatalogue()
+    {
+        var rare = new Rarity("rare");
+
+        return new CatalogueBuilder()
+            .WithRarityLadder("common", "rare")
+            .AddSet("gamma", "Gamma Set", set => set
+                .AddCard("gamma-c1", "Dune Moth", "common")
+                .AddCard("gamma-c2", "Grit Vole", "common")
+                .AddCard("gamma-r1", "Mesa Herald", "rare")
+                .AddCard("gamma-r2", "Salt Colossus", "rare")
+                .AddCard(new CardId("gamma-r3"), "Oasis, Numbered", rare, PrintRun.Limited(500))
+                .AddCard(new CardId("gamma-r4"), "Mirage, Tracked", rare, PrintRun.Unlimited))
+            .Build();
+    }
+
+    /// <summary>Two commons, and two rares drawn from a pool holding every kind of print run.</summary>
+    internal static PackDefinition LimitedBooster(Catalogue catalogue)
+    {
+        var builder = new PackDefinitionBuilder(catalogue, "Gamma Booster");
+
+        return builder
+            .AddSlots(2, "common", builder.Pool("gamma:common", CardFilter.Any.Rarity("common")))
+            .AddSlots(2, "rare", builder.Pool("gamma:rare", CardFilter.Any.Rarity("rare")))
+            .Build();
+    }
+
+    /// <summary>
     /// A one-slot pack over the odds-authored chase pool, so the integer weights produced by the
     /// lowest-common-denominator conversion are pinned directly rather than through a booster.
     /// </summary>

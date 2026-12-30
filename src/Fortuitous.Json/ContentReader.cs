@@ -22,14 +22,14 @@ namespace Fortuitous.Json
     internal static class ContentReader
     {
         /// <summary>The schema version this build writes, and the newest it reads.</summary>
-        internal const int CurrentSchemaVersion = 2;
+        internal const int CurrentSchemaVersion = 3;
 
         /// <summary>
         /// The oldest schema version this build reads.
         /// </summary>
         /// <remarks>
-        /// Version 1 is read unchanged rather than migrated, because version 2 added one
-        /// optional field and changed the meaning of none: a version-1 document says exactly
+        /// Older versions are read unchanged rather than migrated, because versions 2 and 3 each
+        /// added one optional field and changed the meaning of none: an older document says exactly
         /// what it always said. What the version gate still does is refuse the reverse — a
         /// document claiming version 1 while using a version-2 field, which would otherwise load
         /// on this build and be silently misread by the version-1 build it claims to target.
@@ -123,7 +123,7 @@ namespace Fortuitous.Json
                     throw new JsonContentException($"{path} ('{id}') declares no cards.");
                 }
 
-                builder.AddSet(id, name, s => AddCards(s, cards, path));
+                builder.AddSet(id, name, s => AddCards(s, cards, path, document.SchemaVersion));
             }
 
             // Domain invariants — duplicate ids, alias collisions, broken links — are the
@@ -132,7 +132,7 @@ namespace Fortuitous.Json
             return builder.Build();
         }
 
-        private static void AddCards(SetBuilder set, List<CardDocument> cards, string setPath)
+        private static void AddCards(SetBuilder set, List<CardDocument> cards, string setPath, int schemaVersion)
         {
             for (var i = 0; i < cards.Count; i++)
             {
@@ -147,16 +147,18 @@ namespace Fortuitous.Json
                     : Read(card.AbstractCard, text => new AbstractCardId(text), $"{path}.abstractCard");
                 var tags = ReadTags(card.Tags, $"{path}.tags");
 
-                set.AddCard(
+                AddCard(
+                    set,
                     id,
                     name,
                     rarity,
+                    ReadPrintRun(card.PrintRun, $"{path}.printRun", schemaVersion),
                     card.Variant is null ? (VariantDescriptor?)null : ReadVariant(card.Variant, $"{path}.variant"),
                     abstractCard,
                     tags,
                     ReadPreviousIds(card.PreviousIds, $"{path}.previousIds"));
 
-                AddVariants(set, card, id, name, rarity, abstractCard, tags, path);
+                AddVariants(set, card, id, name, rarity, abstractCard, tags, path, schemaVersion);
             }
         }
 
@@ -170,7 +172,8 @@ namespace Fortuitous.Json
         /// Variants inherit name, rarity, tags and abstract card, and never inherit
         /// <c>previousIds</c>: an alias identifies one printing, so copying them would have two
         /// printings claim the same retired id — the alias collision §3.4 treats as the failure
-        /// that silently corrupts persisted collections.
+        /// that silently corrupts persisted collections. Nor do they inherit <c>printRun</c>,
+        /// because a foil limited to 50 beside a base card limited to 500 is the ordinary case.
         /// </para>
         /// </remarks>
         private static void AddVariants(
@@ -181,7 +184,8 @@ namespace Fortuitous.Json
             Rarity baseRarity,
             AbstractCardId? abstractCard,
             IReadOnlyList<Tag>? baseTags,
-            string path)
+            string path,
+            int schemaVersion)
         {
             if (card.Variants is not { } variants)
             {
@@ -206,15 +210,65 @@ namespace Fortuitous.Json
                 // the document, and making every variant restate it invites transcription errors.
                 var suffix = variant.IdSuffix ?? "-" + descriptor.Value;
 
-                set.AddCard(
+                AddCard(
+                    set,
                     ReadCardId(baseId.Value + suffix, $"{variantPath}.idSuffix"),
                     variant.Name ?? baseName,
                     variant.Rarity is null ? baseRarity : ReadRarity(variant.Rarity, $"{variantPath}.rarity"),
+                    ReadPrintRun(variant.PrintRun, $"{variantPath}.printRun", schemaVersion),
                     descriptor,
                     abstractCard,
                     variant.Tags is null ? baseTags : ReadTags(variant.Tags, $"{variantPath}.tags"),
                     ReadPreviousIds(variant.PreviousIds, $"{variantPath}.previousIds"));
             }
+        }
+
+        private static void AddCard(
+            SetBuilder set,
+            CardId id,
+            string name,
+            Rarity rarity,
+            PrintRun? printRun,
+            VariantDescriptor? variant,
+            AbstractCardId? abstractCard,
+            IReadOnlyList<Tag>? tags,
+            IReadOnlyList<CardId>? previousIds)
+        {
+            if (printRun is { } run)
+            {
+                set.AddCard(id, name, rarity, run, variant, abstractCard, tags, previousIds);
+            }
+            else
+            {
+                set.AddCard(id, name, rarity, variant, abstractCard, tags, previousIds);
+            }
+        }
+
+        private static PrintRun? ReadPrintRun(PrintRunDocument? document, string path, int schemaVersion)
+        {
+            if (document is null)
+            {
+                return null;
+            }
+
+            RequireVersion(schemaVersion, 3, "a print run", path);
+
+            if (document.Unlimited == false)
+            {
+                throw new JsonContentException(
+                    $"{path}.unlimited is false, which does not say how many copies exist. Give a 'size', or omit " +
+                    "'printRun' for an ordinary card.");
+            }
+
+            if (document.Size.HasValue == document.Unlimited.HasValue)
+            {
+                throw new JsonContentException(
+                    $"{path} must say exactly one of 'size' and 'unlimited'. For an ordinary card, omit 'printRun'.");
+            }
+
+            return document.Size is { } size
+                ? Build(() => PrintRun.Limited(size), $"{path}.size")
+                : PrintRun.Unlimited;
         }
 
         private static List<PackDefinition> BuildPacks(ContentDocument document, Catalogue catalogue)

@@ -10,7 +10,7 @@ using Fortuitous.Randomness;
 // 07 — Authoring content in JSON
 //
 // Covers: the whole document schema, loading, the difference between a DOCUMENT error and a
-// CONTENT error, generated variants, multi-tier upgrades (schema version 2), typed constants
+// CONTENT error, generated variants, multi-tier upgrades (schema version 2), print runs (3), typed constants
 // generated from the document, and what writing normalises.
 // ---------------------------------------------------------------------------------------------
 
@@ -38,7 +38,7 @@ Section("Variants were expanded into real printings at load");
 foreach (var card in loaded.Catalogue.Cards.Where(c => c.AbstractCard?.Value == "ignis"))
 {
     Console.WriteLine($"  {card.Id.Value,-22} {card.Name,-24} {card.Rarity.Value,-8} " +
-                      $"variant={card.Variant?.Value ?? "(base)"}");
+                      $"variant={card.Variant?.Value ?? "(base)",-9} {card.PrintRun?.ToString() ?? "(ordinary)"}");
 }
 
 Console.WriteLine();
@@ -130,8 +130,8 @@ catch (CatalogueValidationException error)
 
 Section("Schema versions: a document outlives the code that wrote it");
 
-// Version 2 added one optional field — the nested upgrade tier — and changed the meaning of
-// nothing else, so version 1 documents are read unchanged.
+// Version 2 added the nested upgrade tier and version 3 the print run. Both are optional and
+// changed the meaning of nothing else, so older documents are read unchanged.
 const string VersionOne = """
 { "schemaVersion": 1,
   "rarityLadder": ["common", "rare"],
@@ -153,8 +153,8 @@ Console.WriteLine($"  a version-1 document still loads: {old.Packs.Count} pack, 
 // But a document may not use a field newer than the version it declares. Without this check it
 // would load correctly here and lose a whole tier of the pack on the version-1 build it claims
 // to target — which is precisely what the version number exists to prevent.
-Fails("version 1 using a version-2 field", Document.Replace("\"schemaVersion\": 2", "\"schemaVersion\": 1"));
-Fails("a version this build does not know", Document.Replace("\"schemaVersion\": 2", "\"schemaVersion\": 99"));
+Fails("version 2 using a version-3 field", Document.Replace("\"schemaVersion\": 3", "\"schemaVersion\": 2"));
+Fails("a version this build does not know", Document.Replace("\"schemaVersion\": 3", "\"schemaVersion\": 99"));
 
 Section("Writing NORMALISES: behaviour is preserved, authoring shape is not");
 

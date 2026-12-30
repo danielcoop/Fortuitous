@@ -232,7 +232,7 @@ card in authoring order:
   "variants": [ { "variant": "foil", "idSuffix": "-foil" } ] }
 ```
 
-Generated variants inherit name, rarity, tags and abstract card. They never inherit `previousIds` —
+Generated variants inherit name, rarity, tags and abstract card. They never inherit `printRun` or `previousIds` —
 copying an alias onto several printings would make all of them claim one retired id, and the
 catalogue refuses to build.
 
@@ -425,10 +425,20 @@ when you build it rather than failing mid-opening.
 the pool before the roll, which changes the bound handed to the generator. The context is a term of
 the determinism contract, not a decoration on it.
 
-**A collection is a count per printing.** v1 is fungible-only; individually identifiable instances
-(a serialized `#47 of 500`) are post-v1. If you need them now, treat them as fungible printings and
-layer identity yourself — going from counts to counts-plus-instances is additive, which is why the
-deferral is safe.
+**A card can be limited to so many copies.** Say so where you add it:
+
+```csharp
+set.AddCard(new("gold-001"), "Ignis", Tier.Mythic, PrintRun.Limited(500));
+```
+
+or `"printRun": { "size": 500 }` in JSON, at `"schemaVersion": 3`. Duplicate protection then stops
+treating a second copy as a duplicate, because #47 and #48 are different things to own. Each printing
+states its own run, so a foil can be limited to 50 beside a base card limited to 500.
+
+**It does not number the copies or stop at 500.** Openings share nothing, so they cannot know how many
+have been pulled. Keep that count in your own storage, and check it before you grant the card.
+
+**A collection is a count per printing.** Which copies a player holds is yours to record.
 
 **Core carries no consumer data.** No art, no stats, no flavour text, no game-specific fields. Those
 live in your own side tables keyed by `CardId`. This is what keeps a card data-shaped and gameplay a

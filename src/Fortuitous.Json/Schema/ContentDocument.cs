@@ -84,6 +84,11 @@ namespace Fortuitous.Json
         public List<string>? PreviousIds { get; set; }
 
         /// <summary>
+        /// Says copies are told apart, and how many exist (§2.4). <b>Schema version 3.</b>
+        /// </summary>
+        public PrintRunDocument? PrintRun { get; set; }
+
+        /// <summary>
         /// Variants to generate from this card — the authoring-time expansion of §2.2.
         /// </summary>
         /// <remarks>
@@ -127,6 +132,28 @@ namespace Fortuitous.Json
         /// corrupts persisted collections.
         /// </remarks>
         public List<string>? PreviousIds { get; set; }
+
+        /// <summary>
+        /// This variant's own print run. <b>Never inherited</b>: a foil limited to 50 beside a base
+        /// card limited to 500 is the ordinary case. <b>Schema version 3.</b>
+        /// </summary>
+        public PrintRunDocument? PrintRun { get; set; }
+    }
+
+    /// <summary>
+    /// A print run: exactly one of <c>{ "size": 500 }</c> and <c>{ "unlimited": true }</c>.
+    /// </summary>
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    internal sealed class PrintRunDocument
+    {
+        /// <summary>How many copies exist.</summary>
+        public uint? Size { get; set; }
+
+        /// <summary>
+        /// <c>true</c> when copies are told apart with no fixed number of them. <c>false</c> is
+        /// rejected, because it says nothing about how many there are.
+        /// </summary>
+        public bool? Unlimited { get; set; }
     }
 
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
