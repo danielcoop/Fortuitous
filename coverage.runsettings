@@ -5,7 +5,7 @@
     Coverage settings for the XPlat Code Coverage collector (see docs/COVERAGE.md for the command).
     See docs/COVERAGE.md for what the numbers are for and what they are not.
 
-    The scope is deliberate: Fortuitous and Fortuitous.Json only.
+    The scope is deliberate: Fortuitous, Fortuitous.Json and Fortuitous.Storage only.
 
       - Fortuitous.Scenarios is excluded. It is the package that exists so *other* people can
         assert things; its own uncovered members are assertion helpers this repository happens
@@ -22,7 +22,7 @@
         <Configuration>
           <Format>cobertura</Format>
 
-          <Include>[Fortuitous]*,[Fortuitous.Json]*</Include>
+          <Include>[Fortuitous]*,[Fortuitous.Json]*,[Fortuitous.Storage]*</Include>
 
           <!--
             Generated code is excluded, and for Fortuitous.Json that is the difference between a

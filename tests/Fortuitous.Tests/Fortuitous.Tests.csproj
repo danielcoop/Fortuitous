@@ -10,6 +10,7 @@
     <!-- Drives the constants generator directly, to test what it reports. Newer than the version
          the generator is built against, as a consumer's compiler will be. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
@@ -24,6 +25,7 @@
     <ProjectReference Include="..\..\src\Fortuitous\Fortuitous.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Json\Fortuitous.Json.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Scenarios\Fortuitous.Scenarios.csproj" />
+    <ProjectReference Include="..\..\src\Fortuitous.Storage\Fortuitous.Storage.csproj" />
 
     <!-- Not referenced for its code: referencing it is what makes the netstandard2.1 consumption
          smoke test build on every `dotnet test`. See PlatformConsumptionTests. -->

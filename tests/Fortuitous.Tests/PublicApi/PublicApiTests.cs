@@ -29,6 +29,7 @@ public class PublicApiTests
         "Fortuitous",
         "Fortuitous.Json",
         "Fortuitous.Scenarios",
+        "Fortuitous.Storage",
 
         // Loaded by the compiler rather than referenced, so this is the small half of what the
         // package promises. The other half is what it writes into a consumer's project: the

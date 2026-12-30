@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Not netstandard2.1, unlike the packages a game loads: EF Core does not run there, and a game
+         does not run EF Core (ARCHITECTURE §8). net10.0 is the oldest .NET still in support. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <PackageId>Fortuitous.Storage</PackageId>
+    <Description>Save what a Fortuitous player owns: card counts and pity counters, in your own EF Core DbContext. Loads an immutable snapshot for the engine to read, applies openings to it, and saves them in one transaction with your own changes, refusing a save that would overwrite another one.</Description>
+    <PackageTags>collectible;card-game;tcg;fortuitous;storage;persistence;efcore;entity-framework-core;gamedev</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The oldest 10.0, so that a consumer chooses the patch. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fortuitous\Fortuitous.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>

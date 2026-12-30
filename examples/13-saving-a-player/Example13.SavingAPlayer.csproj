@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Fortuitous.Examples.SavingAPlayer</RootNamespace>
+    <AssemblyName>Example13.SavingAPlayer</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Fortuitous\Fortuitous.csproj" />
+    <ProjectReference Include="..\..\src\Fortuitous.Storage\Fortuitous.Storage.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,226 @@
+using Fortuitous.Cards;
+using Fortuitous.Collections;
+using Fortuitous.Opening;
+using Fortuitous.Packs;
+
+namespace Fortuitous.Storage;
+
+/// <summary>
+/// What one player owned when they were loaded, plus every opening applied since.
+/// </summary>
+/// <remarks>
+/// Immutable. The engine needs a collection that cannot change while a pack is being opened
+/// (ARCHITECTURE.md §6), which a live query cannot promise, so it reads this instead.
+/// <see cref="Apply"/> returns a new snapshot, and nothing reaches the database until
+/// <see cref="PlayerStore.SaveAsync"/>.
+/// </remarks>
+public sealed class PlayerSnapshot
+{
+    // As stored, by the id each row was saved under.
+    private readonly IReadOnlyDictionary<string, int> _cardRows;
+    private readonly IReadOnlyDictionary<string, uint> _counterRows;
+
+    // Drawn since loading, by current id.
+    private readonly IReadOnlyDictionary<CardId, int> _drawn;
+
+    private PlayerSnapshot(
+        string playerId,
+        long version,
+        IReadOnlyDictionary<string, int> cardRows,
+        IReadOnlyDictionary<string, uint> counterRows,
+        IReadOnlyList<KeyValuePair<CardId, int>> cards,
+        PityCounters pityCounters,
+        IReadOnlyDictionary<CardId, int> drawn)
+    {
+        PlayerId = playerId;
+        Version = version;
+        _cardRows = cardRows;
+        _counterRows = counterRows;
+        Cards = cards;
+        Collection = CardCollections.FromCounts(cards);
+        PityCounters = pityCounters;
+        _drawn = drawn;
+    }
+
+    /// <summary>The player, as named when they were loaded.</summary>
+    public string PlayerId { get; }
+
+    /// <summary>Every printing owned and how many copies, ordered by card id.</summary>
+    /// <remarks>
+    /// Copies saved under a retired id are counted under the printing's current one. An id the
+    /// catalogue does not know at all is kept as it is, so removing a card from content never loses
+    /// what players own.
+    /// </remarks>
+    public IReadOnlyList<KeyValuePair<CardId, int>> Cards { get; }
+
+    /// <summary>The same cards, in the shape the engine reads.</summary>
+    public ICardCollection Collection { get; }
+
+    /// <summary>The misses standing against each pity counter.</summary>
+    public PityCounters PityCounters { get; }
+
+    internal long Version { get; }
+
+    internal static PlayerSnapshot Load(
+        string playerId,
+        long version,
+        IReadOnlyDictionary<string, int> cardRows,
+        IReadOnlyDictionary<string, uint> counterRows,
+        Catalogue catalogue)
+    {
+        var counts = new Dictionary<CardId, int>();
+
+        foreach (var row in cardRows)
+        {
+            var id = new CardId(row.Key);
+            Add(counts, catalogue.TryGetCard(id, out var card) ? card.Id : id, row.Value);
+        }
+
+        return new PlayerSnapshot(
+            playerId,
+            version,
+            cardRows,
+            counterRows,
+            Ordered(counts),
+            PityCounters.From(counterRows.Select(row => (new PityCounterKey(row.Key), row.Value)).ToArray()),
+            new Dictionary<CardId, int>());
+    }
+
+    /// <summary>
+    /// The context to open this player's next pack with: their collection and pity counters.
+    /// </summary>
+    /// <param name="duplicateProtection">How to treat cards the player already owns. None by default.</param>
+    /// <returns>A context for <see cref="PackOpener.Open"/>.</returns>
+    public OpeningContext CreateContext(DuplicateProtection? duplicateProtection = null) =>
+        new(Collection, PityCounters, duplicateProtection);
+
+    /// <summary>
+    /// Adds an opening's cards and moves the pity counters on. Changes nothing in the database.
+    /// </summary>
+    /// <remarks>
+    /// To open several packs, apply each result before opening the next, so that each one sees what
+    /// the last one gave.
+    /// </remarks>
+    /// <param name="result">An opening made with <see cref="CreateContext"/> on this snapshot.</param>
+    /// <returns>A new snapshot; this one is unchanged.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="result"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// The opening read different pity counters from this snapshot's, so applying it would undo or
+    /// repeat the player's progress.
+    /// </exception>
+    public PlayerSnapshot Apply(OpeningResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+
+        var misses = PityCounters.Keys.ToDictionary(key => key, key => PityCounters.MissesFor(key));
+
+        // Only the counters this pack can move. The rest are the player's, whatever the context said.
+        foreach (var key in result.Pack.PityCounterKeys)
+        {
+            var before = PityCounters.MissesFor(key);
+            var after = result.UpdatedPityCounters.MissesFor(key);
+
+            if (after == before)
+            {
+                continue;
+            }
+
+            var read = result.ReplayRecord?.PityCountersRead.MissesFor(key) ?? 0;
+
+            if (read != before)
+            {
+                throw new ArgumentException(
+                    $"This opening read {read} misses for pity counter '{key}', but the player has {before}. " +
+                    $"Open with {nameof(CreateContext)} from the snapshot it is applied to.",
+                    nameof(result));
+            }
+
+            misses[key] = after;
+        }
+
+        var counts = new Dictionary<CardId, int>(Cards);
+        var drawn = new Dictionary<CardId, int>(_drawn);
+
+        foreach (var opened in result.Cards)
+        {
+            Add(counts, opened.Card.Id, 1);
+            Add(drawn, opened.Card.Id, 1);
+        }
+
+        return new PlayerSnapshot(
+            PlayerId,
+            Version,
+            _cardRows,
+            _counterRows,
+            Ordered(counts),
+            PityCounters.From(misses.Where(entry => entry.Value > 0).Select(entry => (entry.Key, entry.Value)).ToArray()),
+            drawn);
+    }
+
+    /// <summary>The card rows a save has to write, with whether each one already exists.</summary>
+    internal IEnumerable<(string CardId, int Count, bool Exists)> ChangedCards()
+    {
+        foreach (var (id, copies) in _drawn)
+        {
+            // Added to the row for the current id only. Copies under a retired id stay in their own
+            // row, and loading adds the two together.
+            var exists = _cardRows.TryGetValue(id.Value, out var stored);
+            yield return (id.Value, checked(stored + copies), exists);
+        }
+    }
+
+    /// <summary>The counter rows a save has to write. Zero misses means the row goes.</summary>
+    internal IEnumerable<(string CounterKey, uint Misses, bool Exists)> ChangedCounters()
+    {
+        foreach (var (key, stored) in _counterRows)
+        {
+            var misses = PityCounters.MissesFor(new PityCounterKey(key));
+
+            if (misses != stored)
+            {
+                yield return (key, misses, true);
+            }
+        }
+
+        foreach (var key in PityCounters.Keys)
+        {
+            if (!_counterRows.ContainsKey(key.Value))
+            {
+                yield return (key.Value, PityCounters.MissesFor(key), false);
+            }
+        }
+    }
+
+    /// <summary>This player as they stand once <see cref="ChangedCards"/> and the rest are stored.</summary>
+    internal PlayerSnapshot AsSaved()
+    {
+        var cardRows = new Dictionary<string, int>(_cardRows, StringComparer.Ordinal);
+
+        foreach (var (id, count, _) in ChangedCards())
+        {
+            cardRows[id] = count;
+        }
+
+        return new PlayerSnapshot(
+            PlayerId,
+            Version + 1,
+            cardRows,
+            PityCounters.Keys.ToDictionary(key => key.Value, key => PityCounters.MissesFor(key), StringComparer.Ordinal),
+            Cards,
+            PityCounters,
+            new Dictionary<CardId, int>());
+    }
+
+    /// <summary>Summarises the player for diagnostics.</summary>
+    /// <returns>Text such as <c>player 'ada': 12 printing(s), 1 pity counter(s)</c>.</returns>
+    public override string ToString() => $"player '{PlayerId}': {Cards.Count} printing(s), {PityCounters}";
+
+    private static void Add(Dictionary<CardId, int> counts, CardId id, int copies)
+    {
+        counts.TryGetValue(id, out var current);
+        counts[id] = checked(current + copies);
+    }
+
+    private static KeyValuePair<CardId, int>[] Ordered(Dictionary<CardId, int> counts) =>
+        counts.Where(entry => entry.Value > 0).OrderBy(entry => entry.Key).ToArray();
+}

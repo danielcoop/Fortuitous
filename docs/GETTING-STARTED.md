@@ -28,6 +28,7 @@ Read [DETERMINISM.md](DETERMINISM.md) before you persist a seed anywhere.
 | `Fortuitous` | Domain model, builders, pack engine, PRNG, collection abstraction |
 | `Fortuitous.Json` | Versioned content schema, source-generated converters, loader and writer |
 | `Fortuitous.Scenarios` | Scripted randomness and provenance assertions — reference it from your test project |
+| `Fortuitous.Storage` | Saves players in your EF Core database — servers and desktop only ([STORAGE.md](STORAGE.md)) |
 | `Fortuitous.Generators` | Compile-time constants from a JSON content document — see [CONSTANTS.md](CONSTANTS.md) |
 
 Core is split into one namespace per component, so the `using` lines at the top of a file say which

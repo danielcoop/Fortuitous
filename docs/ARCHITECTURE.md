@@ -434,14 +434,16 @@ A checked-in manifest maps each shipped id to a fingerprint, enabling:
 > **Renaming was free exactly once, and this was it.** The package is one of the three the frozen surface covers (M6), so the name is part of that surface — but nothing has been published, so no consumer holds a reference to the old identity. After M8 tags 1.0 this would be a package deprecation, a type-forwarding shim, or a major version. *Scenario* was chosen over the alternatives because it is already this repository's word for the thing being built: the golden files are described as five **scenarios**, and each is exactly what this package assembles — known content, known context, known generator, asserted outcome. `Fortuitous.Verification` was rejected for colliding with the *Verifiable openings* candidate in this table, and `Fortuitous.Harness` and `Fortuitous.TestKit` for restating the objection that prompted the rename.
 | `Fortuitous.Json` | ✅ | `netstandard2.1` | Content schema, source-generated converters, loader + validation |
 | Content tooling | ✗ | — | Manifest baseline, verify command, CI recipe |
-| `Fortuitous.EntityFrameworkCore` | ✗ | `net8.0`+ | The write side: applying a result, persisting counters. Candidate only — ROADMAP M14 |
+| `Fortuitous.Storage` | ✅ | `net10.0` | The write side, on EF Core: applying a result, persisting counts and pity counters ([STORAGE.md](STORAGE.md)) |
 | Verifiable openings | ✗ | — | Commit-reveal and a canonical replay envelope. Candidate only — ROADMAP M15 |
 | `Fortuitous.Play` | ✗ | — | Gameplay, if ever |
 | `Fortuitous.Trading` | ✗ | — | Transfer/marketplace, if ever |
 
-> **A satellite package may target higher than core, and one of them must.** EF Core needs `net8.0`+. That is a different situation from the one that pulled `Fortuitous.Json` down to `netstandard2.1`: a game has to load its content, so a loader Unity cannot consume defeats the point — but a game does not run EF Core. The rule is not "everything matches core", it is "anything on the path a game must walk matches core".
+> **A satellite package may target higher than core, and one of them must.** EF Core needs a modern .NET, and `net10.0` is the oldest still in support. That is a different situation from the one that pulled `Fortuitous.Json` down to `netstandard2.1`: a game has to load its content, so a loader Unity cannot consume defeats the point — but a game does not run EF Core. The rule is not "everything matches core", it is "anything on the path a game must walk matches core".
 >
-> **Two candidate packages exist because core refuses things, not despite it.** The write side is available to a satellite package precisely because §11.2 keeps persistence policy out of core; a canonical replay envelope is available because §5.4 declined to define one. Neither is a gap in core to be filled in later — they are the shape core's refusals leave behind, and a package is where the opinion is allowed to live.
+> **`Fortuitous.Storage` shipped before instance identity (M12)** *(2026-12-30)*, reversing the order recorded in the roadmap. The objection stands: a schema of counts cannot hold `#47 of 500`. It is accepted because the tables are internal, so their shape is not public API; because a count row per printing is still right for every fungible card, so instances can be a table beside it; and because the package is a prerelease. Its other choices follow core's rules. The engine is handed a snapshot, never a query, because §6 requires a pure read. A save carries the version it was loaded at, because two openings that read the same pity counter would both grant the guarantee. It shares the consumer's `DbContext`, because charging for a pack and granting it must not come apart.
+>
+> **Two such packages exist because core refuses things, not despite it.** The write side is available to a satellite package precisely because §11.2 keeps persistence policy out of core; a canonical replay envelope is available because §5.4 declined to define one. Neither is a gap in core to be filled in later — they are the shape core's refusals leave behind, and a package is where the opinion is allowed to live.
 
 ### 8.1 Namespaces: one per component
 
@@ -611,6 +613,7 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 
 | Date | Decision | Section | Direction |
 |---|---|---|---|
+| 2026-12-30 | **`Fortuitous.Storage`** ships in `1.0.0-rc.2`, on EF Core and `net10.0`, storing counts | §8 | **Reversed** — was blocked on M12. A migration may be needed when instances arrive |
 | 2026-12-25 | **The authoring surface is typed only.** String overloads removed; `Tag` and `PityCounterKey` added; no implicit conversions | §3.1 | **Reversed** — M9 item 4 kept strings beside the typed overloads. Breaking, taken before the 1.0 tag while it was free |
 | 2026-12-25 | A pool whose filter **names something the catalogue does not hold** is refused, including one bad name among several | §7.1 | New — would be a breaking change after 1.0 |
 | 2026-12-25 | **`Fortuitous.Generators`**: typed constants generated from a content document, as a separate analyzer package. Colliding names get no constant rather than a chosen winner | §8 | New — a fourth package |

@@ -6,7 +6,8 @@ Reasoning and retrospectives live in [MILESTONE-NOTES.md](MILESTONE-NOTES.md); b
 live in [ARCHITECTURE.md](ARCHITECTURE.md) §13. This file is deliberately short.
 
 **Status today:** the engine is complete and the public API is frozen. The version is
-`1.0.0-rc.1`, unpublished. Two milestones stand between here and `1.0.0`, and neither is code.
+`1.0.0-rc.2`; `rc.1` was published on 2026-12-30. What stands between here and `1.0.0` is M10 and the
+Unity check in M9.1, and neither is code.
 
 | | Milestone | Status |
 |---|---|---|
@@ -19,14 +20,14 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md) §13. This file is deliberately short
 | M5.1 | Draw without replacement | ✅ Done |
 | M6 | API review and freeze | ✅ Done |
 | M7 | Pay off the redundant rebuild | ✅ Done |
-| M8 | Release preparation | 🚧 One step left, and it is yours |
+| M8 | Release preparation | ✅ Done |
 | M9 | Close the windows that are closing | ✅ Done |
 | M9.1 | Strongly typed authoring | 🚧 Built; the generator has not been run in Unity |
 | M10 | Tag `1.0.0` | ⬜ To do |
 | M11 | Multi-tier upgrade slots | ✅ Done — landed early |
 | M12 | Individually identifiable instances | ⬜ Planned — [plan](M12-PLAN.md) |
 | M13 | Content manifest tooling | ⏸ Waiting |
-| M14 | `Fortuitous.Storage` | ⏸ Blocked on M12 |
+| M14 | `Fortuitous.Storage` | ✅ Done — landed early |
 | M15 | Verifiable openings | ⏸ Blocked on M13 |
 | M16 | Cheaper pool reshaping | ⏸ Waiting on a measurement |
 | M17 | `Fortuitous.Minting` | ⏸ Blocked on M12 |
@@ -166,7 +167,7 @@ checked on every build rather than assumed. ✅ *208 tests.*
 ✅ *14.5 µs / 28.7 KB against 34.5 µs / 56.5 KB — 58% of time and 49% of allocation recovered.
 228 tests.*
 
-## M8 — Release preparation 🚧
+## M8 — Release preparation ✅
 
 **Goal.** Make the library something a person can depend on by name.
 
@@ -177,13 +178,12 @@ checked on every build rather than assumed. ✅ *208 tests.*
 - [x] XML documentation files confirmed present in each `.nupkg`
 - [x] [VERSIONING.md](VERSIONING.md) — including the change SemVer has no vocabulary for
 - [x] [CHANGELOG.md](../CHANGELOG.md) and [RELEASING.md](RELEASING.md)
-- [ ] **Publish.** Tag, build, push
+- [x] **Publish.** `1.0.0-rc.1`, 2026-12-30, by `.github/workflows/publish.yml`
 
 **Done when:** `dotnet add package Fortuitous` works.
 
-> **The last box is deliberately unticked.** Publishing is the one step that leaves the machine and
-> cannot be undone, so it is the owner's to run. Everything it needs is prepared and verified from
-> a local feed.
+> **Publishing cannot be undone,** so every release waits for the owner's approval
+> ([RELEASING.md](RELEASING.md)).
 
 ## M9 — Close the windows that are closing ✅
 
@@ -285,8 +285,8 @@ produces a different opening.
 
 > **It assigns nobody a serial number.** That is M17, and it stays outside core because allocation
 > from finite global state under concurrency is not something a pure function can do. M12 is the
-> half that makes M17 possible — and the half that unblocks M14, whose only blocker was the
-> counts-or-instances schema question.
+> half that makes M17 possible. M14 shipped first, storing counts, so numbered copies will need a
+> table of their own beside it.
 
 ## M13 — Content manifest tooling ⏸
 
@@ -297,18 +297,19 @@ asserted.
 other half: diffing two content versions to catch undeclared drift, chiefly a generator silently
 minting fresh ids without recording aliases.
 
-## M14 — `Fortuitous.Storage` ⏸
+## M14 — `Fortuitous.Storage` ✅
 
 **Goal.** The write side. `ICardCollection` is deliberately read-only, so applying an
 `OpeningResult` to a player's counts is the consumer's — and that fold has now been hand-rolled
 three times inside this repository.
 
-**Blocked on:** M12, which decides the schema. Shipping before it ships a schema known to need
-migrating.
+- [x] Load a player as an immutable snapshot; apply openings; save counts and pity counters
+- [x] Saved in the consumer's own `DbContext`, in one transaction with their changes
+- [x] Two overlapping saves cannot both succeed
+- [x] Copies under a retired card id still count
 
-**Trigger:** a consumer asking, or the same fold appearing in a third-party integration. In-repo
-reimplementation tells us the shape is stable; somebody outside tells us it is wanted. Full analysis
-in [MILESTONE-NOTES.md](MILESTONE-NOTES.md).
+Taken ahead of M12 by the owner's decision on 2026-12-30, accepting that numbered copies may need a
+migration. *Reasoning in ARCHITECTURE §8; how to use it in [STORAGE.md](STORAGE.md).*
 
 ## M15 — Verifiable openings ⏸
 

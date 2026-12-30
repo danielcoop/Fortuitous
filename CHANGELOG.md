@@ -11,6 +11,25 @@ one SemVer has no vocabulary for — are in [docs/VERSIONING.md](docs/VERSIONING
 
 ---
 
+## [1.0.0-rc.2] — 2026-12-30
+
+The generator is still `xoshiro256**/1`. Every seed opens the same pack as it did in `rc.1`, and
+nothing in the existing packages changed.
+
+### Added
+
+- **`Fortuitous.Storage`** — saves players in your own EF Core `DbContext`: card counts and pity
+  counters, loaded as an immutable snapshot, saved in one transaction with your own changes. A save
+  that would overwrite another one is refused with `PlayerConflictException`. Needs .NET 10, so it is
+  for servers and desktop apps, not Unity or Godot ([docs/STORAGE.md](docs/STORAGE.md)).
+
+### Known limitations
+
+- **Storage holds a count per printing.** Numbered copies are planned (ROADMAP M12), and storing them
+  may need a migration when they arrive.
+
+---
+
 ## [1.0.0-rc.1] — 2026-12-30
 
 **The generator is `xoshiro256**/1`. This is its first published version, so no persisted seed
@@ -157,4 +176,5 @@ until a device has run it.
 - **Individually identifiable instances are deferred**: v1 is fungible-only, a collection is a count
   per printing.
 
+[1.0.0-rc.2]: https://github.com/danielcoop/Fortuitous/releases/tag/v1.0.0-rc.2
 [1.0.0-rc.1]: https://github.com/danielcoop/Fortuitous/releases/tag/v1.0.0-rc.1

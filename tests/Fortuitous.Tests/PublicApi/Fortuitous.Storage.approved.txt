@@ -1,0 +1,25 @@
+# Public API of Fortuitous.Storage
+#
+# Everything listed here is a permanent v1 commitment. A line removed or
+# changed is a breaking change; a line added is a new commitment.
+# Regenerate with FORTUITOUS_REGENERATE_PUBLIC_API=1 once the change is intended.
+
+sealed class Fortuitous.Storage.PlayerConflictException : Exception
+    property string PlayerId { get; }
+
+sealed class Fortuitous.Storage.PlayerSnapshot
+    Fortuitous.Opening.OpeningContext CreateContext(Fortuitous.Opening.DuplicateProtection duplicateProtection = default)
+    Fortuitous.Storage.PlayerSnapshot Apply(Fortuitous.Opening.OpeningResult result)
+    property Fortuitous.Collections.ICardCollection Collection { get; }
+    property Fortuitous.Opening.PityCounters PityCounters { get; }
+    property IReadOnlyList<KeyValuePair<Fortuitous.Cards.CardId, int>> Cards { get; }
+    property string PlayerId { get; }
+    string ToString()
+
+sealed class Fortuitous.Storage.PlayerStore
+    .ctor(Microsoft.EntityFrameworkCore.DbContext context, Fortuitous.Cards.Catalogue catalogue)
+    Task<Fortuitous.Storage.PlayerSnapshot> LoadAsync(string playerId, CancellationToken cancellationToken = default)
+    Task<Fortuitous.Storage.PlayerSnapshot> SaveAsync(Fortuitous.Storage.PlayerSnapshot snapshot, CancellationToken cancellationToken = default)
+
+static class Fortuitous.Storage.FortuitousStorageModelBuilderExtensions
+    static Microsoft.EntityFrameworkCore.ModelBuilder AddFortuitousStorage(Microsoft.EntityFrameworkCore.ModelBuilder modelBuilder)
