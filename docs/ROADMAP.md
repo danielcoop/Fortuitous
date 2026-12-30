@@ -339,7 +339,7 @@ ARCHITECTURE §10's posture is that optimisation follows measurement.
 state, so it cannot happen *during* an opening without ending the pure-function property and
 breaking replay. It runs as a second step against the result. Core is not involved and takes no
 reference to it — the shape §8 already describes, where a package is where the opinion core refuses
-is allowed to live. Seam and the four problems it owns: [M12-PLAN.md](M12-PLAN.md).
+is allowed to live. Proposed plan, awaiting the owner's choices: [M17-PLAN.md](M17-PLAN.md).
 
 ## M18 — `Fortuitous.Trading` ⏸
 
