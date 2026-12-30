@@ -11,7 +11,7 @@ one SemVer has no vocabulary for — are in [docs/VERSIONING.md](docs/VERSIONING
 
 ---
 
-## [Unreleased]
+## [1.0.0-rc.3] — 2026-12-30
 
 The generator is still `xoshiro256**/1`. No existing seed opens a different pack: only content that
 declares a print run can tell the difference.
@@ -27,7 +27,6 @@ declares a print run can tell the difference.
 - **Schema version 3**: `"printRun": { "size": 500 }` or `{ "unlimited": true }` on a card or a
   variant. Versions 1 and 2 are read unchanged. Documents are now written as version 3, which `rc.2`
   and earlier refuse to read.
-
 - **`Fortuitous.Minting`** — a new package that numbers the copies of a card with a print run, such as
   #47 of 500, in your own EF Core `DbContext`. No number is issued twice, a limited card stops at its
   limit, and an opening sent twice is granted once. Tested on SQLite, PostgreSQL and MySQL. Needs
@@ -211,5 +210,6 @@ until a device has run it.
 - **Individually identifiable instances are deferred**: v1 is fungible-only, a collection is a count
   per printing.
 
+[1.0.0-rc.3]: https://github.com/danielcoop/Fortuitous/releases/tag/v1.0.0-rc.3
 [1.0.0-rc.2]: https://github.com/danielcoop/Fortuitous/releases/tag/v1.0.0-rc.2
 [1.0.0-rc.1]: https://github.com/danielcoop/Fortuitous/releases/tag/v1.0.0-rc.1
