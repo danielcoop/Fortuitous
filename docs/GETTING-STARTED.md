@@ -1,8 +1,7 @@
 # Getting started
 
-The [README](../README.md) shows the shortest path from nothing to an opened pack. This guide is
-for the next day — modelling a product you actually intend to ship, and the handful of places where
-the obvious move is the wrong one.
+The [README](../README.md) shows the shortest path from nothing to an opened pack. This guide
+covers modelling a product you intend to ship, and the mistakes that are easy to make on the way.
 
 Read [DETERMINISM.md](DETERMINISM.md) before you persist a seed anywhere.
 
@@ -44,9 +43,9 @@ parts of the engine it touches:
 | `Fortuitous.Collections` | Telling the engine what the player owns: `ICardCollection`, `OwnedCards` |
 | `Fortuitous.Randomness` | The generator: `Xoshiro256StarStar`, `IRandomSource` |
 
-The first three target **`netstandard2.1`**, which is a deliberate choice rather than a legacy one: Unity
-runs a .NET Standard 2.1 API profile and Godot 4.2+ targets .NET 8, and neither can consume a
-`net10.0` assembly. Anything that runs .NET Standard 2.1 or newer can consume them. `Fortuitous.Generators` runs inside the compiler and is never deployed.
+The runtime packages target **`netstandard2.1`**, except `Fortuitous.Storage`, which needs .NET 10. Unity
+runs a .NET Standard 2.1 API profile and Godot 4.2+ targets .NET 8, and neither can use a `net10.0`
+assembly. `Fortuitous.Generators` runs inside the compiler and is never deployed.
 
 The `Fortuitous.Json` loader uses **source-generated** `System.Text.Json` converters throughout,
 which is what keeps it working under IL2CPP and Godot's AOT export. See
@@ -65,8 +64,8 @@ OpeningContext   the player: collection, pity counters, duplicate-protection pol
 
 And one function: `PackOpener.Open(pack, context, random) → OpeningResult`.
 
-There is no hidden state anywhere in that line. State goes in on the context and comes back out on
-the result, which is what makes an opening replayable, parallelisable and verifiable server-side.
+State goes in on the context and comes back out on the result, so an opening can be replayed, run in
+parallel and verified on a server.
 
 ## 3. Modelling a product
 
@@ -96,9 +95,7 @@ labels, and only ever appear in provenance and diagnostics.
 
 ### Rarity is a label; probability lives in the pack
 
-This is the decision most likely to be fought at first, and the one that pays off fastest. A card
-does not carry a pull probability. It carries a **label**, and the pack decides how often that
-label appears:
+A card carries a **label**, not a pull probability. The pack decides how often that label appears:
 
 ```csharp
 var pack = builder
@@ -110,7 +107,7 @@ var pack = builder
 ```
 
 A mythic is not rare because it has a low weight. It is rare because one slot in the pack upgrades
-to it one time in seven. Consequences worth knowing up front:
+to it one time in seven. So:
 
 - Rebalancing your economy **never touches card data**. You edit the pack.
 - The same card can be common in a starter pack and rare in a premium one.
@@ -132,7 +129,7 @@ var pack = builder
     .Build();
 ```
 
-Four things follow, and they are all what an odds sheet already assumes:
+This works the way an odds sheet does:
 
 - **Each tier's odds are relative to the tier below.** `1 in 25` is one in twenty-five *mythics*,
   not one in twenty-five packs. That is why upgrades nest rather than sitting in a flat list — a
@@ -151,7 +148,7 @@ deliberate.
 
 ### Odds authoring, and why it is exact
 
-Designers write odds sheets, not weights. So write odds:
+You can write odds the way an odds sheet does:
 
 ```csharp
 var chase = builder.PoolBuilder("chase")
@@ -189,7 +186,7 @@ when you want them.
 
 ### If your product has foils, use the variant axis
 
-This is the single most common way to get a pool quietly wrong. A generated foil is a **separate
+Foils make it easy to get a pool wrong without noticing. A generated foil is a **separate
 printing** that inherits its base card's rarity, so:
 
 ```csharp
@@ -198,22 +195,22 @@ set.Rarity(Tier.Common).WithoutVariant()   // the 81 base commons, which is what
 set.Variant(Variants.Foil)                 // the foil slot: any rarity, foil finish
 ```
 
-Modelling a real set, the first line matched 162 printings where 81 were wanted. Nothing about that
-looks wrong from the outside; the pool just has twice as many entries and every common draw is
-skewed toward printings that should have been in the foil slot.
+Modelling a real set, the first line matched 162 printings where 81 were wanted. Nothing
+reports an error, but the pool has twice as many entries and every common draw is skewed toward
+printings that should have been in the foil slot.
 
 ## 4. Importing real card data
 
 ### Decide whether the publisher's rarity is the rarity your pack needs
 
-**This is the first thing to settle, and it is not a data-cleaning question.** Card databases report
+Settle this first. Card databases report
 rarity *as printed*. Your pack slots need rarity *as collated*, and they are not always the same
 label.
 
 The worked example: Scryfall reports Magic's basic lands as **common**, which is true of the card.
 It is not true of the pack — basics come from a slot of their own and never from the common slots.
-Importing the printed rarity faithfully puts five basics into the common pool and quietly wrongs
-every common draw in the product.
+Importing the printed rarity faithfully puts five basics into the common pool and skews every
+common draw in the product.
 
 The fix is to relabel them on import to a tier of your own, off the ladder:
 
@@ -222,7 +219,7 @@ The fix is to relabel them on import to a tier of your own, off the ladder:
 ```
 
 An off-ladder tier can only be reached by naming it explicitly, so `RarityAtLeast(Tier.Rare)` can never
-reach a basic land by accident. This is the conservative comparison rule from §3 doing useful work.
+reach a basic land by accident.
 
 ### Variants are generated at authoring time
 
@@ -256,6 +253,9 @@ Lookups fall back through aliases silently; `Catalogue.Resolve` reports when a r
 if you want to migrate stored data.
 
 ## 5. Wiring in the player
+
+On a server, [`Fortuitous.Storage`](STORAGE.md) loads the collection and saves card counts and pity
+counters for you. This section explains what it does, and how to do it over your own save data.
 
 ### `ICardCollection` is bulk-shaped on purpose
 
@@ -310,9 +310,8 @@ var result = PackOpener.Open(pack, context, new Xoshiro256StarStar(seed));
 Save(result.UpdatedPityCounters);   // ← without this the guarantee never arrives
 ```
 
-The engine holds nothing between openings. A caller who ignores `UpdatedPityCounters` leaves the
-counter frozen at zero forever, which is indistinguishable from bad luck and will be reported as
-one.
+The engine holds nothing between openings. If you do not save `UpdatedPityCounters`, the counter never
+moves and the guarantee never arrives. To a player, that looks like bad luck.
 
 Two more things about pity:
 
@@ -373,7 +372,7 @@ For verification rather than presentation, use `result.ReplayRecord` — see
 
 ## 7. Testing your content
 
-Reference `Fortuitous.Scenarios` and **stop hunting for seeds**:
+`Fortuitous.Scenarios` lets a test choose the outcome, so you do not have to search for a seed:
 
 ```csharp
 // Force the mechanic, whatever the content looks like.
@@ -392,12 +391,11 @@ Both exhaustion and out-of-range scripted values throw, so a script that drifts 
 your pack fails loudly rather than silently testing something else.
 
 For a real product, consider what `examples/10-real-product-validation` does: open a few hundred
-thousand packs and compare the measured rates against the odds you published. It catches the class
-of error that no unit test does — content that is individually correct and collectively wrong.
+thousand packs and compare the measured rates against the odds you published. It catches content
+where every card and pool is valid but the overall rates are wrong.
 
-One warning from doing exactly that: **published odds are stated at a particular granularity.**
-Comparing a pack-level measurement against a slot-level claim manufactures bugs that do not exist.
-The first divergence that exercise reported was the validator's fault, not the model's.
+**Check whether published odds are per slot or per pack.** Comparing a pack-level measurement with a
+slot-level claim reports errors that do not exist. That example did so on its first run.
 
 ## 8. Things that will surprise you
 
@@ -424,8 +422,8 @@ no extra draws, and a pack with more slots reaching the pool than the pool has e
 when you build it rather than failing mid-opening.
 
 **The same seed under a different collection is a different opening.** Duplicate protection reshapes
-the pool before the roll, which changes the bound handed to the generator. The context is a term of
-the determinism contract, not a decoration on it.
+the pool before the roll, which changes the bound handed to the generator. The context is part
+of the determinism contract.
 
 **A card can be limited to so many copies.** Say so where you add it:
 
@@ -437,14 +435,14 @@ or `"printRun": { "size": 500 }` in JSON, at `"schemaVersion": 3`. Duplicate pro
 treating a second copy as a duplicate, because #47 and #48 are different things to own. Each printing
 states its own run, so a foil can be limited to 50 beside a base card limited to 500.
 
-**It does not number the copies or stop at 500.** Openings share nothing, so they cannot know how many
-have been pulled. Keep that count in your own storage, and check it before you grant the card.
+**An opening does not number the copies or stop at 500.** Openings share nothing, so they cannot know how
+many have been pulled. Numbering is a second step, which `Fortuitous.Minting` does for a save file and
+`Fortuitous.Storage` for a database ([MINTING.md](MINTING.md)).
 
-**A collection is a count per printing.** Which copies a player holds is yours to record.
+**A collection is a count per printing.** It does not say which copies a player holds.
 
 **Core carries no consumer data.** No art, no stats, no flavour text, no game-specific fields. Those
-live in your own side tables keyed by `CardId`. This is what keeps a card data-shaped and gameplay a
-genuinely optional layer.
+live in your own side tables keyed by `CardId`.
 
 **Writing content back out normalises it.** `JsonContent.Write` emits pools as explicit entries,
 because a built pool no longer knows whether a filter or a set of odds produced it. Round-tripping

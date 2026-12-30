@@ -1,20 +1,16 @@
 # Release checklist
 
-The rules a version number must obey are in [VERSIONING.md](VERSIONING.md). This is the sequence for
-getting one out. Every step here exists because skipping it produced, or would produce, a specific
-defect — the reasons are attached rather than assumed.
+The rules a version number must obey are in [VERSIONING.md](VERSIONING.md). These are the steps for
+releasing one, with the reason for each.
 
 ---
 
 ## 1. The tree must be committed before anything is packed
 
-**This is not housekeeping; it is a correctness step.** `PublishRepositoryUrl` puts the repository
+`PublishRepositoryUrl` puts the repository
 URL *and the current commit SHA* into every package, and Source Link uses that SHA to send a
 debugger to the source. Packing a dirty tree produces a package whose nuspec claims a commit that
 does not contain the code inside it — so stepping into it lands on the wrong source, silently.
-
-For a library whose whole proposition is "same inputs, same output", shipping an artefact that
-misreports its own provenance is the worst possible first impression.
 
 ```
 git status --short          # must be empty
@@ -80,7 +76,7 @@ paths, which is what makes two builds of one commit byte-identical), and then
 - the assembly and its **XML docs** under `lib/netstandard2.1/` (`lib/net10.0/`
   for `Fortuitous.Storage`). `GenerateDocumentationFile` has
   produced them since M6, which is not the same as shipping them
-- `README.md`, so the NuGet listing is not blank
+- `README.md` and `icon.png`, for the NuGet listing
 - a matching `.snupkg` containing the pdb
 - the version, and the commit it was built from
 
@@ -106,8 +102,8 @@ The workflow refuses a tag that does not match the version in `Directory.Build.p
 ## 7. Approve
 
 Open the run on GitHub, choose **Review deployments**, tick `nuget` and approve. The packages that
-were checked are the ones pushed, `Fortuitous` first, because the others depend on it,
-and `Minting` and `Economy` before `Storage`.
+were checked are the ones pushed, each after the ones it
+depends on: `Fortuitous` first, `Economy` before `Json`, and `Minting` and `Economy` before `Storage`.
 
 **A pushed version is permanent.** NuGet allows unlisting, never deletion or replacement. There is
 no fixing a bad package by pushing the same number again. If only some of the seven were pushed,
@@ -139,13 +135,12 @@ needs three things to exist:
 
 ## Before the prerelease becomes 1.0.0
 
-Two things block the plain `1.0.0`, and neither can be checked by CI. Both are recorded in
-[PLATFORMS.md](PLATFORMS.md):
+CI cannot check these:
 
-- **A Unity IL2CPP device build**, exercising content loading: `platforms/unity-smoke/Run-UnitySmoke.ps1`.
-  The M4-to-M6 serialization regression passed every test and every round trip on this machine, and
-  would have failed on the first device build. Passed 2026-12-14 on Windows x64; rerun it on the
-  release commit.
+- **Somebody outside this repository has used the library.** Nobody has yet.
+- **The generator loads in a Unity editor** ([CONSTANTS.md](CONSTANTS.md)). Not yet tried.
+- **A Unity IL2CPP build passes on the release commit:** `platforms/unity-smoke/Run-UnitySmoke.ps1`. It
+  passed on 2026-12-14 on Windows x64. An earlier serialization bug passed every test and would have
+  failed only in a build like this ([PLATFORMS.md](PLATFORMS.md)).
 
-The ARM64 half of the CI matrix is a third item worth confirming has actually run green on the
-release commit rather than merely being configured.
+Also confirm that the ARM64 jobs passed on the release commit.

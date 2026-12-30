@@ -8,7 +8,7 @@ namespace Fortuitous.Tests.Guards;
 /// </summary>
 /// <remarks>
 /// The guarantee an assembly split is usually reached for, at none of its cost, and with a reason
-/// attached to the failure rather than a missing-reference error (STRUCTURE-REVIEW D6). The layout
+/// attached to the failure rather than a missing-reference error . The layout
 /// is what makes core legible to someone implementing against it; nothing but this test stops it
 /// drifting back into a tangle one <c>using</c> at a time.
 /// <para>

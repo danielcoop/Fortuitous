@@ -273,7 +273,7 @@ Ordered by how much is lost by skipping it.
   The only decision on this list that cannot be revisited later — after the tag it is a package
   deprecation and a type-forwarding shim. 42 public types currently sit in a single flat namespace
   while the source sits in six domain folders. Costed both ways in
-  [STRUCTURE-REVIEW.md](STRUCTURE-REVIEW.md) D2, which recommends **keeping it flat and recording
+  [STRUCTURE-REVIEW.md](https://github.com/danielcoop/Fortuitous/blob/e3cdbce/docs/STRUCTURE-REVIEW.md) D2, which recommends **keeping it flat and recording
   that as a decision** rather than leaving it an accident. **Blocked on the owner**; everything else
   here can proceed without it.
 
@@ -311,18 +311,18 @@ Ordered by how much is lost by skipping it.
 - [ ] **6. A structure audit test.** *Test only.* Enforce the dependency direction between the
   domain folders the way `SelectionPathAuditTests` enforces the determinism rules — on every build,
   with an allowlist that makes an exception a recorded decision. It buys the guarantee an assembly
-  split is usually reached for, at none of its cost ([STRUCTURE-REVIEW.md](STRUCTURE-REVIEW.md) D6).
+  split is usually reached for, at none of its cost ([STRUCTURE-REVIEW.md](https://github.com/danielcoop/Fortuitous/blob/e3cdbce/docs/STRUCTURE-REVIEW.md) D6).
 
 - [ ] **7. A glossary, and name `Catalogue` as the aggregate root.** *Docs only.* The ubiquitous
   language is already consistent and load-bearing in error messages; it is simply not written down
   in one place. `Catalogue`'s invariants are enforced at construction but never *called* invariants,
   so a contributor can add a validation elsewhere without noticing they have split the consistency
-  boundary ([STRUCTURE-REVIEW.md](STRUCTURE-REVIEW.md) D5).
+  boundary ([STRUCTURE-REVIEW.md](https://github.com/danielcoop/Fortuitous/blob/e3cdbce/docs/STRUCTURE-REVIEW.md) D5).
 
 - [ ] **8. Frame `RecordingCardCollection.AddOpening` explicitly.** *One sentence.* It is the
   write-side fold, shipped in the package meant for test doubles, and reads as an endorsed write
   path. Say what it is, or promote it deliberately — but not by accident
-  ([STRUCTURE-REVIEW.md](STRUCTURE-REVIEW.md) D3).
+  ([STRUCTURE-REVIEW.md](https://github.com/danielcoop/Fortuitous/blob/e3cdbce/docs/STRUCTURE-REVIEW.md) D3).
 
 **Exit criteria:** the namespace question is answered either way; nothing that would be harder after
 a 1.0 tag remains undone.
@@ -636,7 +636,7 @@ Three roles are the candidates, and each has an actual near-miss behind it rathe
   fixed in *both* rows is not in the diff.
 - **Framework skill packs.** Irrelevant to a dependency-free `netstandard2.1` library.
 - **Parallel implementation agents.** The seams here are folder-deep, not assembly-deep — `Opening/`
-  builds `CardPool` through an internal constructor ([STRUCTURE-REVIEW.md](STRUCTURE-REVIEW.md)
+  builds `CardPool` through an internal constructor ([STRUCTURE-REVIEW.md](https://github.com/danielcoop/Fortuitous/blob/e3cdbce/docs/STRUCTURE-REVIEW.md)
   §3.1). Two agents working the pool-reshaping path concurrently share one safety net, and the
   golden files would then report a failure neither could be assigned. That is the M5.1-before-M7
   argument, made for humans and holding harder for agents.

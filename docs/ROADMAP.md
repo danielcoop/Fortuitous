@@ -208,7 +208,7 @@ Ordered by how much is lost by skipping it.
 - [x] **A glossary, and name `Catalogue` as the aggregate root.** [GLOSSARY.md](GLOSSARY.md);
       ARCHITECTURE §2.0 lists its invariants
 - [x] **Frame `RecordingCardCollection.AddOpening` explicitly.** Documented as a test-fixture
-      convenience, not the write side (STRUCTURE-REVIEW D3, option A)
+      convenience, not the write side 
 
 **Done when:** the namespace question is answered either way, and nothing that would be harder after
 a 1.0 tag remains undone.
@@ -232,8 +232,8 @@ for everything else, and no golden file has moved. *Reasoning in ARCHITECTURE §
 **Goal.** Nothing here is a feature. Every item is a form of *has this actually run somewhere that
 is not this machine?* — which is the entire content of the `-rc` suffix.
 
-- [ ] **CI green on the release commit.** The ARM64 legs have never seen M5.1 or M7, and the
-      coverage job has never run
+- [ ] **CI green on the release commit.** It runs on every pull request; confirm it on the commit
+      that is tagged
 - [x] **A Unity IL2CPP device build.** Passed 2026-12-14: Unity 6000.7.0f1, IL2CPP, stripping
       High, Windows x64; every opening matches the golden file. No phone run yet
       ([platforms/unity-smoke](../platforms/unity-smoke/README.md))
@@ -281,7 +281,7 @@ added, none removed; all six pre-existing golden files byte-identical. 273 tests
 **Done when:** a serialized `/500` insert is expressible in code and in JSON, and no existing seed
 produces a different opening.
 
-**Full plan, with the decisions and their reasoning: [M12-PLAN.md](M12-PLAN.md).**
+*Reasoning in ARCHITECTURE §2.4 and §4.2.*
 
 > **It assigns nobody a serial number.** That is M17, and it stays outside core because allocation
 > from finite global state under concurrency is not something a pure function can do. M12 is the
@@ -346,7 +346,7 @@ state, so it cannot happen *during* an opening without ending the pure-function 
 breaking replay. It runs as a second step against the result. Core is not involved and takes no
 reference to it — the shape §8 already describes, where a package is where the opinion core refuses
 is allowed to live. *How to use it: [MINTING.md](MINTING.md). Why it is this way:
-[M17-PLAN.md](M17-PLAN.md).*
+ARCHITECTURE §8.*
 
 ## M18 — `Fortuitous.Trading` ⏸
 
@@ -372,7 +372,7 @@ to keep protecting, not a milestone to plan.
 - [x] Bundle prices, price lists in JSON, ending a wait early, and an optional history
 
 Asked for by the owner on 2026-12-30. *How to use it: [ECONOMY.md](ECONOMY.md). Why it is this way:
-[M20-PLAN.md](M20-PLAN.md).*
+ARCHITECTURE §8.*
 
 ---
 

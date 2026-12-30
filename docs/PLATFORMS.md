@@ -1,9 +1,9 @@
 # Unity and Godot
 
-`netstandard2.1` is the single most expensive decision in this library. It costs
-`Guid.CreateVersion7()`, `Random.Shared`, generic math, and every modern BCL performance feature,
-permanently, in exchange for one thing: Unity and Godot developers can use it. This page is how
-that stays true.
+Fortuitous targets `netstandard2.1` so that Unity and Godot developers can use it. The cost is newer .NET
+features: `Guid.CreateVersion7()`, `Random.Shared`, generic math and recent performance APIs. This page
+says what is tested and what is not. `Fortuitous.Storage` is the exception: it needs .NET 10, and is for
+servers and desktop apps.
 
 Unity runs a .NET Standard 2.1 API profile (Unity 6's CoreCLR work is still landing) and Godot 4.2+
 targets .NET 8. Both consume `netstandard2.1` assemblies. Neither can consume `net10.0`.
@@ -14,7 +14,7 @@ targets .NET 8. Both consume `netstandard2.1` assemblies. Neither can consume `n
 
 Three things, all in `PlatformConsumptionTests` and `tests/Fortuitous.Consumer.NetStandard21`.
 
-### The API compiles from the profile, not merely against it
+### The API compiles in a `netstandard2.1` project
 
 `tests/Fortuitous.Consumer.NetStandard21` is a `netstandard2.1` library pinned to **`LangVersion
 8.0`** with `ImplicitUsings` and `Nullable` disabled, calling the whole public surface: building a
@@ -33,9 +33,10 @@ The test project references it, so it is compiled on every `dotnet test`, and
 
 ### The assemblies stay inside the profile
 
-- Every shipped assembly's `TargetFrameworkAttribute` is `.NETStandard,Version=v2.1`. A retarget to
+- Every runtime assembly except `Fortuitous.Storage` has the `TargetFrameworkAttribute`
+  `.NETStandard,Version=v2.1`. A retarget to
   `net8.0` would look harmless in CI and exclude the primary audience.
-- No shipped assembly references anything outside `netstandard`, `System.Text.Json` (and its
+- None of them references anything outside `netstandard`, `System.Text.Json` (and its
   transitive `System.Text.Encodings.Web`), and its own siblings. A dependency picked up by accident
   is how a package stops being consumable without anybody changing its target framework: the
   assembly still says `netstandard2.1`, and it fails to load on the device.
@@ -43,9 +44,8 @@ The test project references it, so it is compiled on every `dotnet test`, and
 ### Serialization never falls back to reflection
 
 IL2CPP and Godot's AOT export strip the metadata that reflection-based serialization depends on. A
-reflection path works in the editor and throws on device — the worst possible place to discover it,
-which is why ARCHITECTURE §9 calls source generation a v1 design constraint rather than an
-optimisation.
+reflection path works in the editor and throws on the device, which is why ARCHITECTURE §9 makes source
+generation a design constraint.
 
 > **This regressed once, silently, and the test exists because of it.** `Fortuitous.Json` used to
 > configure `JsonSerializerOptions` with `TypeInfoResolver = Default`, in a static initializer on
@@ -68,8 +68,8 @@ Three tests now hold that line:
 
 Neither engine runs in CI: Unity needs a licensed editor and Godot needs its export templates, and
 the failures that matter — IL2CPP stripping, AOT trimming — only appear in a **device build**, not
-in either editor. Everything above is a precondition check. The list below is the actual
-verification, and it is manual.
+in either editor. The checks
+below are manual.
 
 ### Unity
 
@@ -78,6 +78,7 @@ verification, and it is manual.
 > source-generated serializer, and packs for seeds 0–7 match the desktop golden file card for card.
 > The Mono backend passes too. **A phone has not been run.** Android and iOS share the IL2CPP
 > conversion from C# to C++ that this build exercised, but not its CPU or OS.
+> `Fortuitous.Economy` and `Fortuitous.Minting` have been compiled for this profile, not run in Unity.
 
 A ready-made project does all of this in one command:
 [platforms/unity-smoke](../platforms/unity-smoke/README.md). It publishes this commit's DLLs and
@@ -108,8 +109,7 @@ needs one.
 
 Before tagging a release, and after any change to `Fortuitous.Json`'s serialization setup or to a
 project's target framework. Record the result — engine version, scripting backend, stripping level,
-device — because "it worked on Unity" without those four facts is not a verification anybody can
-act on later.
+device — so that someone else can repeat it.
 
 ## If you are integrating and something fails
 

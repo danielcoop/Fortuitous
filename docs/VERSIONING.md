@@ -1,9 +1,7 @@
 # Versioning policy
 
-Fortuitous follows [SemVer 2.0](https://semver.org) — and SemVer is not sufficient on its own,
-because the most disruptive change this library can make is one SemVer has no vocabulary for. This
-document says what a version number is allowed to mean here, written down before it is needed
-rather than improvised under pressure.
+Fortuitous follows [SemVer 2.0](https://semver.org) with one extra rule, because the most disruptive
+change this library can make is one that SemVer would call a patch.
 
 ---
 
@@ -15,11 +13,9 @@ Changing the generator's output sequence breaks no compilation, removes no membe
 signature. Every consumer's code builds. Nothing in the approved API listing moves. By the letter of
 SemVer it is a patch.
 
-It is also the single worst thing that can happen to a consumer of this library: **every seed they
-have persisted stops reproducing its opening.** A player's replay shows different cards. A support
-investigation into "I did not get the card the log says I got" finds nothing wrong. An audit of a
-paid pack cannot be answered. That is more disruptive than most breaking API changes, and the
-version number has to say so.
+But **every seed a consumer has saved stops reproducing its opening.** A player's replay shows different
+cards, and an audit of a paid pack cannot be answered. That is more disruptive than most breaking API
+changes.
 
 So:
 
@@ -47,8 +43,8 @@ to miss it.
 ## The approved API listing is the breaking-change detector
 
 `tests/Fortuitous.Tests/PublicApi/*.approved.txt` pins the public surface of every shipped assembly
-and fails the build on any change to it. That makes it the release checklist's most reliable input:
-**read its diff rather than relying on somebody remembering what they changed.**
+and fails the build on any change to it. **Read its diff before choosing
+a version number.**
 
 - A line **removed or changed** → major. It breaks every consumer who used it.
 - A line **added** → minor, and permanent. An added member can never be withdrawn without a major,
@@ -74,16 +70,10 @@ cannot pass unnoticed in the same run that caused it.
 precede, so `1.0.0-rc.1` < `1.0.0-rc.2` < `1.0.0`, and NuGet hides prereleases from default listings
 unless a consumer opts in.
 
-**What the prerelease is saying.** The public surface is frozen and pinned, the engine is finished,
-pack outcomes are pinned against golden files on x64 and ARM64 — and two things listed in ROADMAP M8
-remained genuinely unverified rather than merely unlisted: no Unity device build had run, and
-nothing outside this repository had consumed the library. The `-rc` suffix is what those two facts
-sound like as a version number. The first was settled on 2026-12-14 by a Unity IL2CPP player build
-(PLATFORMS.md). The second still stands.
-
-**What ends the prerelease.** A Unity device build on IL2CPP, per [PLATFORMS.md](PLATFORMS.md) (done 2026-12-14, Windows x64) — the manual steps CI cannot perform. The M4-to-M6 serialization
-regression would have failed first on a device and nowhere else, which is the standing argument for
-not calling this `1.0.0` until a device has run it.
+**Why it is still a prerelease.** The public API is frozen and pack outcomes are pinned on x64 and ARM64,
+but nothing outside this repository has used the library yet. The other large gap, a Unity IL2CPP player
+build, closed on 2026-12-14 (Windows x64, [PLATFORMS.md](PLATFORMS.md)). What is left before `1.0.0` is in
+the [roadmap](ROADMAP.md).
 
 Prereleases may fix a defect in a previous prerelease with a bumped suffix (`-rc.2`) rather than a
 new version prefix. The API listing still governs: a surface change during rc means the prefix moves
@@ -98,6 +88,3 @@ algorithm version + same context* (ARCHITECTURE §5.1), and **content is not par
 number Fortuitous publishes.** Two consumers on `Fortuitous 1.0.0` with different content get
 different openings from the same seed, correctly. Persist the content identity alongside the seed;
 see [DETERMINISM.md](DETERMINISM.md).
-
-This is the one place the versioning policy hands a responsibility back to the consumer rather than
-absorbing it, and it does so deliberately: core owns no content.

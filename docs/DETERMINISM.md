@@ -1,9 +1,7 @@
 # The determinism guarantee
 
-This is a **public contract**, not an implementation detail (ARCHITECTURE §11.4). It is the reason
-Fortuitous ships its own PRNG, stores integer weights, forbids unordered iteration in the selection
-path, and pins whole pack outcomes against checked-in files. Everything below is what a consumer
-may rely on, what it costs them, and where it stops.
+This is a **public contract** (ARCHITECTURE §11.4). This page says what you can rely on, what you have to
+save to replay an opening, and where the guarantee stops.
 
 > **Same seed + same content + same algorithm version + same context → same result**, across
 > processes, platforms, and machines.
@@ -12,8 +10,7 @@ may rely on, what it costs them, and where it stops.
 
 ## 1. The four terms
 
-A replay needs all four. Three of them are the caller's by construction; the fourth is the one
-people miss.
+A replay needs all four. The context is the one people miss.
 
 | Term | What it is | Who holds it |
 |---|---|---|
@@ -22,12 +19,10 @@ people miss.
 | **Algorithm version** | `IRandomSource.AlgorithmId`, e.g. `xoshiro256**/1` | Reported on every result |
 | **Context** | The `OpeningContext`: collection, pity counters, duplicate-protection policy | Partly reported on every result — see §3 |
 
-**The context is a term of the contract, and this was a correction.** The original wording named
-only the first three, written before `OpeningContext` carried anything. Duplicate protection
+**A seed alone is not enough.** Duplicate protection
 reshapes a pool *before* the selection roll, which changes the pool's total weight and therefore
 the bound handed to the generator. A seed replayed against a different collection is legitimately
-a different opening. A consumer reading the old wording would conclude a seed alone suffices to
-replay, and it does not (ARCHITECTURE §5.1, revised 2026-08-29).
+a different opening (ARCHITECTURE §5.1).
 
 ## 2. What "same result" covers
 
@@ -43,10 +38,8 @@ there is a determinism break, not a test to regenerate.
 
 ## 3. What to persist in order to replay
 
-The engine hands back the pieces and stops. Assembling and storing them is the consumer's, because
-core owns no persistence policy (ARCHITECTURE §11.2) — there is deliberately **no sealed replay
-envelope**, since bundling one would require core to have opinions about how packs and players are
-identified in your system.
+Saving these is your job. Core does not know how your system identifies packs and players, so there is
+deliberately no ready-made replay envelope (ARCHITECTURE §11.2).
 
 Persist, per opening:
 
@@ -57,7 +50,8 @@ Persist, per opening:
    - `Ownership` — the `OwnedCards` per pool, in pool entry order. **Not the player's whole
      collection**: the engine only ever asks about the cards in the pools it touched, so what
      influenced the outcome is bounded by pack size rather than by how long the player has been
-     collecting. This is what turns replay from "snapshot the player" into "store a handful of ids";
+     collecting. A replay needs a handful of ids, not a copy of the player's
+     collection;
    - `PityCountersRead` — the counters *as they stood when the engine read them*. Not
      `UpdatedPityCounters`, which is what they became and is what the *next* opening needs. An
      opening that fired a pity guarantee cannot be reproduced without the counter that decided it.
@@ -69,8 +63,8 @@ Persist, per opening:
 ## 4. What breaks it
 
 These are the rules in [CONTRIBUTING.md](../CONTRIBUTING.md), from the consumer's side. Each one
-breaks the contract **silently** — the code still runs, the tests still pass locally, and the
-divergence appears on someone else's machine or someone else's phone.
+breaks the contract **silently**: the code still runs and local tests still pass, but results differ on
+another machine.
 
 | Rule | Why |
 |---|---|

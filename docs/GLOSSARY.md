@@ -93,3 +93,13 @@ Grouped by component (ARCHITECTURE §8.1), in the order a reader meets them.
 | **Price list** | What every pack costs | `PriceList`, `PackQuote` |
 | **Bundle** | Several of one pack for one price | `BundlePrice` |
 | **Purse history** | What changed in a player's purse, and why. Off unless asked for | `PurseHistoryEntry` |
+
+## Numbered copies — `Fortuitous.Minting` and `Fortuitous.Storage`
+
+| Term | Meaning | Type |
+|---|---|---|
+| **Copy** | One numbered instance of a printing, such as #47 of 500 | `MintedCopy` |
+| **Mint** | To give the copies in an opening their numbers. A second step, after the opening | `CopyLedger.Mint`, `CopyStore.MintAsync` |
+| **Ledger** | Every copy issued so far, for a game that keeps its own save file | `CopyLedger` |
+| **Number order** | Whether numbers are given out in order or shuffled | `NumberOrder` |
+| **Opening id** | The caller's own id for one opening, so that a request sent twice counts once | `string` |
