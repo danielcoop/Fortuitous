@@ -43,8 +43,10 @@ public sealed class CopyStoreTests : IDisposable
     /// for far fewer copies than there are players. SQLite has a single connection here, so it takes
     /// them one at a time.
     /// </remarks>
-    [Fact]
-    public async Task Many_players_at_once_never_share_a_number_or_exceed_the_run()
+    [Theory]
+    [InlineData(NumberOrder.Ascending)]
+    [InlineData(NumberOrder.Shuffled)]
+    public async Task Many_players_at_once_never_share_a_number_or_exceed_the_run(NumberOrder order)
     {
         const int size = 20;
         var content = new Content(PrintRun.Limited(size));
@@ -55,7 +57,7 @@ public sealed class CopyStoreTests : IDisposable
             {
                 try
                 {
-                    await Open(content, $"opening-{player}", $"player-{player}");
+                    await Open(content, $"opening-{player}", $"player-{player}", order: order);
                     return true;
                 }
                 catch (PlayerConflictException)
@@ -135,6 +137,55 @@ public sealed class CopyStoreTests : IDisposable
 
         var copy = Assert.Single(second);
         Assert.Equal(("gold", 3u, 3u, "grace", "two", 0), (copy.Card.Value, copy.Number, copy.RunSize, copy.PlayerId, copy.OpeningId, copy.Position));
+    }
+
+    [Fact]
+    public async Task A_shuffled_run_issues_every_number_once_in_another_order()
+    {
+        var content = new Content(PrintRun.Limited(30));
+        var numbers = new List<int>();
+
+        for (var i = 0; i < 6; i++)
+        {
+            numbers.AddRange((await Open(content, $"opening-{i}", "ada", cards: 5, order: NumberOrder.Shuffled)).Select(copy => (int)copy.Number));
+        }
+
+        // The key is random. In order by chance is one in 30!, so never.
+        Assert.NotEqual(Enumerable.Range(1, 30), numbers);
+        Assert.Equal(Enumerable.Range(1, 30), numbers.Order());
+        await Assert.ThrowsAsync<PrintRunSoldOutException>(() => Open(content, "last", "ada", order: NumberOrder.Shuffled));
+    }
+
+    /// <remarks>Switching part-way would hand out numbers that are already taken.</remarks>
+    [Theory]
+    [InlineData(NumberOrder.Ascending, NumberOrder.Shuffled)]
+    [InlineData(NumberOrder.Shuffled, NumberOrder.Ascending)]
+    public async Task A_run_keeps_the_order_it_started_with(NumberOrder first, NumberOrder then)
+    {
+        var content = new Content(PrintRun.Limited(30));
+        var numbers = (await Open(content, "one", "ada", cards: 10, order: first))
+            .Concat(await Open(content, "two", "ada", cards: 20, order: then))
+            .Select(copy => (int)copy.Number)
+            .ToList();
+
+        Assert.Equal(first == NumberOrder.Ascending, numbers.SequenceEqual(Enumerable.Range(1, 30)));
+        Assert.Equal(Enumerable.Range(1, 30), numbers.Order());
+    }
+
+    [Fact]
+    public async Task An_unlimited_run_has_no_order_to_shuffle()
+    {
+        var copies = await Open(new Content(PrintRun.Unlimited), "one", "ada", cards: 3, order: NumberOrder.Shuffled);
+
+        Assert.Equal(new[] { 1u, 2u, 3u }, copies.Select(copy => copy.Number));
+    }
+
+    [Fact]
+    public void An_unknown_order_is_refused()
+    {
+        using var context = NewContext();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new CopyStore(context, new Content(Three).Catalogue, (NumberOrder)7));
     }
 
     [Fact]
@@ -461,7 +512,7 @@ public sealed class CopyStoreTests : IDisposable
 
     /// <summary>One request, as a game would write it.</summary>
     private async Task<IReadOnlyList<MintedCopy>> Open(
-        Content content, string openingId, string playerId, int cards = 1, bool charge = false)
+        Content content, string openingId, string playerId, int cards = 1, bool charge = false, NumberOrder order = NumberOrder.Ascending)
     {
         await using var context = NewContext();
         await using var transaction = await context.Database.BeginTransactionAsync();
@@ -475,7 +526,7 @@ public sealed class CopyStoreTests : IDisposable
         var player = await store.LoadAsync(playerId);
         var result = content.Open(cards);
         await store.SaveAsync(player.Apply(result));
-        var copies = await new CopyStore(context, content.Catalogue).MintAsync(openingId, playerId, result);
+        var copies = await new CopyStore(context, content.Catalogue, order).MintAsync(openingId, playerId, result);
 
         await transaction.CommitAsync();
         return copies;

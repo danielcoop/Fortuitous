@@ -20,16 +20,27 @@ public sealed class CopyStore
 {
     private readonly DbContext _context;
     private readonly Catalogue _catalogue;
+    private readonly NumberOrder _order;
 
     /// <summary>Wraps a context and the content the cards come from.</summary>
     /// <param name="context">Your context.</param>
     /// <param name="catalogue">Used to carry a renamed card's numbers on from where they were.</param>
-    /// <exception cref="ArgumentNullException">Either argument is null.</exception>
+    /// <param name="order">
+    /// The order to give numbers out in. It is settled for each card when its first copy is issued:
+    /// changing this later affects only cards nobody has pulled yet.
+    /// </param>
+    /// <exception cref="ArgumentNullException">The context or the catalogue is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="order"/> is not a known order.</exception>
     /// <exception cref="InvalidOperationException">The context's model has no minting tables.</exception>
-    public CopyStore(DbContext context, Catalogue catalogue)
+    public CopyStore(DbContext context, Catalogue catalogue, NumberOrder order = NumberOrder.Ascending)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(catalogue);
+
+        if (!Enum.IsDefined(order))
+        {
+            throw new ArgumentOutOfRangeException(nameof(order), order, "Not a known number order.");
+        }
 
         if (context.Model.FindEntityType(typeof(StoredPrintRun)) is null)
         {
@@ -40,6 +51,7 @@ public sealed class CopyStore
 
         _context = context;
         _catalogue = catalogue;
+        _order = order;
     }
 
     /// <summary>
@@ -119,14 +131,16 @@ public sealed class CopyStore
                 var positions = group.Select(entry => entry.Position).ToList();
                 var card = group.First().Card;
                 var run = await TakeAsync(card, positions.Count, cancellationToken).ConfigureAwait(false);
-                var number = run.Issued - positions.Count;
+                var nth = run.Issued - positions.Count;
 
                 foreach (var position in positions)
                 {
+                    nth++;
+
                     var row = new StoredCopy
                     {
                         CardId = run.CardId,
-                        Number = ++number,
+                        Number = run is { ShuffleKey: { } key, Size: { } size } ? NumberShuffle.NumberOf(nth, size, key) : nth,
                         PlayerId = playerId,
                         OpeningId = openingId,
                         Position = position,
@@ -243,7 +257,15 @@ public sealed class CopyStore
         }
         else
         {
-            await CreateAsync(new StoredPrintRun { CardId = key, Size = size, Issued = 0 }, cancellationToken).ConfigureAwait(false);
+            var fresh = new StoredPrintRun
+            {
+                CardId = key,
+                Size = size,
+                Issued = 0,
+                ShuffleKey = _order == NumberOrder.Shuffled && size is not null ? NumberShuffle.NewKey() : null,
+            };
+
+            await CreateAsync(fresh, cancellationToken).ConfigureAwait(false);
         }
 
         // One statement that both checks and takes. The database holds the row until the commit, so

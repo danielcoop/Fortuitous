@@ -12,8 +12,11 @@ internal sealed class StoredPrintRun
     /// <summary>The run size when the first copy was issued. Null is unlimited.</summary>
     public required long? Size { get; init; }
 
-    /// <summary>The highest number issued. Only ever goes up.</summary>
+    /// <summary>How many have been issued. Only ever goes up.</summary>
     public required long Issued { get; init; }
+
+    /// <summary>The secret behind a shuffled order. Null is in order. Never changes once set.</summary>
+    public required byte[]? ShuffleKey { get; init; }
 }
 
 /// <summary>One opening that has been numbered, whether or not it held a numbered card.</summary>

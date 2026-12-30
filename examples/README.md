@@ -75,7 +75,7 @@ looking for one thing in particular:
 | `OpeningResultAssert` (all of it), `OpeningAssertionException` | 08 |
 | `RecordingCardCollection` and N+1 detection | 08 |
 | `PlayerStore`, `PlayerSnapshot`, `PlayerConflictException` (`Fortuitous.Storage`) | 13, 14 |
-| `CopyStore` (`Fortuitous.Storage`) | 14 |
+| `CopyStore`, `NumberOrder` (`Fortuitous.Storage`) | 14 |
 | `CopyLedger`, `MintedCopy` and the two exceptions (`Fortuitous.Minting`) | 14 |
 | Consumer data in side tables (art, flavour text) | 09 |
 | Measuring pull rates against a published odds sheet | 08, 10 |

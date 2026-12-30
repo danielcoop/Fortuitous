@@ -18,10 +18,11 @@ The generator is still `xoshiro256**/1`. No existing seed opens a different pack
 ### Changed
 
 - **Breaking, for anyone using `Fortuitous.Minting` from `rc.3`: its EF Core half is now in
-  `Fortuitous.Storage`.** The tables are the same, so no migration is needed. To upgrade:
+  `Fortuitous.Storage`.** To upgrade:
   1. Reference `Fortuitous.Storage`, and add `using Fortuitous.Storage;`.
   2. Replace `Minter` with `CopyStore`. Its methods are unchanged.
   3. Replace `MintingConflictException` with `PlayerConflictException`.
+  4. Create a migration. It adds one column, `ShuffleKey`. Numbers already issued stay as they are.
 - **`Fortuitous.Minting` no longer needs .NET 10 or EF Core.** It targets `netstandard2.1`.
 
 ### Added
@@ -29,6 +30,9 @@ The generator is still `xoshiro256**/1`. No existing seed opens a different pack
 - **`CopyLedger`**, in `Fortuitous.Minting` — numbers copies with no database, for a game that keeps its
   own save file. It counts to 500 in that save, not in the world
   ([docs/MINTING.md](docs/MINTING.md)).
+- **Shuffled numbers.** With `NumberOrder.Shuffled`, or a random source passed to `CopyLedger.Mint`, the
+  first copy of a limited card can be any number rather than always #1. Each still comes up once. In
+  order remains the default.
 
 ---
 

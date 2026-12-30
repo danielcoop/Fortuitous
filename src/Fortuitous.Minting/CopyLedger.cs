@@ -3,11 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Fortuitous.Cards;
 using Fortuitous.Opening;
+using Fortuitous.Randomness;
 
 namespace Fortuitous.Minting
 {
     /// <summary>
-    /// Every numbered copy issued so far, and the next number of each card.
+    /// Every numbered copy issued so far, and so which numbers are left.
     /// </summary>
     /// <remarks>
     /// Immutable, like everything else an opening touches: <see cref="Mint"/> returns a new ledger, so
@@ -87,6 +88,10 @@ namespace Fortuitous.Minting
         /// <param name="openingId">Your own id for this opening, different for each one.</param>
         /// <param name="playerId">Your own id for the player.</param>
         /// <param name="result">The opening.</param>
+        /// <param name="shuffle">
+        /// Picks each limited card's number at random from those left. Leave it out to give them out in
+        /// order: #1, #2, #3. Cards with no limit are always numbered in order.
+        /// </param>
         /// <returns>
         /// A new ledger; this one is unchanged. <see cref="FindOpening"/> on it returns the new copies.
         /// </returns>
@@ -98,7 +103,7 @@ namespace Fortuitous.Minting
         /// A print run's size has changed since its first copy was issued, or a card and its previous id
         /// have both been issued the same number.
         /// </exception>
-        public CopyLedger Mint(string openingId, string playerId, OpeningResult result)
+        public CopyLedger Mint(string openingId, string playerId, OpeningResult result, IRandomSource? shuffle = null)
         {
             Require.Id(openingId, "Opening id", nameof(openingId));
             Require.Id(playerId, "Player id", nameof(playerId));
@@ -114,7 +119,7 @@ namespace Fortuitous.Minting
             }
 
             var issued = new List<MintedCopy>(_copies);
-            var last = new Dictionary<CardId, uint>();
+            var taken = new Dictionary<CardId, SortedSet<uint>>();
 
             for (var position = 0; position < result.Cards.Count; position++)
             {
@@ -125,17 +130,21 @@ namespace Fortuitous.Minting
                     continue;
                 }
 
-                if (!last.TryGetValue(card.Id, out var number))
+                if (!taken.TryGetValue(card.Id, out var numbers))
                 {
-                    number = LastNumber(card, run);
+                    numbers = NumbersTaken(card, run);
+                    taken.Add(card.Id, numbers);
                 }
 
-                if (number >= (run.Size ?? uint.MaxValue))
+                var left = (run.Size ?? uint.MaxValue) - (uint)numbers.Count;
+
+                if (left == 0)
                 {
                     throw new PrintRunSoldOutException(card.Id, run.Size ?? uint.MaxValue);
                 }
 
-                last[card.Id] = ++number;
+                var number = Free(numbers, shuffle is null || !run.IsLimited ? 0 : (uint)shuffle.NextBounded(left));
+                numbers.Add(number);
                 issued.Add(new MintedCopy(card.Id, number, run.Size, playerId, openingId, position));
             }
 
@@ -159,15 +168,32 @@ namespace Fortuitous.Minting
         /// <returns>Text such as <c>12 numbered copies</c>.</returns>
         public override string ToString() => $"{_copies.Length} numbered copies";
 
-        private uint LastNumber(CardDefinition card, PrintRun run)
+        /// <summary>The free number with <paramref name="skip"/> free ones below it.</summary>
+        private static uint Free(SortedSet<uint> taken, uint skip)
         {
-            var numbers = new HashSet<uint>();
-            var highest = 0u;
+            var number = skip + 1;
+
+            foreach (var other in taken)
+            {
+                if (other > number)
+                {
+                    break;
+                }
+
+                number++;
+            }
+
+            return number;
+        }
+
+        private SortedSet<uint> NumbersTaken(CardDefinition card, PrintRun run)
+        {
+            var numbers = new SortedSet<uint>();
 
             foreach (var copy in _copies)
             {
-                // A renamed card carries on from its last number. Starting again would issue every
-                // number a second time.
+                // A renamed card carries on with the numbers it has left. Starting again would issue
+                // every number a second time.
                 if (copy.Card != card.Id && !card.PreviousIds.Contains(copy.Card))
                 {
                     continue;
@@ -185,11 +211,9 @@ namespace Fortuitous.Minting
                     throw new InvalidOperationException(
                         $"Card '{card.Id}' has number {copy.Number} issued under more than one of its ids.");
                 }
-
-                highest = Math.Max(highest, copy.Number);
             }
 
-            return highest;
+            return numbers;
         }
     }
 }

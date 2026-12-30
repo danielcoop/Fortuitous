@@ -21,7 +21,22 @@ Nothing here involves a blockchain. A number is a row in your database.
 | `PrintRun.Unlimited` | Ignis #47 |
 | `PrintRun.Limited(500)` | Ignis #47 of 500 |
 
-Numbers go up from #1, in the order packs are saved.
+## In order, or shuffled
+
+By default the first copy is #1, the next #2, and so on. **Shuffled**, the first might be #212 and the
+next #38. Either way each number comes up exactly once, and all 500 are used.
+
+```csharp
+new CopyStore(db, catalogue, NumberOrder.Shuffled);       // in a database
+ledger.Mint(openingId, playerId, result, shuffle: rng);   // in a save file
+```
+
+- **Shuffled, #1 is not reserved for whoever arrives first.** Anyone could still draw it first, by luck.
+- **In order, a number shows how many have gone.** Shuffled, it does not.
+- **In a database, a card keeps the order it started with.** Changing the setting affects only cards that
+  nobody has pulled yet. The secret behind each card's order is in `FortuitousPrintRuns.ShuffleKey`:
+  anyone who can read it can work out who gets #1, and changing it would repeat numbers.
+- **`PrintRun.Unlimited` cards are always in order**, because there is no last number to shuffle up to.
 
 ## In a database
 

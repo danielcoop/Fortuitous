@@ -332,7 +332,7 @@ ARCHITECTURE §10's posture is that optimisation follows measurement.
 
 **Goal.** Assign the `#47 of 500` — allocation, exhaustion, concurrency and idempotency.
 
-- [x] Numbers issued in order, never twice, and never past the run
+- [x] Numbers issued in order or shuffled, never twice, and never past the run
 - [x] A pack holding a sold-out card is refused whole
 - [x] An opening sent twice is granted once
 - [x] A renamed card carries on; a changed run size is refused

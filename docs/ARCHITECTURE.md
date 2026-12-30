@@ -454,6 +454,8 @@ A checked-in manifest maps each shipped id to a fingerprint, enabling:
 >
 > **The EF Core half moved into `Fortuitous.Storage`** *(2026-12-30, after `rc.3`)*. It shipped as part of `Fortuitous.Minting`, on the argument that a game with no numbered cards should get no extra tables. That argument was wrong: the tables appear only when `AddFortuitousMinting` is called, whichever package holds it. It also made numbering unavailable to any game that does not run EF Core. `Fortuitous.Minting` is now the rules, with no database, and `CopyStore` in Storage applies the same rules to a shared one. **There is no interface joining them.** The two do not work alike, one being a value and the other a transaction, and an interface would be a permanent commitment that nobody has asked to implement.
 >
+> **Shuffled numbers are a permutation of the counter, not a random pick** *(2026-12-30)*. Choosing among the numbers left means reading which are taken, and MySQL answers that inside a transaction with what the transaction first saw, so two players could choose the same one. Instead the counter works exactly as before and a secret per-card key turns "the nth issued" into a number. Nothing is looked up and nothing can collide. The cost is a second contract that can never change: the permutation, pinned by `NumberShuffleTests`, because a run part-way through would begin to repeat. `CopyLedger` holds every copy in memory and has no such problem, so it does pick at random, from an `IRandomSource` the caller passes.
+>
 > **Two such packages exist because core refuses things, not despite it.** The write side is available to a satellite package precisely because §11.2 keeps persistence policy out of core; a canonical replay envelope is available because §5.4 declined to define one. Neither is a gap in core to be filled in later — they are the shape core's refusals leave behind, and a package is where the opinion is allowed to live.
 
 ### 8.1 Namespaces: one per component
@@ -624,6 +626,7 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 
 | Date | Decision | Section | Direction |
 |---|---|---|---|
+| 2026-12-30 | **Numbers can be given out shuffled**, by a keyed permutation of the counter. In order stays the default; a card keeps the order it started with | §8 | **Revised** — M17 first shipped in order only |
 | 2026-12-30 | **EF Core moves out of `Fortuitous.Minting` into `Fortuitous.Storage`**, and Minting becomes `netstandard2.1`. `Minter` is now `CopyStore`; `MintingConflictException` is now `PlayerConflictException` | §8 | **Reversed** — the same day it shipped in `rc.3`. Breaking for its users; the tables are unchanged |
 | 2026-12-30 | **`Fortuitous.Minting`** numbers copies, in order, after the opening. A sold-out card refuses the whole pack; a run size cannot change once copies exist; unlimited runs are numbered too | §8, ROADMAP M17 | New — a sixth package. **Revised** M12's plan, which called unlimited copies unnumbered and proposed the replay record as the retry key |
 | 2026-12-30 | **A printing declares its print run** (`PrintRun`), in core and in content. Not inherited by generated variants; a run of 1 is legal | §2.4, ROADMAP M12 | **Revised** — v1 was to be fungible-only. Additive |

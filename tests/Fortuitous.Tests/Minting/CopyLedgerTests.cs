@@ -2,6 +2,7 @@ using Fortuitous.Cards;
 using Fortuitous.Minting;
 using Fortuitous.Opening;
 using Fortuitous.Packs;
+using Fortuitous.Randomness;
 using Fortuitous.Scenarios;
 
 namespace Fortuitous.Tests.Minting;
@@ -25,6 +26,46 @@ public sealed class CopyLedgerTests
         Assert.Equal(new[] { 0, 1 }, ledger.FindOpening("one").Select(copy => copy.Position));
         Assert.Equal(3u, Assert.Single(ledger.FindPlayerCopies("grace")).Number);
         Assert.Equal("3 numbered copies", ledger.ToString());
+    }
+
+    [Fact]
+    public void A_shuffle_picks_from_the_numbers_that_are_left()
+    {
+        var ten = PrintRun.Limited(10);
+
+        // Of 1 to 10, skip 6. Of what is left, skip 6 again, then 0.
+        var ledger = CopyLedger.Empty.Mint("one", "ada", Open(ten, cards: 3), new ScriptedRandomSource(6, 6, 0));
+        Assert.Equal(new[] { 7u, 8u, 1u }, ledger.Copies.Select(copy => copy.Number));
+
+        // In order again, which now means the lowest left.
+        Assert.Equal(new[] { 2u, 3u }, ledger.Mint("two", "ada", Open(ten, cards: 2)).FindOpening("two").Select(copy => copy.Number));
+    }
+
+    [Fact]
+    public void A_shuffled_run_still_issues_every_number_once_and_then_stops()
+    {
+        var run = PrintRun.Limited(50);
+        var shuffle = new Xoshiro256StarStar(1);
+        var ledger = CopyLedger.Empty;
+
+        for (var i = 0; i < 50; i++)
+        {
+            ledger = CopyLedger.From(ledger.Copies).Mint($"opening-{i}", "ada", Open(run), shuffle);
+        }
+
+        var numbers = ledger.Copies.Select(copy => (int)copy.Number).ToList();
+        Assert.NotEqual(Enumerable.Range(1, 50), numbers);
+        Assert.Equal(Enumerable.Range(1, 50), numbers.Order());
+        Assert.Throws<PrintRunSoldOutException>(() => ledger.Mint("last", "ada", Open(run), shuffle));
+    }
+
+    [Fact]
+    public void An_unlimited_run_has_no_order_to_shuffle()
+    {
+        // No scripted values: asking for one would throw.
+        var ledger = CopyLedger.Empty.Mint("one", "ada", Open(PrintRun.Unlimited, cards: 2), new ScriptedRandomSource());
+
+        Assert.Equal(new[] { 1u, 2u }, ledger.Copies.Select(copy => copy.Number));
     }
 
     [Fact]

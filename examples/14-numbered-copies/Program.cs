@@ -5,7 +5,7 @@
 //
 // Covers all of Fortuitous.Minting (CopyLedger, MintedCopy, PrintRunSoldOutException and
 // OpeningAlreadyMintedException) and the half of Fortuitous.Storage that numbers copies in a database
-// (CopyStore and AddFortuitousMinting).
+// (CopyStore, NumberOrder and AddFortuitousMinting).
 //
 //     dotnet run --project examples/14-numbered-copies
 
@@ -91,9 +91,20 @@ for (ulong pull = 1; pull <= 3; pull++)
     ledger = ledger.Mint($"pull-{pull}", "me", PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(pull)));
 }
 
+// Or shuffled, so that the first Ignis need not be #1. For a database: new CopyStore(db, catalogue,
+// NumberOrder.Shuffled). Fixed here, like the packs, so that this prints the same thing every time.
+var shuffled = CopyLedger.Empty;
+var shuffle = new Xoshiro256StarStar(4);
+
+for (ulong pull = 1; pull <= 3; pull++)
+{
+    shuffled = shuffled.Mint($"pull-{pull}", "me", PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(pull)), shuffle);
+}
+
 // Save the copies however the game saves anything, and rebuild the ledger from them.
 var restored = CopyLedger.From(ledger.Copies);
-Console.WriteLine($"  {restored}: {string.Join(", ", restored.Copies.Select(Describe))}");
+Console.WriteLine($"  in order: {string.Join(", ", restored.Copies.Select(Describe))}");
+Console.WriteLine($"  shuffled: {string.Join(", ", shuffled.Copies.Select(Describe))}");
 
 async Task Buy(string orderId, string playerId)
 {

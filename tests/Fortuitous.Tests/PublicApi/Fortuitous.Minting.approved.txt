@@ -5,7 +5,7 @@
 # Regenerate with FORTUITOUS_REGENERATE_PUBLIC_API=1 once the change is intended.
 
 sealed class Fortuitous.Minting.CopyLedger
-    Fortuitous.Minting.CopyLedger Mint(string openingId, string playerId, Fortuitous.Opening.OpeningResult result)
+    Fortuitous.Minting.CopyLedger Mint(string openingId, string playerId, Fortuitous.Opening.OpeningResult result, Fortuitous.Randomness.IRandomSource shuffle = default)
     IReadOnlyList<Fortuitous.Minting.MintedCopy> FindOpening(string openingId)
     IReadOnlyList<Fortuitous.Minting.MintedCopy> FindPlayerCopies(string playerId)
     property Fortuitous.Minting.CopyLedger Empty { get; } (static)

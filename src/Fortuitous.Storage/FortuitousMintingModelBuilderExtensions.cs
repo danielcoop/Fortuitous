@@ -28,6 +28,7 @@ public static class FortuitousMintingModelBuilderExtensions
             run.ToTable("FortuitousPrintRuns");
             run.HasKey(row => row.CardId);
             Id(run.Property(row => row.CardId));
+            run.Property(row => row.ShuffleKey).HasMaxLength(NumberShuffle.KeyLength);
         });
 
         modelBuilder.Entity<StoredOpening>(opening =>
