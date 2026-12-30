@@ -109,13 +109,13 @@ jobs:
           user: ${{ vars.NUGET_USER }}
 
       - name: Push
-        # Fortuitous first, because the others depend on it, and Economy and Minting before Storage, which uses them. Each .snupkg goes with its package.
+        # Fortuitous first, because the others depend on it, then Economy before Json and Storage, and Minting before Storage, which use them. Each .snupkg goes with its package.
         # Skipping duplicates is what makes "Re-run failed jobs" safe after a partial push.
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          for id in Fortuitous Fortuitous.Json Fortuitous.Scenarios Fortuitous.Economy Fortuitous.Minting Fortuitous.Storage Fortuitous.Generators; do
+          for id in Fortuitous Fortuitous.Economy Fortuitous.Json Fortuitous.Scenarios Fortuitous.Minting Fortuitous.Storage Fortuitous.Generators; do
             dotnet nuget push "packages/$id.$version.nupkg" \
               --source https://api.nuget.org/v3/index.json \
               --api-key "$NUGET_API_KEY" \

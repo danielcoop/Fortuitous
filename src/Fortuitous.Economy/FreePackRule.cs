@@ -99,6 +99,32 @@ namespace Fortuitous.Economy
             return (new FreePackSupply(supply.Id, supply.Count + (uint)gained, asOf), next);
         }
 
+        /// <summary>A supply after its next free pack is brought closer. Null brings it here now.</summary>
+        internal FreePackSupply Sooner(FreePackSupply supply, DateTimeOffset now, TimeSpan? by)
+        {
+            now = now > supply.AsOf ? now : supply.AsOf;
+            var current = At(supply, now).Supply;
+
+            if (current.Count >= Limit)
+            {
+                // Refused, so that a game which has just charged for this does not charge for nothing.
+                throw new InvalidOperationException($"Free packs '{supply.Id}' are full, so there is no wait to shorten.");
+            }
+
+            if (by is null)
+            {
+                return new FreePackSupply(supply.Id, _resetsAt is null ? current.Count + 1 : Limit, now);
+            }
+
+            if (_resetsAt is { })
+            {
+                throw new InvalidOperationException($"Free packs '{supply.Id}' come back at a set time of day, which cannot be moved for one player. Use {nameof(Purse.SkipWait)}.");
+            }
+
+            var ticks = Math.Max(0, current.AsOf.UtcTicks - by.Value.Ticks);
+            return At(new FreePackSupply(supply.Id, current.Count, new DateTimeOffset(ticks, TimeSpan.Zero)), now).Supply;
+        }
+
         private static long Day(DateTimeOffset moment, TimeSpan resetsAt) =>
             FloorDivide(moment.UtcTicks - resetsAt.Ticks, TimeSpan.TicksPerDay);
 

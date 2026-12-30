@@ -16,9 +16,14 @@ public static class FortuitousEconomyModelBuilderExtensions
     /// The collation for every id column, or null for the database's own. Pass the same one as to
     /// <see cref="FortuitousStorageModelBuilderExtensions.AddFortuitousStorage"/>.
     /// </param>
+    /// <param name="keepHistory">
+    /// True to add <c>FortuitousPurseHistory</c> too. Every save then records each change to the
+    /// player's currency and each free pack used, for <see cref="PlayerStore.FindPurseHistoryAsync"/>.
+    /// It only grows, and starts empty: what happened before it was turned on is not in it.
+    /// </param>
     /// <returns>The same builder, for chaining.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="modelBuilder"/> is null.</exception>
-    public static ModelBuilder AddFortuitousEconomy(this ModelBuilder modelBuilder, string? idCollation = null)
+    public static ModelBuilder AddFortuitousEconomy(this ModelBuilder modelBuilder, string? idCollation = null, bool keepHistory = false)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
@@ -39,6 +44,19 @@ public static class FortuitousEconomyModelBuilderExtensions
             supply.Property(row => row.FreePackId).IsId(idCollation);
             supply.HasOne<StoredPlayer>().WithMany().HasForeignKey(row => row.PlayerId).OnDelete(DeleteBehavior.Cascade);
         });
+
+        if (keepHistory)
+        {
+            modelBuilder.Entity<StoredPurseChange>(change =>
+            {
+                change.ToTable("FortuitousPurseHistory");
+                change.HasKey(row => new { row.PlayerId, row.Version, row.Line });
+                change.Property(row => row.PlayerId).IsId(idCollation);
+                change.Property(row => row.ItemId).IsId(idCollation);
+                change.Property(row => row.OpeningId).HasMaxLength(FortuitousStorageModelBuilderExtensions.MaximumKeyLength);
+                change.HasOne<StoredPlayer>().WithMany().HasForeignKey(row => row.PlayerId).OnDelete(DeleteBehavior.Cascade);
+            });
+        }
 
         return modelBuilder.HasOpenings(idCollation);
     }

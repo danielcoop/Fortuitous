@@ -36,7 +36,7 @@ namespace Fortuitous.Economy
 
             var terms = TermsFor(pack);
             var free = Free(purse, terms, now);
-            return new PackQuote(free?.Supply.Count ?? 0, free?.NextAt, terms.Prices.ToArray());
+            return new PackQuote(free?.Supply.Count ?? 0, free?.NextAt, terms.Prices.ToArray(), terms.Bundles.ToArray());
         }
 
         internal PackPriceBuilder TermsFor(PackDefinition pack)
@@ -51,14 +51,15 @@ namespace Fortuitous.Economy
                 : throw new ArgumentException($"The price list has no price for '{pack.Name}'.", nameof(pack));
         }
 
+        internal FreePackRule? RuleFor(PackPriceBuilder terms) => terms.FreeId is { } id ? _rules[id] : null;
+
         internal (FreePackSupply Supply, DateTimeOffset? NextAt)? Free(Purse purse, PackPriceBuilder terms, DateTimeOffset now)
         {
-            if (!(terms.FreeId is { } id))
+            if (!(RuleFor(terms) is { } rule) || !(terms.FreeId is { } id))
             {
                 return null;
             }
 
-            var rule = _rules[id];
             return rule.At(purse.SupplyOf(id) ?? new FreePackSupply(id, rule.Limit, now), now);
         }
     }

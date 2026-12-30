@@ -369,6 +369,7 @@ to keep protecting, not a milestone to plan.
 - [x] Prices in several currencies; free packs on a timer or at a daily reset
 - [x] Never charged without naming a currency, and never twice for one opening
 - [x] Saved with the player, so simultaneous requests cannot spend the same coins
+- [x] Bundle prices, price lists in JSON, ending a wait early, and an optional history
 
 Asked for by the owner on 2026-12-30. *How to use it: [ECONOMY.md](ECONOMY.md). Why it is this way:
 [M20-PLAN.md](M20-PLAN.md).*

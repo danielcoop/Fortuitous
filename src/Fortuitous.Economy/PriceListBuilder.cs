@@ -32,7 +32,7 @@ namespace Fortuitous.Economy
             return this;
         }
 
-        /// <summary>Says what a pack costs: a free supply, one or more prices, or both.</summary>
+        /// <summary>Says what a pack costs: a free supply, prices, bundles, or any mix of them.</summary>
         /// <param name="pack">The pack. It is known by its name.</param>
         /// <param name="terms">Declares the cost.</param>
         /// <returns>This builder, for chaining.</returns>
@@ -55,7 +55,7 @@ namespace Fortuitous.Economy
             var cost = new PackPriceBuilder();
             terms(cost);
 
-            if (cost.FreeId is null && cost.Prices.Count == 0)
+            if (cost.FreeId is null && cost.Prices.Count == 0 && cost.Bundles.Count == 0)
             {
                 throw new ArgumentException($"'{pack.Name}' has neither a price nor free packs, so nobody could open it.", nameof(terms));
             }
@@ -91,6 +91,7 @@ namespace Fortuitous.Economy
     public sealed class PackPriceBuilder
     {
         private readonly List<Price> _prices = new List<Price>();
+        private readonly List<BundlePrice> _bundles = new List<BundlePrice>();
 
         internal PackPriceBuilder()
         {
@@ -99,6 +100,8 @@ namespace Fortuitous.Economy
         internal FreePackId? FreeId { get; private set; }
 
         internal IReadOnlyList<Price> Prices => _prices;
+
+        internal IReadOnlyList<BundlePrice> Bundles => _bundles;
 
         /// <summary>Lets this pack be opened from a supply of free ones, which are always used first.</summary>
         /// <param name="id">The supply, declared with <see cref="PriceListBuilder.FreePacks"/>.</param>
@@ -139,10 +142,43 @@ namespace Fortuitous.Economy
             return this;
         }
 
+        /// <summary>
+        /// Adds one price for several of this pack, bought together with <see cref="Purse.PayForBundle"/>.
+        /// </summary>
+        /// <param name="packs">How many. At least 2.</param>
+        /// <param name="currency">The currency.</param>
+        /// <param name="amount">The price for all of them together. At least 1.</param>
+        /// <returns>This builder, for chaining.</returns>
+        /// <exception cref="ArgumentException">
+        /// The currency is a default value, or this pack already has a bundle of this size in it.
+        /// </exception>
+        /// <exception cref="ArgumentOutOfRangeException">Either number is too small.</exception>
+        public PackPriceBuilder Bundle(uint packs, CurrencyId currency, long amount)
+        {
+            if (packs < 2)
+            {
+                throw new ArgumentOutOfRangeException(nameof(packs), packs, "A bundle holds at least 2. For one pack, use Price.");
+            }
+
+            if (amount < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), amount, "A price is at least 1.");
+            }
+
+            if (!currency.HasValue || _bundles.Any(bundle => bundle.Packs == packs && bundle.Price.Currency == currency))
+            {
+                throw new ArgumentException($"The currency is blank, or this pack already has a bundle of {packs} in it.", nameof(currency));
+            }
+
+            _bundles.Add(new BundlePrice(packs, new Price(currency, amount)));
+            return this;
+        }
+
         internal PackPriceBuilder Copy()
         {
             var copy = new PackPriceBuilder { FreeId = FreeId };
             copy._prices.AddRange(_prices);
+            copy._bundles.AddRange(_bundles);
             return copy;
         }
     }

@@ -27,3 +27,33 @@ internal sealed class StoredFreePacks
     /// </summary>
     public required long AsOfTicks { get; init; }
 }
+
+/// <summary>One line of a player's history. Only ever added.</summary>
+internal sealed class StoredPurseChange
+{
+    public required string PlayerId { get; init; }
+
+    /// <summary>
+    /// The player's version once saved. Every save raises it by one, so it orders the history and no
+    /// two saves can write the same line.
+    /// </summary>
+    public required long Version { get; init; }
+
+    /// <summary>The order within one save.</summary>
+    public required int Line { get; init; }
+
+    public required bool IsFreePack { get; init; }
+
+    /// <summary>A currency id, or a free pack id.</summary>
+    public required string ItemId { get; init; }
+
+    public required long Change { get; init; }
+
+    public required long Balance { get; init; }
+
+    public required string? Reason { get; init; }
+
+    public required string? OpeningId { get; init; }
+
+    public required long AtTicks { get; init; }
+}

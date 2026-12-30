@@ -30,7 +30,7 @@ public sealed class PurseStorageTests : IDisposable
 
     private static readonly PriceList Prices = new PriceListBuilder()
         .FreePacks(Daily, FreePackRule.Every(TimeSpan.FromHours(12), holdUpTo: 2))
-        .Pack(Pack, pack => pack.Free(Daily).Price(Coins, 100))
+        .Pack(Pack, pack => pack.Free(Daily).Price(Coins, 100).Bundle(10, Coins, 900))
         .Build();
 
     private readonly TestDatabase _database = new();
@@ -98,7 +98,7 @@ public sealed class PurseStorageTests : IDisposable
     [Fact]
     public async Task Many_requests_at_once_open_only_what_the_player_can_afford()
     {
-        // Three to buy, after two free.
+        // Three to buy, after two free. The change is written once for each, so the history adds up too.
         await Change(purse => purse.Add(Coins, 399));
 
         var opened = await Together(30, async index =>
@@ -121,6 +121,7 @@ public sealed class PurseStorageTests : IDisposable
         Assert.Equal(5, opened);
         var saved = await Load();
         Assert.Equal("99 coins", saved.Purse.ToString());
+        Assert.Equal(new long[] { 99, 199, 299, 0, 1, 399 }, (await History()).Select(entry => entry.Balance));
         Assert.Equal(5, Assert.Single(saved.Cards).Value);
     }
 
@@ -136,6 +137,9 @@ public sealed class PurseStorageTests : IDisposable
         var player = await Load();
         Assert.Equal("400 coins", player.Purse.ToString());
         Assert.Equal(1, Assert.Single(player.Cards).Value);
+
+        // Refused, so nothing is written about it either.
+        Assert.Equal(2, (await History()).Count);
 
         await Buy("two");
         Assert.Equal("300 coins", (await Load()).Purse.ToString());
@@ -244,9 +248,89 @@ public sealed class PurseStorageTests : IDisposable
             await Assert.ThrowsAsync<PrintRunSoldOutException>(() => new CopyStore(context, Limited).MintAsync("three", "ada", result));
         }
 
+        Assert.Equal("+150 coins, 150 left", Assert.Single(await History()).ToString());
         var purse = (await Load()).Purse;
         Assert.Equal("150 coins", purse.ToString());
         Assert.Equal((1u, Noon), (Assert.Single(purse.FreePacks).Count, purse.FreePacks[0].AsOf));
+    }
+
+    [Fact]
+    public async Task The_history_says_what_changed_and_why()
+    {
+        var clock = new FixedClock(Noon.AddHours(3));
+
+        await using (var context = NewContext())
+        {
+            var store = new PlayerStore(context, Ordinary, clock);
+            var player = await store.LoadAsync("ada");
+
+            // Two steps in one save are two lines, though the balance is written once.
+            player = player.WithPurse(player.Purse.Add(Coins, 1000).Add(Gems, 5), "purchase 81").Pay(Prices, Pack, Noon);
+            player = player.PayForBundle(Prices, Pack, 10, Coins);
+            player = await store.SaveAsync(player, "one");
+
+            // A gift of free packs is not a use of them, and a spent-out currency still has a line.
+            player = player.WithPurse(player.Purse.WithFreePacks(new FreePackSupply(Daily, 0, Noon)));
+            await store.SaveAsync(player.Pay(Prices, Pack, Noon, Coins));
+        }
+
+        var history = await History();
+
+        Assert.Equal(
+            new[]
+            {
+                "-100 coins, 0 left: Booster",
+                "-900 coins, 100 left: 10 x Booster",
+                "-1 free pack 'daily', 1 left: Booster",
+                "+5 gems, 5 left: purchase 81",
+                "+1000 coins, 1000 left: purchase 81",
+            },
+            history.Select(entry => entry.ToString()));
+
+        Assert.Equal(new[] { null, "one", "one", "one", "one" }, history.Select(entry => entry.OpeningId));
+        Assert.All(history, entry => Assert.Equal(Noon.AddHours(3), entry.At));
+        Assert.Equal((null, Daily), (history[2].Currency, history[2].FreePack));
+        Assert.Equal((Coins, null, -900L, "10 x Booster"), (history[1].Currency, history[1].FreePack, history[1].Change, history[1].Reason));
+
+        await using var reading = NewContext();
+        var reader = new PlayerStore(reading, Ordinary);
+        Assert.Equal(new[] { history[1].ToString(), history[2].ToString() }, (await reader.FindPurseHistoryAsync("ada", take: 2, skip: 1)).Select(entry => entry.ToString()));
+        Assert.Empty(await reader.FindPurseHistoryAsync("grace"));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => reader.FindPurseHistoryAsync("ada", take: -1));
+    }
+
+    /// <remarks>
+    /// Six hours later a free pack has come back by itself. The line still says one was used, not that
+    /// the count did not move.
+    /// </remarks>
+    [Fact]
+    public async Task Using_a_free_pack_is_recorded_as_one_whatever_came_back_since()
+    {
+        await Change(purse => purse.WithFreePacks(new FreePackSupply(Daily, 0, Noon)));
+
+        await using (var context = NewContext())
+        {
+            var store = new PlayerStore(context, Ordinary);
+            await store.SaveAsync((await store.LoadAsync("ada")).Pay(Prices, Pack, Noon.AddHours(24)));
+        }
+
+        Assert.Equal("-1 free pack 'daily', 1 left: Booster", Assert.Single(await History()).ToString());
+    }
+
+    [Fact]
+    public async Task Without_the_history_table_a_purse_is_saved_as_before()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        await using var context = new NoHistoryContext(new DbContextOptionsBuilder().UseSqlite(connection).Options);
+        await context.Database.EnsureCreatedAsync();
+        var store = new PlayerStore(context, Ordinary);
+
+        var player = await store.LoadAsync("ada");
+        await store.SaveAsync(player.WithPurse(player.Purse.Add(Coins, 5), "gift"));
+
+        Assert.Equal("5 coins", (await store.LoadAsync("ada")).Purse.ToString());
+        Assert.Contains("keepHistory", (await Assert.ThrowsAsync<InvalidOperationException>(() => store.FindPurseHistoryAsync("ada"))).Message);
     }
 
     [Fact]
@@ -363,6 +447,12 @@ public sealed class PurseStorageTests : IDisposable
         return await new PlayerStore(context, Ordinary).LoadAsync("ada");
     }
 
+    private async Task<IReadOnlyList<PurseHistoryEntry>> History()
+    {
+        await using var context = NewContext();
+        return await new PlayerStore(context, Ordinary).FindPurseHistoryAsync("ada");
+    }
+
     private async Task Change(Func<Purse, Purse> change)
     {
         await using var context = NewContext();
@@ -391,7 +481,18 @@ public sealed class PurseStorageTests : IDisposable
         protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder
             .AddFortuitousStorage(TestDatabase.ExactCollation)
             .AddFortuitousMinting(TestDatabase.ExactCollation)
-            .AddFortuitousEconomy(TestDatabase.ExactCollation);
+            .AddFortuitousEconomy(TestDatabase.ExactCollation, keepHistory: true);
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class NoHistoryContext(DbContextOptions options) : DbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+            modelBuilder.AddFortuitousStorage().AddFortuitousEconomy();
     }
 
     private sealed class PlainContext(DbContextOptions options) : DbContext(options)

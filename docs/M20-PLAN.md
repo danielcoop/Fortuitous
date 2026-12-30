@@ -14,6 +14,17 @@
 > - **A smaller starting supply is set by the game**, with `WithFreePacks`, and not by the rule. A rule
 >   could not start the timer for a player who has never been saved.
 
+> **Added at the owner's request after the first review:**
+>
+> - **Bundle prices**, which never use free packs. Mixing the two would need a rule for half a bundle.
+> - **Price lists in JSON**, as a document of their own with its own version. Inside the content
+>   document they would have needed schema version 4, and a sale would mean shipping the card file.
+>   The cost is that `Fortuitous.Json` now depends on `Fortuitous.Economy`.
+> - **`ShortenWait` and `SkipWait`**, which charge nothing: the game decides what they cost. A full
+>   supply is refused, so that a game which charges first does not charge for nothing.
+> - **A history**, off unless asked for, because it only grows. Each step is recorded as it is made
+>   rather than worked out from the saved balance, which would hide a purchase and a payment in one save.
+
 A game says what each pack costs, and gives players free ones on a timer. When a player opens a pack,
 Fortuitous uses a free one if they have it, takes the price if not, and refuses if they have neither.
 

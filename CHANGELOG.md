@@ -34,11 +34,14 @@ The generator is still `xoshiro256**/1`. No existing seed opens a different pack
 - **Shuffled numbers.** With `NumberOrder.Shuffled`, or a random source passed to `CopyLedger.Mint`, the
   first copy of a limited card can be any number rather than always #1. Each still comes up once. In
   order remains the default.
-- **`Fortuitous.Economy`** — a new package for what a pack costs: prices in your game's own currencies, and
-  free packs that come back on a timer or at a daily reset. Targets `netstandard2.1`, needs no database,
+- **`Fortuitous.Economy`** — a new package for what a pack costs: prices in your game's own currencies,
+  bundle prices, and free packs that come back on a timer or at a daily reset. `ShortenWait` and
+  `SkipWait` bring the next one sooner, and charge nothing. Targets `netstandard2.1`, needs no database,
   and handles no real money ([docs/ECONOMY.md](docs/ECONOMY.md)).
 - **`Fortuitous.Storage` saves it with the player**, after `AddFortuitousEconomy()`: `PlayerSnapshot.Purse`,
-  `Pay` and `WithPurse`.
+  `Pay`, `PayForBundle` and `WithPurse`. `AddFortuitousEconomy(keepHistory: true)` also records every
+  change, for `FindPurseHistoryAsync`.
+- **`JsonPrices` reads a price list from JSON.** `Fortuitous.Json` now depends on `Fortuitous.Economy`.
 - **`SaveAsync` can take an id for the opening**, and saves each one once, so a request sent twice is not
   charged twice. `WasSavedAsync` says whether one is done.
 

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "freePacks": [
+    { "id": "shared", "everyMinutes": 720, "holdUpTo": 2 }
+  ],
+  "packs": [
+    {
+      "pack": "Booster",
+      "free": "shared",
+      "prices": [
+        { "currency": "coins", "amount": 100 },
+        { "currency": "gems", "amount": 5 }
+      ],
+      "bundles": [
+        { "packs": 10, "currency": "gems", "amount": 45 }
+      ]
+    },
+    {
+      "pack": "Premium",
+      "free": "shared",
+      "prices": [
+        { "currency": "gems", "amount": 20 }
+      ]
+    }
+  ]
+}

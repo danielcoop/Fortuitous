@@ -316,13 +316,18 @@ namespace Fortuitous.Consumer
                 .Pack(_booster, AskGems)
                 .Build();
 
-            void AskGems(PackPriceBuilder pack) => pack.Free(daily).Price(gems, 5);
+            void AskGems(PackPriceBuilder pack) => pack.Free(daily).Price(gems, 5).Bundle(10, gems, 45);
 
             PackQuote quote = prices.Quote(purse, _booster, now);
 
             foreach (Price price in quote.Prices)
             {
                 Console.WriteLine(price.Amount + " " + price.Currency);
+            }
+
+            foreach (BundlePrice bundle in quote.Bundles)
+            {
+                Console.WriteLine(bundle.Packs + " for " + bundle.Price.Amount);
             }
 
             foreach (FreePackSupply supply in purse.FreePacks)
@@ -344,6 +349,17 @@ namespace Fortuitous.Consumer
             }
 
             return purse;
+        }
+
+        /// <summary>Reads prices from a file, buys ten packs, and ends the wait for a free one.</summary>
+        public Purse BuyTen(Purse purse, string pricesJson, DateTimeOffset now)
+        {
+            PriceList prices = JsonPrices.Read(pricesJson, new[] { _booster });
+
+            return purse
+                .PayForBundle(prices, _booster, 10, new CurrencyId("gems"))
+                .ShortenWait(prices, _booster, now, TimeSpan.FromHours(1))
+                .SkipWait(prices, _booster, now);
         }
 
         /// <summary>Numbers an opening's limited cards, keeping the ledger in the game's own save file.</summary>

@@ -4,6 +4,11 @@
 # changed is a breaking change; a line added is a new commitment.
 # Regenerate with FORTUITOUS_REGENERATE_PUBLIC_API=1 once the change is intended.
 
+sealed class Fortuitous.Economy.BundlePrice
+    property Fortuitous.Economy.Price Price { get; }
+    property uint Packs { get; }
+    string ToString()
+
 sealed class Fortuitous.Economy.FreePackRule
     property uint Limit { get; }
     static Fortuitous.Economy.FreePackRule Daily(uint count, TimeSpan resetsAtUtc = default)
@@ -27,11 +32,13 @@ sealed class Fortuitous.Economy.NoFreePackException : Exception
     property string PackName { get; }
 
 sealed class Fortuitous.Economy.PackPriceBuilder
+    Fortuitous.Economy.PackPriceBuilder Bundle(uint packs, Fortuitous.Economy.CurrencyId currency, long amount)
     Fortuitous.Economy.PackPriceBuilder Free(Fortuitous.Economy.FreePackId id)
     Fortuitous.Economy.PackPriceBuilder Price(Fortuitous.Economy.CurrencyId currency, long amount)
 
 sealed class Fortuitous.Economy.PackQuote
     property DateTimeOffset? NextFreePackAt { get; }
+    property IReadOnlyList<Fortuitous.Economy.BundlePrice> Bundles { get; }
     property IReadOnlyList<Fortuitous.Economy.Price> Prices { get; }
     property uint FreePacks { get; }
     string ToString()
@@ -53,6 +60,9 @@ sealed class Fortuitous.Economy.PriceListBuilder
 sealed class Fortuitous.Economy.Purse
     Fortuitous.Economy.Purse Add(Fortuitous.Economy.CurrencyId currency, long amount)
     Fortuitous.Economy.Purse Pay(Fortuitous.Economy.PriceList prices, Fortuitous.Packs.PackDefinition pack, DateTimeOffset now, Fortuitous.Economy.CurrencyId? payWith = default)
+    Fortuitous.Economy.Purse PayForBundle(Fortuitous.Economy.PriceList prices, Fortuitous.Packs.PackDefinition pack, uint packs, Fortuitous.Economy.CurrencyId payWith)
+    Fortuitous.Economy.Purse ShortenWait(Fortuitous.Economy.PriceList prices, Fortuitous.Packs.PackDefinition pack, DateTimeOffset now, TimeSpan by)
+    Fortuitous.Economy.Purse SkipWait(Fortuitous.Economy.PriceList prices, Fortuitous.Packs.PackDefinition pack, DateTimeOffset now)
     Fortuitous.Economy.Purse Spend(Fortuitous.Economy.CurrencyId currency, long amount)
     Fortuitous.Economy.Purse WithFreePacks(Fortuitous.Economy.FreePackSupply supply)
     long BalanceOf(Fortuitous.Economy.CurrencyId currency)

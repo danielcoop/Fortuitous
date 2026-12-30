@@ -17,7 +17,7 @@ It targets `netstandard2.1`, which Unity uses. It has been compiled for that, no
 ```csharp
 var prices = new PriceListBuilder()
     .FreePacks(Free.Shared, FreePackRule.Every(TimeSpan.FromHours(12), holdUpTo: 2))
-    .Pack(booster, pack => pack.Free(Free.Shared).Price(Coins, 100).Price(Gems, 5))
+    .Pack(booster, pack => pack.Free(Free.Shared).Price(Coins, 100).Price(Gems, 5).Bundle(10, Gems, 45))
     .Pack(premium, pack => pack.Free(Free.Shared).Price(Gems, 20))
     .Build();
 ```
@@ -33,6 +33,34 @@ var prices = new PriceListBuilder()
   `purse.WithFreePacks(new FreePackSupply(id, 0, now))` when you create them. The same call gives a gift.
 - **The timer never restarts.** Using a pack 11 hours into a wait leaves one hour to go.
 - **Never rename the text of a `CurrencyId` or `FreePackId`.** Balances are saved under it.
+
+### In a JSON file
+
+`Fortuitous.Json` reads the same list from a file of its own, so prices can change without a new build:
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "freePacks": [
+    { "id": "shared", "everyMinutes": 720, "holdUpTo": 2 },
+    { "id": "daily", "daily": 2, "resetsAtUtc": "04:00" }   // the other kind of rule
+  ],
+  "packs": [
+    {
+      "pack": "Booster",
+      "free": "shared",
+      "prices": [{ "currency": "coins", "amount": 100 }, { "currency": "gems", "amount": 5 }],
+      "bundles": [{ "packs": 10, "currency": "gems", "amount": 45 }]
+    }
+  ]
+}
+```
+
+```csharp
+var prices = JsonPrices.Read(File.ReadAllText("prices.json"), content.Packs);
+```
+
+A mistake throws `JsonContentException`, which says where in the file it is.
 
 ## Paying
 
@@ -61,6 +89,60 @@ await store.SaveAsync(player.Apply(result), openingId);         // the charge an
 | `InsufficientFundsException` | not enough of that currency |
 | `OpeningAlreadySavedException` | this opening id was used before. Nothing was saved |
 | `PlayerConflictException` | another save got in the way. Load, pay, open and save again |
+
+## Bundles
+
+```csharp
+player = player.PayForBundle(prices, booster, 10, Gems);
+
+for (var i = 0; i < 10; i++)
+{
+    player = player.Apply(PackOpener.Open(booster, player.CreateContext(), rng));
+}
+
+await store.SaveAsync(player, openingId);                       // all ten, or none
+```
+
+A bundle is always paid for: it does not use free packs. The size must be one you gave a price for.
+
+## Ending the wait early
+
+```csharp
+var purse = player.Purse.Spend(Gems, 2).SkipWait(prices, booster, now);
+player = player.WithPurse(purse, "skipped a wait");
+```
+
+**Neither method charges anything.** What it costs is your game's decision: a currency, an advert, or
+nothing.
+
+| Method | What it does |
+|---|---|
+| `SkipWait(prices, pack, now)` | The next free pack arrives now. For a daily supply, the whole day's |
+| `ShortenWait(prices, pack, now, by)` | The next one arrives sooner by that much. Not for a daily supply |
+
+Both throw `InvalidOperationException` when the player already has all they can hold, so nobody pays for
+nothing.
+
+## Keeping a history
+
+Turn it on where you set up the tables, then create a migration:
+
+```csharp
+modelBuilder.AddFortuitousEconomy(keepHistory: true);
+```
+
+Every save then records what changed, in the same transaction:
+
+```csharp
+player = player.WithPurse(player.Purse.Add(Gems, 500), "purchase 81");
+var history = await store.FindPurseHistoryAsync(userId);        // newest first, 100 at a time
+```
+
+- **Each entry says** when, which currency, how much, the balance afterwards, the reason and the opening id.
+- **`Pay` and `PayForBundle` fill in the pack's name as the reason.** For anything else, pass your own
+  text to `WithPurse`, and call it once for each thing that happened.
+- **Free packs are listed when used**, not when they arrive.
+- **It only grows**, and starts empty. Deleting a player deletes their history.
 
 ## Use your server's clock
 
@@ -91,9 +173,8 @@ purse = Purse.From(savedBalances, savedFreePacks);
 
 ## Things to know
 
-- **Adding bought currency:** `player.WithPurse(player.Purse.Add(Gems, 500))`, then save. Payment
+- **Adding bought currency:** `player.WithPurse(player.Purse.Add(Gems, 500), "purchase 81")`, then save. Payment
   providers can report one payment twice, so record each payment in your own table in the same save.
 - **Changing the price list takes nothing away.** If you lower a limit, players keep what they have and
   gain no more until they are below it.
-- **Only balances are kept, not a history.** If you need one, add your own row to the same context.
-- **Paying to shorten the timer is not built in.**
+- **In a save file there is no history.** Keep your own if you want one.

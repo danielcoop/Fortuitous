@@ -18,7 +18,9 @@ public sealed class PlayerStore
 {
     private readonly DbContext _context;
     private readonly Catalogue _catalogue;
+    private readonly TimeProvider _clock;
     private readonly bool _hasEconomy;
+    private readonly bool _keepsHistory;
 
     /// <summary>Wraps a context and the content the players' cards come from.</summary>
     /// <param name="context">Your context.</param>
@@ -26,7 +28,19 @@ public sealed class PlayerStore
     /// <exception cref="ArgumentNullException">Either argument is null.</exception>
     /// <exception cref="InvalidOperationException">The context's model has no Fortuitous tables.</exception>
     public PlayerStore(DbContext context, Catalogue catalogue)
+        : this(context, catalogue, TimeProvider.System)
     {
+    }
+
+    /// <summary>Wraps a context as the other constructor does, with a clock of your own, as in a test.</summary>
+    /// <param name="context">Your context.</param>
+    /// <param name="catalogue">Used to count copies saved under a retired card id with the current one.</param>
+    /// <param name="clock">Dates the entries in the purse history. Nothing else reads it.</param>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    /// <exception cref="InvalidOperationException">The context's model has no Fortuitous tables.</exception>
+    public PlayerStore(DbContext context, Catalogue catalogue, TimeProvider clock)
+    {
+        ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(catalogue);
 
@@ -39,6 +53,8 @@ public sealed class PlayerStore
 
         _context = context;
         _catalogue = catalogue;
+        _clock = clock;
+        _keepsHistory = context.Model.FindEntityType(typeof(StoredPurseChange)) is not null;
         _hasEconomy = context.Model.FindEntityType(typeof(StoredBalance)) is not null;
     }
 
@@ -169,6 +185,50 @@ public sealed class PlayerStore
         return opening is not null;
     }
 
+    /// <summary>What happened to a player's currency and free packs, newest first.</summary>
+    /// <remarks>
+    /// Free packs are listed when they are used, not when they arrive. Deleting the player deletes this.
+    /// </remarks>
+    /// <param name="playerId">The player.</param>
+    /// <param name="take">The most entries to return.</param>
+    /// <param name="skip">How many of the newest to leave out, for reading further back.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>The entries. Empty for a player who has none.</returns>
+    /// <exception cref="ArgumentException"><paramref name="playerId"/> is blank or too long.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Either number is negative.</exception>
+    /// <exception cref="InvalidOperationException">The history is not turned on.</exception>
+    public async Task<IReadOnlyList<PurseHistoryEntry>> FindPurseHistoryAsync(
+        string playerId,
+        int take = 100,
+        int skip = 0,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(playerId);
+        RequireFits(playerId, "Player id", nameof(playerId));
+        ArgumentOutOfRangeException.ThrowIfNegative(take);
+        ArgumentOutOfRangeException.ThrowIfNegative(skip);
+
+        if (!_keepsHistory)
+        {
+            throw new InvalidOperationException(
+                $"{_context.GetType().Name} keeps no purse history. Call " +
+                $"modelBuilder.{nameof(FortuitousEconomyModelBuilderExtensions.AddFortuitousEconomy)}(keepHistory: true) in OnModelCreating.");
+        }
+
+        var rows = await _context.Set<StoredPurseChange>().AsNoTracking()
+            .Where(row => row.PlayerId == playerId)
+            .OrderByDescending(row => row.Version).ThenByDescending(row => row.Line)
+            .Skip(skip).Take(take)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        foreach (var row in rows)
+        {
+            RequireExact("player", playerId, row.PlayerId);
+        }
+
+        return rows.ConvertAll(row => new PurseHistoryEntry(row));
+    }
+
     private void RequireOpenings()
     {
         if (_context.Model.FindEntityType(typeof(StoredOpening)) is null)
@@ -208,6 +268,12 @@ public sealed class PlayerStore
         foreach (var balance in balances)
         {
             RequireFits(balance.CurrencyId, "Currency id", nameof(snapshot));
+        }
+
+        // One that came and went in the same save changes no balance, and still has a line.
+        foreach (var change in snapshot.PurseChanges)
+        {
+            RequireFits(change.ItemId, change.IsFreePack ? "Free pack id" : "Currency id", nameof(snapshot));
         }
 
         foreach (var (supply, _) in freePacks)
@@ -257,6 +323,27 @@ public sealed class PlayerStore
                 };
 
                 Track(_context.Entry(row), exists ? EntityState.Modified : EntityState.Added);
+            }
+
+            for (var line = 0; _keepsHistory && line < snapshot.PurseChanges.Count; line++)
+            {
+                var change = snapshot.PurseChanges[line];
+
+                Track(
+                    _context.Entry(new StoredPurseChange
+                    {
+                        PlayerId = snapshot.PlayerId,
+                        Version = snapshot.Version + 1,
+                        Line = line,
+                        IsFreePack = change.IsFreePack,
+                        ItemId = change.ItemId,
+                        Change = change.Change,
+                        Balance = change.Balance,
+                        Reason = change.Reason,
+                        OpeningId = opening?.OpeningId,
+                        AtTicks = _clock.GetUtcNow().UtcTicks,
+                    }),
+                    EntityState.Added);
             }
 
             if (opening is not null)

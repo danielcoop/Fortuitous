@@ -15,7 +15,12 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fortuitous\Fortuitous.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Economy\Fortuitous.Economy.csproj" />
+    <ProjectReference Include="..\..\src\Fortuitous.Json\Fortuitous.Json.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Storage\Fortuitous.Storage.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="prices.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

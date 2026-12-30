@@ -91,3 +91,5 @@ Grouped by component (ARCHITECTURE §8.1), in the order a reader meets them.
 | **Purse** | What one player has to spend: their currencies and their free packs | `Purse` |
 | **Free pack supply** | Free openings that come back by a rule. Several packs can share one | `FreePackId`, `FreePackSupply`, `FreePackRule` |
 | **Price list** | What every pack costs | `PriceList`, `PackQuote` |
+| **Bundle** | Several of one pack for one price | `BundlePrice` |
+| **Purse history** | What changed in a player's purse, and why. Off unless asked for | `PurseHistoryEntry` |

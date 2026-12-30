@@ -208,6 +208,94 @@ public sealed class PurseTests
     }
 
     [Fact]
+    public void A_bundle_charges_its_own_price_and_leaves_free_packs_alone()
+    {
+        var purse = Purse.Empty.Add(Coins, 1000);
+
+        Assert.Equal("100 coins", purse.PayForBundle(Prices, Booster, 10, Coins).ToString());
+        Assert.Equal(2u, Prices.Quote(purse.PayForBundle(Prices, Booster, 10, Coins), Booster, Noon).FreePacks);
+        Assert.Equal(900, Assert.Throws<InsufficientFundsException>(() => Purse.Empty.PayForBundle(Prices, Booster, 10, Coins)).Needed);
+
+        // Neither the wrong size nor the wrong currency is quietly charged as something else.
+        Assert.Throws<ArgumentException>(() => purse.PayForBundle(Prices, Booster, 9, Coins));
+        Assert.Throws<ArgumentException>(() => purse.PayForBundle(Prices, Booster, 10, Gems));
+        Assert.Throws<ArgumentNullException>(() => purse.PayForBundle(null!, Booster, 10, Coins));
+    }
+
+    [Fact]
+    public void A_bundle_that_makes_no_sense_is_refused()
+    {
+        static void Declare(Action<PackPriceBuilder> terms) => new PriceListBuilder().Pack(Booster, terms);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => Declare(pack => pack.Bundle(1, Coins, 100)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Declare(pack => pack.Bundle(10, Coins, 0)));
+        Assert.Throws<ArgumentException>(() => Declare(pack => pack.Bundle(10, default, 100)));
+        Assert.Throws<ArgumentException>(() => Declare(pack => pack.Bundle(10, Coins, 900).Bundle(10, Coins, 800)));
+
+        // Different sizes and currencies are different bundles, and a bundle alone is a price.
+        Declare(pack => pack.Bundle(5, Coins, 475).Bundle(10, Coins, 900).Bundle(10, Gems, 45));
+    }
+
+    [Fact]
+    public void Shortening_the_wait_moves_the_timer_and_charges_nothing()
+    {
+        var purse = Purse.Empty.Add(Coins, 7).WithFreePacks(new FreePackSupply(Shared, 0, Noon));
+
+        purse = purse.ShortenWait(Prices, Booster, Noon.AddHours(1), TimeSpan.FromHours(3));
+        Assert.Equal((0u, Noon.AddHours(9)), Wait(purse, Noon.AddHours(1)));
+
+        // Eight hours were left. The other two count towards the one after.
+        purse = purse.ShortenWait(Prices, Booster, Noon.AddHours(1), TimeSpan.FromHours(10));
+        Assert.Equal((1u, Noon.AddHours(11)), Wait(purse, Noon.AddHours(1)));
+
+        // Far more than was left fills it, and no further.
+        Assert.Equal((2u, null), Wait(purse.ShortenWait(Prices, Booster, Noon.AddHours(1), TimeSpan.MaxValue), Noon.AddHours(1)));
+        Assert.Equal("7 coins", purse.ToString());
+    }
+
+    [Fact]
+    public void Skipping_the_wait_brings_one_pack_and_starts_the_next_wait()
+    {
+        var now = Noon.AddHours(5);
+        var purse = Purse.Empty.WithFreePacks(new FreePackSupply(Shared, 0, Noon)).SkipWait(Prices, Booster, now);
+
+        Assert.Equal((1u, now.AddHours(12)), Wait(purse, now));
+        Assert.Equal((2u, null), Wait(purse.SkipWait(Prices, Booster, now), now));
+
+        // On a clock that has gone backwards it still arrives at once.
+        Assert.Equal(1u, Wait(Purse.Empty.WithFreePacks(new FreePackSupply(Shared, 0, Noon)).SkipWait(Prices, Booster, Noon.AddDays(-3)), Noon.AddDays(-3)).Free);
+    }
+
+    [Fact]
+    public void Skipping_a_daily_wait_brings_the_whole_day_and_tomorrow_still_comes()
+    {
+        var prices = List(FreePackRule.Daily(2, TimeSpan.FromHours(4)));
+        var purse = Purse.Empty.Pay(prices, Booster, Noon).Pay(prices, Booster, Noon);
+
+        // One moment for everybody, so it cannot come nearer for one player.
+        Assert.Contains("SkipWait", Assert.Throws<InvalidOperationException>(() => purse.ShortenWait(prices, Booster, Noon, TimeSpan.FromHours(1))).Message);
+
+        purse = purse.SkipWait(prices, Booster, Noon);
+        Assert.Equal(2u, prices.Quote(purse, Booster, Noon).FreePacks);
+        Assert.Equal(2u, prices.Quote(purse.Pay(prices, Booster, Noon), Booster, Noon.AddHours(16)).FreePacks);
+    }
+
+    /// <remarks>A game charges for this itself, so doing nothing quietly would take money for nothing.</remarks>
+    [Fact]
+    public void A_wait_that_does_not_exist_cannot_be_shortened()
+    {
+        var never = new PriceListBuilder().Pack(Booster, pack => pack.Price(Coins, 1)).Build();
+        var used = Purse.Empty.Pay(Prices, Booster, Noon);
+
+        Assert.Throws<InvalidOperationException>(() => Purse.Empty.SkipWait(Prices, Booster, Noon));
+        Assert.Throws<InvalidOperationException>(() => Purse.Empty.ShortenWait(Prices, Booster, Noon, TimeSpan.FromHours(1)));
+        Assert.Throws<InvalidOperationException>(() => used.SkipWait(Prices, Booster, Noon.AddHours(12)));
+        Assert.Throws<ArgumentException>(() => Purse.Empty.SkipWait(never, Booster, Noon));
+        Assert.Throws<ArgumentOutOfRangeException>(() => used.ShortenWait(Prices, Booster, Noon, TimeSpan.Zero));
+        Assert.Throws<ArgumentNullException>(() => used.SkipWait(null!, Booster, Noon));
+    }
+
+    [Fact]
     public void A_purse_rebuilt_from_its_parts_is_the_same()
     {
         var purse = Purse.Empty.Add(Gems, 7).Add(Coins, 50).Pay(Prices, Booster, Noon);
@@ -283,7 +371,7 @@ public sealed class PurseTests
         var builder = new PriceListBuilder().Pack(Booster, pack => kept = pack.Price(Coins, 100));
         var prices = builder.Build();
 
-        kept!.Price(Gems, 1);
+        kept!.Price(Gems, 1).Bundle(2, Gems, 1);
         builder.Pack(Premium, pack => pack.Price(Gems, 1));
 
         Assert.Equal("0 free, or 100 coins", prices.Quote(Purse.Empty, Booster, Noon).ToString());
@@ -301,7 +389,7 @@ public sealed class PurseTests
     [Fact]
     public void Everything_describes_itself()
     {
-        Assert.Equal("2 free, or 100 coins, or 5 gems", Prices.Quote(Purse.Empty, Booster, Noon).ToString());
+        Assert.Equal("2 free, or 100 coins, or 5 gems, or 10 for 900 coins", Prices.Quote(Purse.Empty, Booster, Noon).ToString());
         Assert.Equal("one every 12:00:00, up to 2", FreePackRule.Every(TimeSpan.FromHours(12), 2).ToString());
         Assert.Equal("2 a day, from 04:00:00 UTC", FreePackRule.Daily(2, TimeSpan.FromHours(4)).ToString());
     }
@@ -318,9 +406,15 @@ public sealed class PurseTests
         Assert.Throws<ArgumentNullException>(() => new CurrencyId(null!));
     }
 
+    private static (uint Free, DateTimeOffset? Next) Wait(Purse purse, DateTimeOffset now)
+    {
+        var quote = Prices.Quote(purse, Booster, now);
+        return (quote.FreePacks, quote.NextFreePackAt);
+    }
+
     private static PriceList List(FreePackRule rule) => new PriceListBuilder()
         .FreePacks(Shared, rule)
-        .Pack(Booster, pack => pack.Free(Shared).Price(Coins, 100).Price(Gems, 5))
+        .Pack(Booster, pack => pack.Free(Shared).Price(Coins, 100).Price(Gems, 5).Bundle(10, Coins, 900))
         .Pack(Premium, pack => pack.Free(Shared).Price(Gems, 20))
         .Build();
 

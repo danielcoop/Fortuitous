@@ -185,12 +185,85 @@ namespace Fortuitous.Economy
                 : Spend(price.Currency, price.Amount);
         }
 
+        /// <summary>
+        /// Pays for several of one pack at its bundle price. Free packs are not used and not touched.
+        /// </summary>
+        /// <param name="prices">The price list.</param>
+        /// <param name="pack">The pack.</param>
+        /// <param name="packs">How many. The list must have a bundle of exactly this size.</param>
+        /// <param name="payWith">The currency to take.</param>
+        /// <returns>A new purse; this one is unchanged.</returns>
+        /// <exception cref="ArgumentNullException">The price list or the pack is null.</exception>
+        /// <exception cref="ArgumentException">The list has no such bundle.</exception>
+        /// <exception cref="InsufficientFundsException">The player does not have that much.</exception>
+        public Purse PayForBundle(PriceList prices, PackDefinition pack, uint packs, CurrencyId payWith)
+        {
+            if (prices is null)
+            {
+                throw new ArgumentNullException(nameof(prices));
+            }
+
+            var bundle = prices.TermsFor(pack).Bundles.FirstOrDefault(each => each.Packs == packs && each.Price.Currency == payWith)
+                ?? throw new ArgumentException($"'{pack.Name}' has no bundle of {packs} in '{payWith}'.", nameof(packs));
+
+            return Spend(bundle.Price.Currency, bundle.Price.Amount);
+        }
+
+        /// <summary>Brings a player's next free pack closer. It charges nothing.</summary>
+        /// <remarks>
+        /// What it costs is up to your game: <see cref="Spend"/> first, reward an advert, or give it away.
+        /// A long enough time can bring more than one, up to the limit.
+        /// </remarks>
+        /// <param name="prices">The price list.</param>
+        /// <param name="pack">A pack that uses the supply.</param>
+        /// <param name="now">The time, from your server.</param>
+        /// <param name="by">How much sooner. More than zero.</param>
+        /// <returns>A new purse; this one is unchanged.</returns>
+        /// <exception cref="ArgumentNullException">The price list or the pack is null.</exception>
+        /// <exception cref="ArgumentException">The list has no price for this pack, or it is never free.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="by"/> is not more than zero.</exception>
+        /// <exception cref="InvalidOperationException">
+        /// The supply is already full, or it comes back daily, for which use <see cref="SkipWait"/>.
+        /// </exception>
+        public Purse ShortenWait(PriceList prices, PackDefinition pack, DateTimeOffset now, TimeSpan by) =>
+            by > TimeSpan.Zero
+                ? Sooner(prices, pack, now, by)
+                : throw new ArgumentOutOfRangeException(nameof(by), by, "The time must be more than zero.");
+
+        /// <summary>
+        /// Ends the wait: the next free pack arrives now, or the whole day's supply if it comes back
+        /// daily. It charges nothing.
+        /// </summary>
+        /// <remarks>What it costs is up to your game, as for <see cref="ShortenWait"/>.</remarks>
+        /// <param name="prices">The price list.</param>
+        /// <param name="pack">A pack that uses the supply.</param>
+        /// <param name="now">The time, from your server. The wait for the one after starts here.</param>
+        /// <returns>A new purse; this one is unchanged.</returns>
+        /// <exception cref="ArgumentNullException">The price list or the pack is null.</exception>
+        /// <exception cref="ArgumentException">The list has no price for this pack, or it is never free.</exception>
+        /// <exception cref="InvalidOperationException">The supply is already full.</exception>
+        public Purse SkipWait(PriceList prices, PackDefinition pack, DateTimeOffset now) => Sooner(prices, pack, now, null);
+
         /// <summary>Summarises the purse for diagnostics.</summary>
         /// <returns>Text such as <c>100 coins, 5 gems</c>, or <c>empty</c>.</returns>
         public override string ToString() =>
             _balances.Length == 0 ? "empty" : string.Join(", ", _balances.Select(entry => $"{entry.Value} {entry.Key}"));
 
         internal FreePackSupply? SupplyOf(FreePackId id) => _supplies.FirstOrDefault(supply => supply.Id == id);
+
+        private Purse Sooner(PriceList prices, PackDefinition pack, DateTimeOffset now, TimeSpan? by)
+        {
+            if (prices is null)
+            {
+                throw new ArgumentNullException(nameof(prices));
+            }
+
+            var terms = prices.TermsFor(pack);
+
+            return prices.RuleFor(terms) is { } rule && prices.Free(this, terms, now) is { } free
+                ? WithFreePacks(rule.Sooner(free.Supply, now, by))
+                : throw new ArgumentException($"'{pack.Name}' is never free, so there is no wait to shorten.", nameof(pack));
+        }
 
         private static long Checked(CurrencyId currency, long amount)
         {
