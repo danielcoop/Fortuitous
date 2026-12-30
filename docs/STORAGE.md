@@ -64,6 +64,10 @@ player has a version, and the second save throws `PlayerConflictException` with 
 **Load again, open again, save again.** The refused opening was never stored, so it never happened;
 do not show its cards to the player before the save succeeds.
 
+The database can also cancel a save itself, when two block each other. That arrives as the same
+exception, with the same answer. If the save was inside a transaction of your own, roll that back and
+start a new one before trying again.
+
 If you run `SaveAsync` inside a transaction of your own, the player it returns is only true once you
 commit.
 

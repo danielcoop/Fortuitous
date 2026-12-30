@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Fortuitous.Cards;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -87,7 +88,10 @@ public sealed class PlayerStore
     /// <returns>The player as saved. Use this one, not <paramref name="snapshot"/>, to carry on.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="snapshot"/> is null.</exception>
     /// <exception cref="ArgumentException">A card id or pity counter key is longer than 128 characters.</exception>
-    /// <exception cref="PlayerConflictException">The player was saved by something else since loading.</exception>
+    /// <exception cref="PlayerConflictException">
+    /// The player was saved by something else since loading, or the database cancelled this save to
+    /// let another through.
+    /// </exception>
     public async Task<PlayerSnapshot> SaveAsync(PlayerSnapshot snapshot, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -136,7 +140,7 @@ public sealed class PlayerStore
             var isOurs = error is DbUpdateConcurrencyException
                 && error.Entries.Any(entry => rows.Any(row => ReferenceEquals(row.Entity, entry.Entity)));
 
-            if (isOurs || await WasSavedSinceAsync(snapshot, cancellationToken).ConfigureAwait(false))
+            if (isOurs || WasCancelledByTheDatabase(error) || await WasSavedSinceAsync(snapshot, cancellationToken).ConfigureAwait(false))
             {
                 throw new PlayerConflictException(snapshot.PlayerId, error);
             }
@@ -160,6 +164,20 @@ public sealed class PlayerStore
             rows.Add(row);
         }
     }
+
+    /// <summary>
+    /// Whether the database chose this transaction as the one to give up, as in a deadlock.
+    /// </summary>
+    /// <remarks>
+    /// Ordinary here: adding a new card makes MySQL share-lock the player's row, and the same save
+    /// then updates that row, so two at once wait for each other. The version may not have moved
+    /// yet, so it cannot tell. SQLSTATE class 40 is the standard's "transaction rollback": nothing
+    /// was saved. All but 40003, which means the database does not know.
+    /// </remarks>
+    private static bool WasCancelledByTheDatabase(DbUpdateException error) =>
+        error.InnerException is DbException { SqlState: { } state }
+        && state.StartsWith("40", StringComparison.Ordinal)
+        && state != "40003";
 
     /// <summary>
     /// Two saves that both insert a row fail on the key before the version is ever compared, so a
