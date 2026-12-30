@@ -2,8 +2,7 @@
 
 What is done, what is not, and what is next. One list, ordered by milestone number.
 
-Reasoning and retrospectives live in [MILESTONE-NOTES.md](MILESTONE-NOTES.md); binding decisions
-live in [ARCHITECTURE.md](ARCHITECTURE.md) §13. This file is deliberately short.
+Decisions and their reasons live in [ARCHITECTURE.md](ARCHITECTURE.md) §13. This file is deliberately short.
 
 **Status today:** the engine is complete and the public API is frozen. The version is
 `1.0.0-rc.4`; `rc.1` was published on 2026-12-30. What stands between here and `1.0.0` is M10 and the
@@ -153,7 +152,8 @@ reproduced, and no existing seed changes. ✅ *221 tests.*
 checked on every build rather than assumed. ✅ *208 tests.*
 
 > Found here: `Fortuitous.Json` had been serializing **by reflection** since M4. Every test passed;
-> it would have failed on the first device build. See [MILESTONE-NOTES.md](MILESTONE-NOTES.md).
+> it would have failed on the first device build. See
+> [PLATFORMS.md](PLATFORMS.md).
 
 ## M7 — Pay off the redundant rebuild ✅
 
@@ -353,7 +353,8 @@ ARCHITECTURE §8.*
 **Goal.** Transfer, marketplace, tradeable and locked states.
 
 **Waiting on:** somebody asking. M17 gave copies the identity that trading needs. Requires core to own mutation and transactions, which is why it is a package
-rather than a feature.
+rather than a feature. If ownership ever lives on a blockchain, the engine must still be handed a fixed
+snapshot: a live answer can change during an opening and break replay.
 
 ## M19 — `Fortuitous.Play` ⏸
 
@@ -386,8 +387,8 @@ blocks anything.
   slot. Waiting on a consumer whose product protects some slots and not others.
 - **An agent harness for developing this repository.** Not something the library would ship. The
   shape worth keeping is deterministic-first: anything expressible as a check should be a check, and
-  a role should only exist where the work is judgement rather than procedure. Triggers and full
-  analysis in [MILESTONE-NOTES.md](MILESTONE-NOTES.md).
+  a role should only exist where the work is judgement rather than procedure. Worth
+  revisiting when there is a second contributor.
 
 ## Closed without being built
 

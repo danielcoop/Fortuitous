@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `docs/ARCHITECTURE.md` records every design decision, its rationale, and its cost. `docs/ROADMAP.md` is the plan — one numbered list of milestones with a status each, and nothing else. **Read both before changing anything structural**, and treat them as authoritative over inference from the code. If an implementation exposes a contradiction in them, raise it rather than quietly working around it.
 
-`docs/MILESTONE-NOTES.md` is history: why each milestone went the way it did. Read it when you need the reasoning behind a decision, not to find out what is done — where it and the roadmap disagree, the roadmap is right. **Keep the roadmap short.** New rationale belongs in the notes or in ARCHITECTURE §13, not in the plan; the roadmap grew to 715 lines once by accumulating retrospectives and stopped being usable as a roadmap.
+**Keep the roadmap short.** New rationale belongs in ARCHITECTURE §13, not in the plan; the roadmap grew to 715 lines once by accumulating retrospectives and stopped being usable as a roadmap.
 
 Several things are **excluded with rationale** rather than merely missing — cross-slot pack constraints, reveal ordering, serial numbering, trading, gameplay, consumer data on `CardDefinition`, and **which individual copies a player owns**: a collection is a count per printing. Re-adding one is a design decision, not an implementation detail. A printing can declare its `PrintRun` (M12, 2026-12-30), but serial-number assignment stays out of core entirely (`Fortuitous.Minting`, M17).
 
