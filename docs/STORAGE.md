@@ -81,6 +81,5 @@ commit.
   current card. Their row stays as it was.
 - **Cards removed from content are kept,** under the id they were saved with.
 - **Deleting a player's row in `FortuitousPlayers` deletes their cards and counters too.**
-- **It stores a count per printing, for limited cards too.** It does not record which copy is #47, or
-  how many of a limited card have been handed out. The plan is to add a table for that (ROADMAP M17)
-  and leave these counts alone, but it is not built, and a migration may be needed.
+- **It stores a count per printing, for limited cards too.** Which copy is #47, and stopping at 500, is
+  `Fortuitous.Minting` ([MINTING.md](MINTING.md)). It adds tables of its own and leaves these alone.

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Reads a Cobertura report and fails if Fortuitous, Fortuitous.Json or Fortuitous.Storage has slipped below its
+    Reads a Cobertura report and fails if Fortuitous, Fortuitous.Json, Fortuitous.Minting or Fortuitous.Storage has slipped below its
     coverage floor.
 
 .DESCRIPTION
@@ -37,7 +37,7 @@ $ErrorActionPreference = 'Stop'
 # The assemblies coverage is required to cover. Adding one here without adding it to
 # coverage.runsettings' Include filter makes this script fail, which is the intended direction:
 # the list of things we promise to measure should be hard to shrink by accident.
-$required = @('Fortuitous', 'Fortuitous.Json', 'Fortuitous.Storage')
+$required = @('Fortuitous', 'Fortuitous.Json', 'Fortuitous.Minting', 'Fortuitous.Storage')
 
 if (-not (Test-Path $ResultsDirectory)) {
     Write-Host "No coverage results at '$ResultsDirectory'." -ForegroundColor Red

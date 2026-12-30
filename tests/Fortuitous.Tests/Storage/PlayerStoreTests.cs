@@ -278,6 +278,27 @@ public sealed class PlayerStoreTests : IDisposable
     }
 
     /// <remarks>
+    /// MySQL keeps showing a transaction the data it first read, so the version looks unchanged and
+    /// only the broken key gives the other save away. SQLite cannot have two open here.
+    /// </remarks>
+    [Fact]
+    public async Task A_new_player_loaded_inside_the_callers_transaction_can_still_conflict()
+    {
+        if (!TestDatabase.IsServer)
+        {
+            return;
+        }
+
+        await using var context = NewContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        var store = new PlayerStore(context, Content);
+        var late = await store.LoadAsync("ada");
+        await OpenAndSave(await Load(), packs: 1);
+
+        await Assert.ThrowsAsync<PlayerConflictException>(() => store.SaveAsync(Miss(late)));
+    }
+
+    /// <remarks>
     /// MySQL reports a deadlock as 40001 and PostgreSQL as 40P01. 40003 is "completion unknown", so
     /// opening again could grant twice, and 23000 is a broken constraint, not another save.
     /// </remarks>

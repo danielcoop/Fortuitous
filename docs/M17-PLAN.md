@@ -1,6 +1,16 @@
 # M17 — `Fortuitous.Minting`: implementation plan
 
-**Status: proposed, 2026-12-30.** Nothing is built. Three choices below are the owner's.
+**Status: done, 2026-12-30.** The owner took recommendation A on all three choices. The text below is the
+plan as it was agreed.
+
+> **What the work settled.**
+>
+> - **`MintAsync` checks and takes a number in one `UPDATE`**, as planned, and it held: 50 openings at
+>   once against a run of 20 issued exactly #1 to #20 on PostgreSQL and MySQL.
+> - **It found a bug in `Fortuitous.Storage`.** Two first saves of one new player, loaded inside a
+>   transaction on MySQL, failed with a database error instead of `PlayerConflictException`. Fixed.
+> - **Removing a card's print run is allowed**, unlike changing its size. It stops new numbers and
+>   leaves the old ones.
 
 M12 lets a card say *"there are 500 of me"*. M17 hands out the numbers: this player got `#47 of 500`,
 and nobody gets a 501st. "Token" means a row in the consumer's own database. Nothing here involves a

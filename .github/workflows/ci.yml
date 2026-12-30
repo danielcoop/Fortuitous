@@ -74,7 +74,7 @@ jobs:
     name: ${{ matrix.database }}
     runs-on: ubuntu-latest
 
-    # Fortuitous.Storage on real servers. The test job above covers SQLite, which is exact about
+    # Fortuitous.Storage and Fortuitous.Minting on real servers. The test job above covers SQLite, which is exact about
     # ids and takes one save at a time, so it cannot show what these two get wrong.
     strategy:
       fail-fast: false
@@ -112,8 +112,8 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Test storage
-        run: dotnet test tests/Fortuitous.Tests --configuration Release --filter "FullyQualifiedName~PlayerStoreTests"
+      - name: Test storage and minting
+        run: dotnet test tests/Fortuitous.Tests --configuration Release --filter "FullyQualifiedName~PlayerStoreTests|FullyQualifiedName~MinterTests"
         env:
           FORTUITOUS_TEST_DATABASE: ${{ matrix.database }}
           FORTUITOUS_TEST_CONNECTION: ${{ matrix.connection }}

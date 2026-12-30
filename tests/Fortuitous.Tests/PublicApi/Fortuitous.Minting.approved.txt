@@ -1,0 +1,33 @@
+# Public API of Fortuitous.Minting
+#
+# Everything listed here is a permanent v1 commitment. A line removed or
+# changed is a breaking change; a line added is a new commitment.
+# Regenerate with FORTUITOUS_REGENERATE_PUBLIC_API=1 once the change is intended.
+
+sealed class Fortuitous.Minting.MintedCopy
+    property Fortuitous.Cards.CardId Card { get; }
+    property int Position { get; }
+    property string OpeningId { get; }
+    property string PlayerId { get; }
+    property uint Number { get; }
+    property uint? RunSize { get; }
+    string ToString()
+
+sealed class Fortuitous.Minting.Minter
+    .ctor(Microsoft.EntityFrameworkCore.DbContext context, Fortuitous.Cards.Catalogue catalogue)
+    Task<IReadOnlyList<Fortuitous.Minting.MintedCopy>> FindOpeningAsync(string openingId, CancellationToken cancellationToken = default)
+    Task<IReadOnlyList<Fortuitous.Minting.MintedCopy>> FindPlayerCopiesAsync(string playerId, CancellationToken cancellationToken = default)
+    Task<IReadOnlyList<Fortuitous.Minting.MintedCopy>> MintAsync(string openingId, string playerId, Fortuitous.Opening.OpeningResult result, CancellationToken cancellationToken = default)
+
+sealed class Fortuitous.Minting.MintingConflictException : Exception
+    property string OpeningId { get; }
+
+sealed class Fortuitous.Minting.OpeningAlreadyMintedException : Exception
+    property string OpeningId { get; }
+
+sealed class Fortuitous.Minting.PrintRunSoldOutException : Exception
+    property Fortuitous.Cards.CardId Card { get; }
+    property uint RunSize { get; }
+
+static class Fortuitous.Minting.FortuitousMintingModelBuilderExtensions
+    static Microsoft.EntityFrameworkCore.ModelBuilder AddFortuitousMinting(Microsoft.EntityFrameworkCore.ModelBuilder modelBuilder, string idCollation = default)

@@ -30,8 +30,8 @@ Unity check in M9.1, and neither is code.
 | M14 | `Fortuitous.Storage` | ✅ Done — landed early |
 | M15 | Verifiable openings | ⏸ Blocked on M13 |
 | M16 | Cheaper pool reshaping | ⏸ Waiting on a measurement |
-| M17 | `Fortuitous.Minting` | ⬜ Next |
-| M18 | `Fortuitous.Trading` | ⏸ Blocked on M17 |
+| M17 | `Fortuitous.Minting` | ✅ Done — landed early |
+| M18 | `Fortuitous.Trading` | ⏸ Waiting on somebody asking |
 | M19 | `Fortuitous.Play` | ⏸ Waiting |
 
 **Legend.** ✅ Done · 🚧 In progress · ⬜ To do · ⏸ Waiting — not scheduled, and each says what it
@@ -284,8 +284,7 @@ produces a different opening.
 
 > **It assigns nobody a serial number.** That is M17, and it stays outside core because allocation
 > from finite global state under concurrency is not something a pure function can do. M12 is the
-> half that makes M17 possible. M14 shipped first, storing counts, so numbered copies will need a
-> table of their own beside it.
+> half that makes M17 possible.
 
 ## M13 — Content manifest tooling ⏸
 
@@ -329,9 +328,14 @@ is genuinely expensive.
 a correct implementation can. Making the reshape itself cheaper is a different question, and
 ARCHITECTURE §10's posture is that optimisation follows measurement.
 
-## M17 — `Fortuitous.Minting` ⬜
+## M17 — `Fortuitous.Minting` ✅
 
 **Goal.** Assign the `#47 of 500` — allocation, exhaustion, concurrency and idempotency.
+
+- [x] Numbers issued in order, never twice, and never past the run
+- [x] A pack holding a sold-out card is refused whole
+- [x] An opening sent twice is granted once
+- [x] A renamed card carries on; a changed run size is refused
 
 **Unblocked by** M12, which declares that a print run exists at all.
 
@@ -339,13 +343,14 @@ ARCHITECTURE §10's posture is that optimisation follows measurement.
 state, so it cannot happen *during* an opening without ending the pure-function property and
 breaking replay. It runs as a second step against the result. Core is not involved and takes no
 reference to it — the shape §8 already describes, where a package is where the opinion core refuses
-is allowed to live. Proposed plan, awaiting the owner's choices: [M17-PLAN.md](M17-PLAN.md).
+is allowed to live. *How to use it: [MINTING.md](MINTING.md). Why it is this way:
+[M17-PLAN.md](M17-PLAN.md).*
 
 ## M18 — `Fortuitous.Trading` ⏸
 
 **Goal.** Transfer, marketplace, tradeable and locked states.
 
-**Blocked on:** M17, because a copy with no identity cannot change hands. Requires core to own mutation and transactions, which is why it is a package
+**Waiting on:** somebody asking. M17 gave copies the identity that trading needs. Requires core to own mutation and transactions, which is why it is a package
 rather than a feature.
 
 ## M19 — `Fortuitous.Play` ⏸

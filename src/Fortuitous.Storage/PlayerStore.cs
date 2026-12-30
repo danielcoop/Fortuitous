@@ -140,7 +140,7 @@ public sealed class PlayerStore
             var isOurs = error is DbUpdateConcurrencyException
                 && error.Entries.Any(entry => rows.Any(row => ReferenceEquals(row.Entity, entry.Entity)));
 
-            if (isOurs || WasCancelledByTheDatabase(error) || await WasSavedSinceAsync(snapshot, cancellationToken).ConfigureAwait(false))
+            if (isOurs || WasCancelledByTheDatabase(error.InnerException) || await WasSavedSinceAsync(snapshot, cancellationToken).ConfigureAwait(false))
             {
                 throw new PlayerConflictException(snapshot.PlayerId, error);
             }
@@ -174,8 +174,8 @@ public sealed class PlayerStore
     /// yet, so it cannot tell. SQLSTATE class 40 is the standard's "transaction rollback": nothing
     /// was saved. All but 40003, which means the database does not know.
     /// </remarks>
-    private static bool WasCancelledByTheDatabase(DbUpdateException error) =>
-        error.InnerException is DbException { SqlState: { } state }
+    private static bool WasCancelledByTheDatabase(Exception? error) =>
+        error is DbException { SqlState: { } state }
         && state.StartsWith("40", StringComparison.Ordinal)
         && state != "40003";
 
@@ -187,7 +187,24 @@ public sealed class PlayerStore
     {
         try
         {
-            return await ReadVersionAsync(snapshot.PlayerId, cancellationToken).ConfigureAwait(false) != snapshot.Version;
+            if (await ReadVersionAsync(snapshot.PlayerId, cancellationToken).ConfigureAwait(false) != snapshot.Version)
+            {
+                return true;
+            }
+
+            // Inside a caller's transaction, MySQL answers that query with what the transaction first
+            // saw. An update always looks at the row as it is now, so ask with one that changes
+            // nothing.
+            return _context.Database.CurrentTransaction is not null
+                && await _context.Set<StoredPlayer>()
+                    .Where(row => row.PlayerId == snapshot.PlayerId && row.Version != snapshot.Version)
+                    .ExecuteUpdateAsync(set => set.SetProperty(row => row.Version, row => row.Version), cancellationToken)
+                    .ConfigureAwait(false) > 0;
+        }
+        catch (Exception error) when (WasCancelledByTheDatabase(error))
+        {
+            // Asking was itself caught up in another save, and the transaction is gone.
+            return true;
         }
         catch (Exception)
         {
