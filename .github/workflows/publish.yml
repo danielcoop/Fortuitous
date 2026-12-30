@@ -1,0 +1,123 @@
+name: Publish
+
+# Two ways in, and only one of them publishes.
+#
+#   Run by hand      A rehearsal: test, pack, check the packages, attach them to the run.
+#   Push a v* tag    The same, then a pause for approval, then nuget.org.
+#
+# There is no NuGet API key. nuget.org trusts this file, by name, in this repository
+# (Trusted Publishing), and trades GitHub's identity token for a key that lasts an hour. Renaming
+# this file or the 'nuget' environment breaks that trust until the policy on nuget.org is updated.
+# See docs/RELEASING.md.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    # The whole platform matrix, on the exact commit being released.
+    uses: ./.github/workflows/ci.yml
+
+  pack:
+    name: pack
+    needs: ci
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history, so the tag can be checked against main.
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Read the version
+        id: version
+        run: echo "version=$(dotnet msbuild src/Fortuitous -getProperty:PackageVersion)" >> "$GITHUB_OUTPUT"
+
+      - name: Check the tag
+        # A pushed version is permanent, so a tag that disagrees with the source stops here.
+        if: github.event_name == 'push'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but the source builds v$VERSION."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::The tagged commit is not on main."
+            exit 1
+          fi
+          if ! grep -F "## [$VERSION]" CHANGELOG.md | grep -qE '[0-9]{4}-[0-9]{2}-[0-9]{2}'; then
+            echo "::error::CHANGELOG.md has no dated entry for $VERSION."
+            exit 1
+          fi
+
+      - name: Pack
+        run: dotnet pack --configuration Release --output artifacts/release -p:ContinuousIntegrationBuild=true
+
+      - name: Check the packages
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./scripts/Check-Packages.ps1 -Directory artifacts/release -Version $env:VERSION -Commit $env:GITHUB_SHA
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: artifacts/release
+          if-no-files-found: error
+
+  publish:
+    name: publish
+    needs: pack
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    # Where the pause comes from: the environment's required reviewer, set in the repository's
+    # settings. Without that rule this job does not wait.
+    environment: nuget
+
+    permissions:
+      id-token: write
+
+    steps:
+      # The files that were checked, not a second build of them. Nothing from the repository runs
+      # in the job that can publish.
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: packages
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Log in to nuget.org
+        id: login
+        # Pinned to a commit, unlike the actions above: this one handles the publishing credential.
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push
+        # Fortuitous first: Json and Scenarios depend on it. Each .snupkg goes with its package.
+        # Skipping duplicates is what makes "Re-run failed jobs" safe after a partial push.
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for id in Fortuitous Fortuitous.Json Fortuitous.Scenarios Fortuitous.Generators; do
+            dotnet nuget push "packages/$id.$version.nupkg" \
+              --source https://api.nuget.org/v3/index.json \
+              --api-key "$NUGET_API_KEY" \
+              --skip-duplicate
+          done
