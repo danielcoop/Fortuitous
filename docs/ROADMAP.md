@@ -6,7 +6,7 @@ Reasoning and retrospectives live in [MILESTONE-NOTES.md](MILESTONE-NOTES.md); b
 live in [ARCHITECTURE.md](ARCHITECTURE.md) §13. This file is deliberately short.
 
 **Status today:** the engine is complete and the public API is frozen. The version is
-`1.0.0-rc.2`; `rc.1` was published on 2026-12-30. What stands between here and `1.0.0` is M10 and the
+`1.0.0-rc.3`; `rc.1` was published on 2026-12-30. What stands between here and `1.0.0` is M10 and the
 Unity check in M9.1, and neither is code.
 
 | | Milestone | Status |
