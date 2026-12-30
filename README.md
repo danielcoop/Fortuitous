@@ -8,14 +8,14 @@
 
 Fortuitous is an open-source .NET library for collectible card games. Use it to define cards and sets, build booster packs, and open them with repeatable results.
 
-> **Status:** `1.0.0-rc.4`, a release candidate. The public API is frozen. `1.0.0` is waiting for a project outside this repository to use the library.
+> **Status:** `1.0.0-rc.4`, a release candidate. The public API is frozen. Before `1.0.0`, the library still needs to be used in a project outside this repository.
 
 ## Features
 
 - Build card pools by set, rarity, variant and tag, with odds written as `1 in N`.
 - Chain upgrades within a slot, such as `rare → mythic → secret`, with a separate pity guarantee for each tier.
 - Reduce or prevent duplicates, both within a pack and against a player's collection.
-- Replay an opening from its seed. The same seed, content, algorithm version and player context give the same cards on every platform.
+- Replay past openings. The same seed, content, algorithm version and player context give the same cards on every platform.
 - See which slot and pool each card came from, and whether an upgrade or pity produced it.
 - Write content in C# or JSON, and generate typed constants from the JSON.
 - Add pack prices, free packs, numbered cards and database storage with optional packages.
@@ -38,7 +38,7 @@ Add the other packages as you need them:
 | `Fortuitous.Storage` | [Saves players](docs/STORAGE.md), their currency and numbered copies with EF Core |
 | `Fortuitous.Scenarios` | Scripted randomness and assertions for your tests |
 
-`Fortuitous.Storage` needs .NET 10. The runtime libraries otherwise target `netstandard2.1`, so they can be used from Unity and Godot. A Windows IL2CPP build has been tested in Unity; Godot has not been tested. See [Unity and Godot](docs/PLATFORMS.md).
+`Fortuitous.Storage` needs .NET 10. The other runtime libraries target `netstandard2.1`, which Unity and Godot can use. A Windows IL2CPP build has been tested in Unity; Godot has not been tested. See [Unity and Godot](docs/PLATFORMS.md).
 
 ## Quick start
 
@@ -159,7 +159,7 @@ content.TryGetPack("Booster", out var pack);
 
 Each variant becomes a separate card, so this file also creates a foil Mewtwo. Unknown properties are rejected, which catches misspelled names when the file loads.
 
-With `Fortuitous.Generators`, you can turn the ids in that file into compile-time constants:
+With `Fortuitous.Generators`, you can turn the ids in that file into compile-time constants. [Typed constants](docs/CONSTANTS.md) explains how to add the file to your project.
 
 ```csharp
 [FortuitousContent("content.json")]
