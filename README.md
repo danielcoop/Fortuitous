@@ -181,31 +181,7 @@ OpeningResultAssert.Upgraded(result, slotIndex: 4);
 
 ## Examples
 
-The programs are numbered in a suggested reading order. The [examples guide](examples/README.md) shows which one covers each feature.
-
-| Example | What it shows |
-|---|---|
-| [`01-hello-pack`](examples/01-hello-pack) | Cards, a pack and an opening in one file |
-| [`02-catalogue-and-identity`](examples/02-catalogue-and-identity) | Card ids, variants, rarity order and checks when content loads |
-| [`03-filters-and-pools`](examples/03-filters-and-pools) | Choosing cards for a pool and setting exact odds |
-| [`04-slots-and-upgrades`](examples/04-slots-and-upgrades) | Multi-tier upgrades with a pity rule for each tier |
-| [`05-collections-and-duplicates`](examples/05-collections-and-duplicates) | Player collections and the three duplicate-protection policies |
-| [`06-determinism-and-replay`](examples/06-determinism-and-replay) | Replaying an opening and verifying it on a server |
-| [`07-json-content`](examples/07-json-content) | The JSON format, generated constants and error messages |
-| [`08-testing-with-scenarios`](examples/08-testing-with-scenarios) | Scripted draws and test assertions |
-| [`09-interactive-console`](examples/09-interactive-console) | A console app for opening packs and building a collection |
-| [`10-real-product-validation`](examples/10-real-product-validation) | A simulated Magic: The Gathering Play Booster compared with its published odds |
-| [`11-blazor-pack-opening`](examples/11-blazor-pack-opening) | A web app with 3D pack opening |
-| [`12-unity-pack-opening`](examples/12-unity-pack-opening) | A Unity game with an animated opening |
-| [`13-saving-a-player`](examples/13-saving-a-player) | Saving a player to a database, including two requests at once |
-| [`14-numbered-copies`](examples/14-numbered-copies) | Numbering limited cards, with and without a database |
-| [`15-paying-for-packs`](examples/15-paying-for-packs) | Free packs on a timer, two currencies, bundles and purchase history |
-
-Clone the repository, then run one with:
-
-```
-dotnet run --project examples/01-hello-pack
-```
+See the [examples](examples/README.md) for fifteen programs, including a web app and a Unity game.
 
 ## Documentation
 
