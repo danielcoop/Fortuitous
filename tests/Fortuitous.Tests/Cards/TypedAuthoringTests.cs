@@ -2,6 +2,7 @@ using Fortuitous.Cards;
 using Fortuitous.Collections;
 using Fortuitous.Opening;
 using Fortuitous.Packs;
+using Fortuitous.Scenarios;
 
 namespace Fortuitous.Tests.Cards;
 
@@ -60,6 +61,12 @@ public class TypedAuthoringTests
         Assert.Throws<ArgumentException>(() => Author(set => set.AddCard(new CardId("a"), "One", default(Rarity))));
         Assert.Throws<ArgumentException>(() =>
             Author(set => set.AddCard(new CardId("a"), "One", Tiers.Common, tags: new[] { Chase, default })));
+        Assert.Throws<ArgumentException>(() =>
+            Author(set => set.AddCard(new CardId("a"), "One", Tiers.Common, variant: default(VariantDescriptor))));
+        Assert.Throws<ArgumentException>(() =>
+            Author(set => set.AddCard(new CardId("a"), "One", Tiers.Common, abstractCard: default(AbstractCardId))));
+        Assert.Throws<ArgumentException>(() =>
+            Author(set => set.AddCard(new CardId("a"), "One", Tiers.Common, previousIds: new[] { new CardId("b"), default })));
 
         Assert.Throws<ArgumentException>(() => CardFilter.Any.FromSet(default(SetId)));
         Assert.Throws<ArgumentException>(() => CardFilter.Any.Rarity(Tiers.Common, default));
@@ -73,6 +80,12 @@ public class TypedAuthoringTests
         Assert.Throws<ArgumentException>(() => new PityRule(default, threshold: 8));
         Assert.Throws<ArgumentException>(() => PityCounters.From((default(PityCounterKey), 1u)));
         Assert.Throws<ArgumentException>(() => PityCounters.None.MissesFor(default));
+
+        Assert.Throws<ArgumentException>(() => CardCollections.Owning(new CardId("a"), default));
+        Assert.Throws<ArgumentException>(() =>
+            CardCollections.FromCounts(new[] { new KeyValuePair<CardId, int>(default, 1) }));
+        Assert.Throws<ArgumentException>(() => new RecordingCardCollection(default(CardId)));
+        Assert.Throws<ArgumentException>(() => new RecordingCardCollection().Add(default));
 
         static CatalogueBuilder Author(Action<SetBuilder> configure) =>
             new CatalogueBuilder().AddSet(Alpha, "Alpha", configure);

@@ -261,6 +261,30 @@ public class ContentConstantsGeneratorTests
         Assert.DoesNotContain("namespace", source);
     }
 
+    /// <remarks>
+    /// A game and its test project, typically. Each has its own copy of the attribute, and
+    /// <c>InternalsVisibleTo</c> lets one see the other's, which is a CS0436 warning, and a broken
+    /// build under <c>TreatWarningsAsErrors</c>, unless the copies are hidden from each other.
+    /// </remarks>
+    [Fact]
+    public void Two_projects_that_see_each_others_internals_can_both_use_the_generator()
+    {
+        const string friend = "[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"Game.Tests\")]\n" + Host;
+        (string, string)[] files = [("content.json", Cards("vole"))];
+
+        using var image = new MemoryStream();
+        Assert.True(Compile("Game", friend, files).Output.Emit(image).Success);
+
+        var (output, _, diagnostics) = Compile(
+            "Game.Tests",
+            Host.Replace("namespace Game", "namespace Game.Tests"),
+            files,
+            MetadataReference.CreateFromImage(image.ToArray()));
+
+        Assert.Empty(diagnostics);
+        Assert.Empty(output.GetDiagnostics().Where(d => d.Severity >= DiagnosticSeverity.Warning));
+    }
+
     private static string Cards(params string[] ids) =>
         "{ \"sets\": [{ \"id\": \"base\", \"cards\": [" +
         string.Join(", ", ids.Select(id => $"{{ \"id\": \"{id}\", \"name\": \"N\", \"rarity\": \"common\" }}")) + "] }] }";
@@ -272,15 +296,43 @@ public class ContentConstantsGeneratorTests
         string host,
         (string Path, string Text)[] files)
     {
+        var (output, driver, diagnostics) = Compile("Game", host, files);
+
+        // Whatever was generated must compile cleanly: a warning in generated code is one the
+        // consumer can do nothing about.
+        if (diagnostics.All(d => d.Severity != DiagnosticSeverity.Error))
+        {
+            Assert.Empty(output.GetDiagnostics().Where(d => d.Severity >= DiagnosticSeverity.Warning));
+        }
+
+        var source = driver.GetRunResult().GeneratedTrees
+            .Where(tree => !IsSupport(tree))
+            .Select(tree => tree.ToString())
+            .SingleOrDefault() ?? string.Empty;
+
+        return (source, diagnostics);
+    }
+
+    // The attributes, which are the same in every project whatever its document holds.
+    private static bool IsSupport(SyntaxTree tree) =>
+        tree.FilePath.EndsWith("Attribute.g.cs", StringComparison.Ordinal);
+
+    private static (Compilation Output, GeneratorDriver Driver, ImmutableArray<Diagnostic> Diagnostics) Compile(
+        string assemblyName,
+        string host,
+        (string Path, string Text)[] files,
+        params MetadataReference[] projects)
+    {
         var options = new CSharpParseOptions(LanguageVersion.CSharp8);
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
             .Append(typeof(CardId).Assembly.Location)
             .Distinct()
-            .Select(path => MetadataReference.CreateFromFile(path));
+            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
+            .Concat(projects);
 
         var compilation = CSharpCompilation.Create(
-            "Game",
+            assemblyName,
             [CSharpSyntaxTree.ParseText(host, options)],
             references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
@@ -292,19 +344,7 @@ public class ContentConstantsGeneratorTests
 
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics);
 
-        // Whatever was generated must compile cleanly: a warning in generated code is one the
-        // consumer can do nothing about.
-        if (diagnostics.All(d => d.Severity != DiagnosticSeverity.Error))
-        {
-            Assert.Empty(output.GetDiagnostics().Where(d => d.Severity >= DiagnosticSeverity.Warning));
-        }
-
-        var source = driver.GetRunResult().GeneratedTrees
-            .Where(tree => !tree.FilePath.EndsWith("FortuitousContentAttribute.g.cs", StringComparison.Ordinal))
-            .Select(tree => tree.ToString())
-            .SingleOrDefault() ?? string.Empty;
-
-        return (source, diagnostics);
+        return (output, driver, diagnostics);
     }
 
     private sealed class InMemoryFile(string path, string text) : AdditionalText

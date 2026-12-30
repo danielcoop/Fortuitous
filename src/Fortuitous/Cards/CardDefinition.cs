@@ -26,8 +26,9 @@ namespace Fortuitous.Cards
         /// <param name="tags">Arbitrary tags for cycles, subsets, and chase groupings.</param>
         /// <param name="previousIds">Ids this printing was formerly known by (§3.4).</param>
         /// <exception cref="ArgumentException">
-        /// <paramref name="id"/>, <paramref name="set"/>, <paramref name="rarity"/>, or an entry of
-        /// <paramref name="tags"/> is default-constructed.
+        /// <paramref name="id"/>, <paramref name="set"/>, <paramref name="rarity"/>,
+        /// <paramref name="variant"/>, <paramref name="abstractCard"/>, or an entry of
+        /// <paramref name="tags"/> or <paramref name="previousIds"/> is default-constructed.
         /// </exception>
         /// <exception cref="ArgumentNullException"><paramref name="name"/> is null.</exception>
         public CardDefinition(
@@ -55,6 +56,17 @@ namespace Fortuitous.Cards
                 throw new ArgumentException("Rarity must be initialised.", nameof(rarity));
             }
 
+            // Null means "none". A default-constructed value is not another way to say it.
+            if (variant is { HasValue: false })
+            {
+                throw new ArgumentException("Variant descriptor must be initialised.", nameof(variant));
+            }
+
+            if (abstractCard is { HasValue: false })
+            {
+                throw new ArgumentException("Abstract card id must be initialised.", nameof(abstractCard));
+            }
+
             if (tags is not null)
             {
                 for (var i = 0; i < tags.Count; i++)
@@ -62,6 +74,17 @@ namespace Fortuitous.Cards
                     if (!tags[i].HasValue)
                     {
                         throw new ArgumentException("Tags must be initialised.", nameof(tags));
+                    }
+                }
+            }
+
+            if (previousIds is not null)
+            {
+                for (var i = 0; i < previousIds.Count; i++)
+                {
+                    if (!previousIds[i].HasValue)
+                    {
+                        throw new ArgumentException("Previous ids must be initialised.", nameof(previousIds));
                     }
                 }
             }

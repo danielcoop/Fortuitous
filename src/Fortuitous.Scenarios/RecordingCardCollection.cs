@@ -24,6 +24,7 @@ namespace Fortuitous.Scenarios
         private readonly List<int> _batchSizes = new List<int>();
 
         /// <summary>A collection holding one copy of each named printing.</summary>
+        /// <exception cref="ArgumentException">An id is default-constructed.</exception>
         public RecordingCardCollection(params CardId[] ownedCardIds)
         {
             if (ownedCardIds is null)
@@ -44,8 +45,14 @@ namespace Fortuitous.Scenarios
         public IReadOnlyList<int> BatchSizes => _batchSizes;
 
         /// <summary>Adds a copy of a printing.</summary>
+        /// <exception cref="ArgumentException"><paramref name="cardId"/> is default-constructed.</exception>
         public RecordingCardCollection Add(CardId cardId, int count = 1)
         {
+            if (!cardId.HasValue)
+            {
+                throw new ArgumentException("Card id must be initialised.", nameof(cardId));
+            }
+
             if (count <= 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(count), "Count must be greater than zero.");

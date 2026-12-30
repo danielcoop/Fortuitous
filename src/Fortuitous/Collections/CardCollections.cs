@@ -18,6 +18,7 @@ namespace Fortuitous.Collections
         public static ICardCollection Empty { get; } = new InMemoryCardCollection(new Dictionary<CardId, int>());
 
         /// <summary>One copy of each named printing.</summary>
+        /// <exception cref="ArgumentException">An id is default-constructed.</exception>
         public static ICardCollection Owning(params CardId[] cardIds)
         {
             if (cardIds is null)
@@ -30,6 +31,12 @@ namespace Fortuitous.Collections
             for (var i = 0; i < cardIds.Length; i++)
             {
                 var id = cardIds[i];
+
+                if (!id.HasValue)
+                {
+                    throw new ArgumentException("Card ids must be initialised.", nameof(cardIds));
+                }
+
                 counts.TryGetValue(id, out var current);
                 counts[id] = current + 1;
             }
@@ -38,6 +45,7 @@ namespace Fortuitous.Collections
         }
 
         /// <summary>Explicit counts per printing.</summary>
+        /// <exception cref="ArgumentException">An id is default-constructed.</exception>
         public static ICardCollection FromCounts(IReadOnlyList<KeyValuePair<CardId, int>> counts)
         {
             if (counts is null)
@@ -49,6 +57,11 @@ namespace Fortuitous.Collections
 
             for (var i = 0; i < counts.Count; i++)
             {
+                if (!counts[i].Key.HasValue)
+                {
+                    throw new ArgumentException("Card ids must be initialised.", nameof(counts));
+                }
+
                 if (counts[i].Value > 0)
                 {
                     map[counts[i].Key] = counts[i].Value;

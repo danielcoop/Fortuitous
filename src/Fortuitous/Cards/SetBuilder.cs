@@ -38,7 +38,8 @@ namespace Fortuitous.Cards
         /// <param name="previousIds">Ids this printing was formerly known by, flat and without chains (§3.4).</param>
         /// <returns>This builder, for chaining.</returns>
         /// <exception cref="ArgumentException">
-        /// <paramref name="id"/>, <paramref name="rarity"/>, or a tag is default-constructed.
+        /// <paramref name="id"/>, <paramref name="rarity"/>, <paramref name="variant"/>,
+        /// <paramref name="abstractCard"/>, a tag, or a previous id is default-constructed.
         /// </exception>
         public SetBuilder AddCard(
             CardId id,
