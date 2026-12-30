@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Fortuitous.Storage;
 
@@ -13,10 +14,16 @@ public static class FortuitousStorageModelBuilderExtensions
     /// Adds three tables: <c>FortuitousPlayers</c>, <c>FortuitousCards</c> and
     /// <c>FortuitousPityCounters</c>. Call it from <c>OnModelCreating</c>, then create a migration.
     /// </summary>
+    /// <remarks>
+    /// Fortuitous compares ids exactly, and MySQL and SQL Server by default do not: <c>Ada</c> and
+    /// <c>ada</c> would be one player. On those, name a collation that is exact, such as
+    /// <c>utf8mb4_0900_bin</c> or <c>Latin1_General_BIN2</c>. SQLite and PostgreSQL need nothing.
+    /// </remarks>
     /// <param name="modelBuilder">The model being built.</param>
+    /// <param name="idCollation">The collation for every id column, or null for the database's own.</param>
     /// <returns>The same builder, for chaining.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="modelBuilder"/> is null.</exception>
-    public static ModelBuilder AddFortuitousStorage(this ModelBuilder modelBuilder)
+    public static ModelBuilder AddFortuitousStorage(this ModelBuilder modelBuilder, string? idCollation = null)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
@@ -24,7 +31,7 @@ public static class FortuitousStorageModelBuilderExtensions
         {
             player.ToTable("FortuitousPlayers");
             player.HasKey(row => row.PlayerId);
-            player.Property(row => row.PlayerId).HasMaxLength(MaximumKeyLength);
+            Id(player.Property(row => row.PlayerId));
             player.Property(row => row.Version).IsConcurrencyToken();
         });
 
@@ -32,8 +39,8 @@ public static class FortuitousStorageModelBuilderExtensions
         {
             card.ToTable("FortuitousCards");
             card.HasKey(row => new { row.PlayerId, row.CardId });
-            card.Property(row => row.PlayerId).HasMaxLength(MaximumKeyLength);
-            card.Property(row => row.CardId).HasMaxLength(MaximumKeyLength);
+            Id(card.Property(row => row.PlayerId));
+            Id(card.Property(row => row.CardId));
             card.HasOne<StoredPlayer>().WithMany().HasForeignKey(row => row.PlayerId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -41,11 +48,21 @@ public static class FortuitousStorageModelBuilderExtensions
         {
             counter.ToTable("FortuitousPityCounters");
             counter.HasKey(row => new { row.PlayerId, row.CounterKey });
-            counter.Property(row => row.PlayerId).HasMaxLength(MaximumKeyLength);
-            counter.Property(row => row.CounterKey).HasMaxLength(MaximumKeyLength);
+            Id(counter.Property(row => row.PlayerId));
+            Id(counter.Property(row => row.CounterKey));
             counter.HasOne<StoredPlayer>().WithMany().HasForeignKey(row => row.PlayerId).OnDelete(DeleteBehavior.Cascade);
         });
 
         return modelBuilder;
+
+        void Id(PropertyBuilder<string> column)
+        {
+            column.HasMaxLength(MaximumKeyLength);
+
+            if (idCollation is not null)
+            {
+                column.UseCollation(idCollation);
+            }
+        }
     }
 }

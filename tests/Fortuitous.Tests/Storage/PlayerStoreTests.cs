@@ -6,12 +6,15 @@ using Fortuitous.Scenarios;
 using Fortuitous.Storage;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Fortuitous.Tests.Storage;
 
 /// <summary>
-/// Saving a player, against a real SQLite database. What matters is that no save is lost, none is
-/// counted twice, and a refused one leaves nothing behind.
+/// Saving a player, against a real database. What matters is that no save is lost, none is counted
+/// twice, and a refused one leaves nothing behind. SQLite unless <see cref="TestDatabase"/> is told
+/// otherwise; CI runs all of this on PostgreSQL and MySQL too.
 /// </summary>
 public sealed class PlayerStoreTests : IDisposable
 {
@@ -21,16 +24,23 @@ public sealed class PlayerStoreTests : IDisposable
     private static readonly Catalogue Content = Catalogue();
     private static readonly PackDefinition Pack = Booster(Content, Mythic);
 
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly TestDatabase _database = new();
 
     public PlayerStoreTests()
     {
-        _connection.Open();
         using var context = NewContext();
         context.Database.EnsureCreated();
     }
 
-    public void Dispose() => _connection.Dispose();
+    public void Dispose()
+    {
+        using (var context = NewContext())
+        {
+            context.Database.EnsureDeleted();
+        }
+
+        _database.Dispose();
+    }
 
     [Fact]
     public async Task A_player_never_saved_owns_nothing()
@@ -157,10 +167,7 @@ public sealed class PlayerStoreTests : IDisposable
         await OpenAndSave(await Load(), packs: 1);
         var player = await Load();
 
-        await using (var context = NewContext())
-        {
-            await context.Database.ExecuteSqlRawAsync("DELETE FROM FortuitousPlayers");
-        }
+        await Execute("DELETE FROM", "FortuitousPlayers");
 
         // Deleting the player took everything of theirs with it.
         Assert.Equal(0, await CountRows("FortuitousCards"));
@@ -216,6 +223,85 @@ public sealed class PlayerStoreTests : IDisposable
 
         Assert.Equal(new[] { ("rare", 2) }, Cards(await Load("ada")));
         Assert.Equal(new[] { ("rare", 1) }, Cards(await Load("grace")));
+    }
+
+    [Fact]
+    public async Task Ids_that_differ_only_by_case_are_different()
+    {
+        await OpenAndSave(await Load("ada"), packs: 2);
+        await OpenAndSave(await Load("Ada"), packs: 1);
+
+        Assert.Equal(new[] { ("rare", 2) }, Cards(await Load("ada")));
+        Assert.Equal(new[] { ("rare", 1) }, Cards(await Load("Ada")));
+
+        var shouting = Catalogue(rareId: "RARE");
+        await using var context = NewContext();
+        var store = new PlayerStore(context, shouting);
+        var player = await store.LoadAsync("ada");
+        await store.SaveAsync(player.Apply(
+            PackOpener.Open(Booster(shouting, Mythic), player.CreateContext(), RandomSources.AlwaysHighest)));
+
+        Assert.Equal(new[] { ("RARE", 1), ("rare", 2) }, Cards(await Load("ada")));
+    }
+
+    [Fact]
+    public async Task A_database_that_ignores_case_never_hands_over_another_players_cards()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        await using var context = new CaseBlindContext(new DbContextOptionsBuilder().UseSqlite(connection).Options);
+        await context.Database.EnsureCreatedAsync();
+
+        var store = new PlayerStore(context, Content);
+        await store.SaveAsync(Miss(await store.LoadAsync("ada")));
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => store.LoadAsync("Ada"));
+        Assert.Contains("collation", error.Message);
+    }
+
+    /// <remarks>
+    /// PostgreSQL refuses every query in a transaction once one statement has failed, which would
+    /// hide the conflict if the failed save were not rolled back on its own first.
+    /// </remarks>
+    [Fact]
+    public async Task A_conflict_is_recognised_inside_the_callers_transaction()
+    {
+        var late = await Load();
+        await OpenAndSave(await Load(), packs: 1);
+
+        await using var context = NewContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+
+        await Assert.ThrowsAsync<PlayerConflictException>(() => new PlayerStore(context, Content).SaveAsync(Miss(late)));
+    }
+
+    /// <remarks>
+    /// The real thing: many requests for one player, at once, each retrying until it is let in.
+    /// SQLite has a single connection here, so it takes them one at a time.
+    /// </remarks>
+    [Fact]
+    public async Task Simultaneous_openings_are_each_counted_once()
+    {
+        const int packsEach = 5;
+        var requests = TestDatabase.IsServer ? 8 : 1;
+
+        await Task.WhenAll(Enumerable.Range(0, requests).Select(_ => Task.Run(async () =>
+        {
+            for (var opened = 0; opened < packsEach;)
+            {
+                try
+                {
+                    await OpenAndSave(await Load(), packs: 1);
+                    opened++;
+                }
+                catch (PlayerConflictException)
+                {
+                    // Load again and open again.
+                }
+            }
+        })));
+
+        Assert.Equal(requests * packsEach, (await Load()).Cards.Sum(card => card.Value));
     }
 
     [Fact]
@@ -350,7 +436,7 @@ public sealed class PlayerStoreTests : IDisposable
     [Fact]
     public void A_context_without_the_tables_says_what_to_call()
     {
-        using var context = new BareContext(new DbContextOptionsBuilder().UseSqlite(_connection).Options);
+        using var context = new BareContext(_database.Options);
 
         var error = Assert.Throws<InvalidOperationException>(() => new PlayerStore(context, Content));
 
@@ -404,11 +490,15 @@ public sealed class PlayerStoreTests : IDisposable
         return await new PlayerStore(context, Content).SaveAsync(player);
     }
 
-    private async Task<int> CountRows(string table)
+    private async Task<int> CountRows(string table) => Convert.ToInt32(await Execute("SELECT COUNT(*) FROM", table));
+
+    private async Task<object?> Execute(string statement, string table)
     {
-        await using var command = _connection.CreateCommand();
-        command.CommandText = $"SELECT COUNT(*) FROM {table}";
-        return Convert.ToInt32(await command.ExecuteScalarAsync());
+        await using var context = NewContext();
+        await context.Database.OpenConnectionAsync();
+        await using var command = context.Database.GetDbConnection().CreateCommand();
+        command.CommandText = $"{statement} {context.GetService<ISqlGenerationHelper>().DelimitIdentifier(table)}";
+        return await command.ExecuteScalarAsync();
     }
 
     private async Task<int> StoredCoins()
@@ -417,13 +507,19 @@ public sealed class PlayerStoreTests : IDisposable
         return (await context.Wallets.AsNoTracking().SingleAsync()).Coins;
     }
 
-    private GameContext NewContext() => new(new DbContextOptionsBuilder().UseSqlite(_connection).Options);
+    private GameContext NewContext() => new(_database.Options);
 
     private sealed class GameContext(DbContextOptions options) : DbContext(options)
     {
         public DbSet<Wallet> Wallets => Set<Wallet>();
 
-        protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddFortuitousStorage();
+        protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+            modelBuilder.AddFortuitousStorage(TestDatabase.ExactCollation);
+    }
+
+    private sealed class CaseBlindContext(DbContextOptions options) : DbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddFortuitousStorage("NOCASE");
     }
 
     private sealed class BareContext(DbContextOptions options) : DbContext(options);

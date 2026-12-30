@@ -20,7 +20,8 @@ nothing in the existing packages changed.
 
 - **`Fortuitous.Storage`** — saves players in your own EF Core `DbContext`: card counts and pity
   counters, loaded as an immutable snapshot, saved in one transaction with your own changes. A save
-  that would overwrite another one is refused with `PlayerConflictException`. Needs .NET 10, so it is
+  that would overwrite another one is refused with `PlayerConflictException`. Tested on
+  SQLite, PostgreSQL and MySQL. Needs .NET 10, so it is
   for servers and desktop apps, not Unity or Godot ([docs/STORAGE.md](docs/STORAGE.md)).
 
 ### Known limitations

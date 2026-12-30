@@ -22,4 +22,4 @@ sealed class Fortuitous.Storage.PlayerStore
     Task<Fortuitous.Storage.PlayerSnapshot> SaveAsync(Fortuitous.Storage.PlayerSnapshot snapshot, CancellationToken cancellationToken = default)
 
 static class Fortuitous.Storage.FortuitousStorageModelBuilderExtensions
-    static Microsoft.EntityFrameworkCore.ModelBuilder AddFortuitousStorage(Microsoft.EntityFrameworkCore.ModelBuilder modelBuilder)
+    static Microsoft.EntityFrameworkCore.ModelBuilder AddFortuitousStorage(Microsoft.EntityFrameworkCore.ModelBuilder modelBuilder, string idCollation = default)

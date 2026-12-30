@@ -31,6 +31,10 @@ FORTUITOUS_REGENERATE_PUBLIC_API=1 dotnet test
 dotnet test --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory TestResults
 pwsh ./scripts/Check-Coverage.ps1
 
+# Storage tests use SQLite unless pointed at a server; CI runs them on PostgreSQL and MySQL.
+FORTUITOUS_TEST_DATABASE=postgres FORTUITOUS_TEST_CONNECTION="Host=...;Username=...;Password=..." \
+  dotnet test --filter "FullyQualifiedName~PlayerStoreTests"
+
 # Performance baseline. Never run in CI: the machine is part of the measurement.
 # Without the filter the switcher stops and asks which benchmarks to run.
 dotnet run -c Release --project benchmarks/Fortuitous.Benchmarks -- --filter "*"

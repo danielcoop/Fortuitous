@@ -1,7 +1,8 @@
 # Saving players
 
 `Fortuitous.Storage` saves what a player owns, card counts and pity counters, in your own EF Core
-`DbContext`. It needs .NET 10 and any relational EF Core provider. It is for servers and desktop apps:
+`DbContext`. It needs .NET 10 and a relational EF Core provider: every build is tested on **SQLite,
+PostgreSQL and MySQL**. It is for servers and desktop apps:
 **Unity and Godot cannot run it**, and a game client implements `ICardCollection` over its own save
 file instead.
 
@@ -17,6 +18,23 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
     modelBuilder.AddFortuitousStorage();
 }
 ```
+
+**On MySQL, name an exact collation**, because its default treats `Ada` and `ada` as one id:
+
+```csharp
+modelBuilder.AddFortuitousStorage("utf8mb4_0900_bin");
+```
+
+SQLite and PostgreSQL need nothing.
+
+| Database | EF Core 10 provider it is tested with |
+|---|---|
+| SQLite | `Microsoft.EntityFrameworkCore.Sqlite` |
+| PostgreSQL | `Npgsql.EntityFrameworkCore.PostgreSQL` |
+| MySQL 8 | `Microting.EntityFrameworkCore.MySql`, a fork of Pomelo, which has no release for EF Core 10 |
+
+Others should work and are not tested. SQL Server needs a collation too, such as
+`Latin1_General_BIN2`.
 
 Then create a migration as usual. It adds `FortuitousPlayers`, `FortuitousCards` and
 `FortuitousPityCounters`.
@@ -51,9 +69,8 @@ commit.
 
 ## Things to know
 
-- **Your database must tell `Ember` from `ember`.** Fortuitous compares ids exactly. SQLite and
-  PostgreSQL do by default; SQL Server and MySQL usually do not, so either give those columns a
-  case-sensitive collation or never use ids that differ only by case.
+- **A database that ignores case is caught, not trusted.** If it answers with a different player than
+  the one asked for, `LoadAsync` throws rather than handing over their cards.
 - **Player ids, card ids and pity counter keys can be up to 128 characters,** so that they fit a
   database key. Longer ones are refused by name.
 - **Renamed cards are handled.** Copies saved under an id listed in `previousIds` are counted with the

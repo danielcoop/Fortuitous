@@ -45,6 +45,9 @@ public sealed class PlayerStore
     /// <param name="cancellationToken">Cancels the load.</param>
     /// <returns>The player as they stand now.</returns>
     /// <exception cref="ArgumentException"><paramref name="playerId"/> is blank or too long.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The database answered with a different player, because it does not compare ids exactly.
+    /// </exception>
     public async Task<PlayerSnapshot> LoadAsync(string playerId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(playerId);
@@ -176,11 +179,22 @@ public sealed class PlayerStore
         }
     }
 
-    private Task<long> ReadVersionAsync(string playerId, CancellationToken cancellationToken) =>
-        _context.Set<StoredPlayer>().AsNoTracking()
-            .Where(row => row.PlayerId == playerId)
-            .Select(row => row.Version)
-            .SingleOrDefaultAsync(cancellationToken);
+    private async Task<long> ReadVersionAsync(string playerId, CancellationToken cancellationToken)
+    {
+        var player = await _context.Set<StoredPlayer>().AsNoTracking()
+            .SingleOrDefaultAsync(row => row.PlayerId == playerId, cancellationToken).ConfigureAwait(false);
+
+        if (player is not null && !string.Equals(player.PlayerId, playerId, StringComparison.Ordinal))
+        {
+            // Carrying on would hand one player another's cards.
+            throw new InvalidOperationException(
+                $"Asked for player '{playerId}', the database answered with '{player.PlayerId}'. It does not compare ids " +
+                "exactly. Pass an exact collation to " +
+                $"{nameof(FortuitousStorageModelBuilderExtensions.AddFortuitousStorage)}.");
+        }
+
+        return player?.Version ?? 0;
+    }
 
     private static void RequireFits(string text, string what, string parameter)
     {
