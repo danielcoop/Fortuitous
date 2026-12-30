@@ -1,7 +1,7 @@
 namespace Fortuitous.Storage;
 
 /// <summary>
-/// The player was saved by something else after this snapshot was loaded, so nothing was saved.
+/// Another save got in the way of this one, so nothing was saved.
 /// </summary>
 /// <remarks>
 /// Two requests opening packs for one player is ordinary, and without this both would read a pity
@@ -11,7 +11,7 @@ namespace Fortuitous.Storage;
 public sealed class PlayerConflictException : Exception
 {
     internal PlayerConflictException(string playerId, Exception innerException)
-        : base($"Player '{playerId}' was changed by another save. Nothing was saved. Load the player and open again.", innerException)
+        : base($"Another save got in the way of saving player '{playerId}'. Nothing was saved. Load the player and open again.", innerException)
     {
         PlayerId = playerId;
     }

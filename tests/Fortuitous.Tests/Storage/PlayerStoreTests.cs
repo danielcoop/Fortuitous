@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Fortuitous.Cards;
 using Fortuitous.Opening;
 using Fortuitous.Packs;
@@ -6,6 +7,7 @@ using Fortuitous.Scenarios;
 using Fortuitous.Storage;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -276,6 +278,27 @@ public sealed class PlayerStoreTests : IDisposable
     }
 
     /// <remarks>
+    /// MySQL reports a deadlock as 40001 and PostgreSQL as 40P01. 40003 is "completion unknown", so
+    /// opening again could grant twice, and 23000 is a broken constraint, not another save.
+    /// </remarks>
+    [Theory]
+    [InlineData("40001", true)]
+    [InlineData("40P01", true)]
+    [InlineData("40003", false)]
+    [InlineData("23000", false)]
+    public async Task A_save_the_database_cancelled_is_a_conflict(string sqlState, bool isConflict)
+    {
+        var options = new DbContextOptionsBuilder(_database.Options).AddInterceptors(new FailingSave(sqlState)).Options;
+        await using var context = new GameContext(options);
+        var player = Miss(await Load());
+
+        var error = await Record.ExceptionAsync(() => new PlayerStore(context, Content).SaveAsync(player));
+
+        Assert.IsType(isConflict ? typeof(PlayerConflictException) : typeof(DbUpdateException), error);
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    /// <remarks>
     /// The real thing: many requests for one player, at once, each retrying until it is let in.
     /// SQLite has a single connection here, so it takes them one at a time.
     /// </remarks>
@@ -520,6 +543,18 @@ public sealed class PlayerStoreTests : IDisposable
     private sealed class CaseBlindContext(DbContextOptions options) : DbContext(options)
     {
         protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddFortuitousStorage("NOCASE");
+    }
+
+    private sealed class FailingSave(string sqlState) : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            throw new DbUpdateException("The save failed.", new DatabaseError(sqlState));
+    }
+
+    private sealed class DatabaseError(string sqlState) : DbException
+    {
+        public override string SqlState => sqlState;
     }
 
     private sealed class BareContext(DbContextOptions options) : DbContext(options);
