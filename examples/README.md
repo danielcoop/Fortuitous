@@ -1,6 +1,6 @@
 # Examples
 
-Thirteen example programs, numbered in the order they are worth reading. Each folder is named after
+Fourteen example programs, numbered in the order they are worth reading. Each folder is named after
 what it teaches, and each is **self-contained** — one `Program.cs` you can read start to finish,
 with its own content, rather than a shared sample library you have to go and find.
 
@@ -23,8 +23,9 @@ dotnet run --project examples/01-hello-pack
 | 11 | [`11-blazor-pack-opening`](11-blazor-pack-opening) | A web front end: openings run on the server, revealed in 3D in the browser |
 | 12 | [`12-unity-pack-opening`](12-unity-pack-opening) | A Unity game: the library as plugin DLLs, an animated opening, an IL2CPP build |
 | 13 | [`13-saving-a-player`](13-saving-a-player) | `Fortuitous.Storage`: a player in a database, and two requests at once |
+| 14 | [`14-numbered-copies`](14-numbered-copies) | `Fortuitous.Minting`: Ignis #1 of 3, selling out, and a request sent twice |
 
-01 through 08, and 13, print and exit, so they are also readable as output. 09 is interactive. 10 runs a
+01 through 08, 13 and 14 print and exit, so they are also readable as output. 09 is interactive. 10 runs a
 simulation and takes a minute. 11 is a web app. 12 is a Unity project, not a `dotnet` project:
 it needs the Unity editor, and is not in the solution.
 
@@ -61,7 +62,7 @@ looking for one thing in particular:
 | `UpgradeSource`, `OpenedCard.UpgradeTier`, `WasUpgraded` | 04, 09 |
 | `ICardCollection`, `OwnedCards`, `OwnedEntry`, `CardCollections` | 05 |
 | `DuplicateProtection` — `None`, `ExcludeOwned`, `PreferNew`, and `Exhausted` | 05, 09 |
-| `PrintRun` — cards limited to so many copies | 05, 07 |
+| `PrintRun` — cards limited to so many copies | 05, 07, 14 |
 | `OpeningContext` as an input, not ambient state | 05, 06, 09 |
 | `Xoshiro256StarStar`, `IRandomSource`, `RandomSource`, a custom generator | 06 |
 | `SeedSource` — share seeds, never a generator; registered as a DI singleton | 06, 09, 11 |
@@ -73,7 +74,8 @@ looking for one thing in particular:
 | `ScriptedRandomSource`, `RandomSources.AlwaysLowest` / `AlwaysHighest` | 08 |
 | `OpeningResultAssert` (all of it), `OpeningAssertionException` | 08 |
 | `RecordingCardCollection` and N+1 detection | 08 |
-| `PlayerStore`, `PlayerSnapshot`, `PlayerConflictException` (`Fortuitous.Storage`) | 13 |
+| `PlayerStore`, `PlayerSnapshot`, `PlayerConflictException` (`Fortuitous.Storage`) | 13, 14 |
+| `Minter`, `MintedCopy` and its exceptions (`Fortuitous.Minting`) | 14 |
 | Consumer data in side tables (art, flavour text) | 09 |
 | Measuring pull rates against a published odds sheet | 08, 10 |
 

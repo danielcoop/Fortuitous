@@ -29,6 +29,7 @@
     <ProjectReference Include="..\..\src\Fortuitous\Fortuitous.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Json\Fortuitous.Json.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Scenarios\Fortuitous.Scenarios.csproj" />
+    <ProjectReference Include="..\..\src\Fortuitous.Minting\Fortuitous.Minting.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Storage\Fortuitous.Storage.csproj" />
 
     <!-- Not referenced for its code: referencing it is what makes the netstandard2.1 consumption

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- EF Core, so the same target as Fortuitous.Storage and for the same reason (ARCHITECTURE §8). -->
+    <TargetFramework>net10.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <PackageId>Fortuitous.Minting</PackageId>
+    <Description>Numbers the copies of limited Fortuitous cards, such as #47 of 500, in your own EF Core DbContext. Never issues a number twice or more copies than the print run allows, however many players open packs at once, and refuses an opening it has already numbered.</Description>
+    <PackageTags>collectible;card-game;tcg;fortuitous;minting;serial-number;print-run;efcore;entity-framework-core;gamedev</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The oldest 10.0, so that a consumer chooses the patch. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fortuitous\Fortuitous.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>

@@ -37,6 +37,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $frameworks = [ordered]@{
     'Fortuitous'           = 'netstandard2.1'
     'Fortuitous.Json'      = 'netstandard2.1'
+    'Fortuitous.Minting'   = 'net10.0'
     'Fortuitous.Scenarios' = 'netstandard2.1'
     'Fortuitous.Storage'   = 'net10.0'
 }
@@ -138,6 +139,7 @@ New-Item -ItemType Directory $probe | Out-Null
   <ItemGroup>
     <PackageReference Include="Fortuitous" Version="[$Version]" />
     <PackageReference Include="Fortuitous.Json" Version="[$Version]" />
+    <PackageReference Include="Fortuitous.Minting" Version="[$Version]" />
     <PackageReference Include="Fortuitous.Scenarios" Version="[$Version]" />
     <PackageReference Include="Fortuitous.Storage" Version="[$Version]" />
     <PackageReference Include="Fortuitous.Generators" Version="[$Version]" PrivateAssets="all" />
@@ -164,6 +166,7 @@ using System;
 using System.IO;
 using Fortuitous.Generators;
 using Fortuitous.Json;
+using Fortuitous.Minting;
 using Fortuitous.Opening;
 using Fortuitous.Randomness;
 using Fortuitous.Scenarios;
@@ -175,6 +178,7 @@ if (!loaded.TryGetPack(Content.Packs.Booster, out var pack)) throw new Exception
 var result = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(1));
 OpeningResultAssert.CardIdsInSlotOrder(result, Content.Cards.Moth);
 Console.WriteLine($"Opened {result.Cards[0].Card.Name} from the packages.");
+Console.WriteLine($"Minting: {typeof(Minter).Assembly.GetName().Name}");
 Console.WriteLine($"Storage: {typeof(PlayerStore).Assembly.GetName().Name}, {typeof(GameDb).BaseType}");
 
 [FortuitousContent("content.json")]
@@ -182,7 +186,8 @@ internal static partial class Content { }
 
 internal sealed class GameDb : DbContext
 {
-    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddFortuitousStorage();
+    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+        modelBuilder.AddFortuitousStorage().AddFortuitousMinting();
 }
 '@ | Set-Content (Join-Path $probe 'Program.cs') -Encoding UTF8
 

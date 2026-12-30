@@ -28,10 +28,20 @@ declares a print run can tell the difference.
   variant. Versions 1 and 2 are read unchanged. Documents are now written as version 3, which `rc.2`
   and earlier refuse to read.
 
+- **`Fortuitous.Minting`** — a new package that numbers the copies of a card with a print run, such as
+  #47 of 500, in your own EF Core `DbContext`. No number is issued twice, a limited card stops at its
+  limit, and an opening sent twice is granted once. Tested on SQLite, PostgreSQL and MySQL. Needs
+  .NET 10 ([docs/MINTING.md](docs/MINTING.md)).
+
+### Fixed
+
+- **`Fortuitous.Storage` on MySQL:** two first saves of the same new player, loaded inside your own
+  transaction, could fail with a raw `DbUpdateException`. It is now `PlayerConflictException`.
+
 ### Known limitations
 
-- **Copies are not numbered, and packs do not stop at the limit.** An opening cannot know how many have
-  been pulled. That is planned as a separate package (ROADMAP M17).
+- **A pack can still draw a limited card that is sold out.** An opening cannot know, so
+  `Fortuitous.Minting` refuses the whole pack and the game opens another.
 
 ---
 

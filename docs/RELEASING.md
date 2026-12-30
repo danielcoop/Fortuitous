@@ -75,10 +75,10 @@ gh workflow run publish.yml
 
 It runs the whole CI matrix, packs with `ContinuousIntegrationBuild` (repository-relative source
 paths, which is what makes two builds of one commit byte-identical), and then
-`scripts/Check-Packages.ps1` confirms, for each of the four runtime packages:
+`scripts/Check-Packages.ps1` confirms, for each of the five runtime packages:
 
 - the assembly and its **XML docs** under `lib/netstandard2.1/` (`lib/net10.0/`
-  for `Fortuitous.Storage`). `GenerateDocumentationFile` has
+  for `Fortuitous.Storage` and `Fortuitous.Minting`). `GenerateDocumentationFile` has
   produced them since M6, which is not the same as shipping them
 - `README.md`, so the NuGet listing is not blank
 - a matching `.snupkg` containing the pdb
@@ -88,7 +88,7 @@ paths, which is what makes two builds of one commit byte-identical), and then
 `analyzers/dotnet/cs/FortuitousGenerators.dll`, there is **no** `lib/` folder and no `.snupkg`, and the
 nuspec declares no dependencies. A `lib/` folder there would deploy the generator with every game.
 
-Finally it builds and runs a new project from the five packages alone. The packages are attached to
+Finally it builds and runs a new project from the six packages alone. The packages are attached to
 the run, to download and look at.
 
 ## 6. Tag, which publishes
@@ -106,11 +106,11 @@ The workflow refuses a tag that does not match the version in `Directory.Build.p
 ## 7. Approve
 
 Open the run on GitHub, choose **Review deployments**, tick `nuget` and approve. The packages that
-were checked are the ones pushed, `Fortuitous` first, because `Json`, `Scenarios` and
-`Storage` depend on it.
+were checked are the ones pushed, `Fortuitous` first, because `Json`, `Scenarios`,
+`Storage` and `Minting` depend on it.
 
 **A pushed version is permanent.** NuGet allows unlisting, never deletion or replacement. There is
-no fixing a bad package by pushing the same number again. If only some of the five were pushed,
+no fixing a bad package by pushing the same number again. If only some of the six were pushed,
 **Re-run failed jobs** sends the rest.
 
 ## 8. One-time setup
@@ -129,7 +129,7 @@ needs three things to exist:
 
 ## 9. After
 
-- Confirm all five listings render their README and show the correct license and repository link.
+- Confirm all six listings render their README and show the correct license and repository link.
 - `dotnet add package Fortuitous --prerelease` from a machine that has never seen this repository.
 - Open a GitHub release against the tag, with the changelog entry as its body.
 - Bump `VersionSuffix` in `Directory.Build.props` for the next prerelease, or clear it for the

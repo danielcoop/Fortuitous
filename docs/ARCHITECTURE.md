@@ -22,7 +22,7 @@ Content authoring · pack definitions · pack opening · rarity and distribution
 |---|---|---|
 | Gameplay (decks, zones, turns, rules) | 10× the domain; would force cards to become behaviour carriers | Yes — `Fortuitous.Play` remains possible because `Card` stays data-shaped |
 | Trading / marketplaces / ownership transfer | Requires core to own mutation and transactions, contradicting persistence-agnosticism | Yes — instance identity is meaningful enough to transfer later |
-| Serial/mint numbering (`#47 of 500`) | Requires stateful, contended, persistent sequence allocation in core | Yes — layerable on instance identity |
+| Serial/mint numbering (`#47 of 500`) | Requires stateful, contended, persistent sequence allocation in core | Yes — and used: `Fortuitous.Minting` does it outside core (M17) |
 | **Which individual copies a player owns** (§2.4) — a printing can declare its print run since M12 | Every collection query must handle two shapes at once; the read interface would carry that cost before any consumer had asked for it | Yes — additive to a count-based interface |
 | Presentation / reveal ceremony | Inherently UI; core cannot know the medium | Yes — provenance gives UI everything it needs |
 | Persistence / storage | Core defines queries, never storage | Yes — by design |
@@ -88,7 +88,7 @@ Omitted content costs nothing. Digital games that print each card once may never
 
 > **REVISED 2026-08-29 — deferred to post-v1.** The original decision was that fungibility is chosen **per card definition**: commons fungible, a `/10` parallel in the same set individually tracked, with instance identity as an opaque unique id and no per-instance property bag. That decision stands as the eventual design; what changed is *when*.
 
-> **REVISED 2026-12-30 — a printing now declares its print run (M12).** `CardDefinition.PrintRun` is null for an ordinary card, or says that copies are told apart: `PrintRun.Unlimited`, or `PrintRun.Limited(500)`. It lives in core rather than in a side table because it is a published fact about the printing, like rarity, and because duplicate protection reads it (§4.2). Each printing states its own; a generated variant does not inherit one. **What has not changed:** a collection is still a count per printing, no opening produces a numbered copy, and core still never assigns one. That is M17, outside core, because it allocates from shared, finite state. The reasoning below is the original deferral, and it still explains why §6 was not widened.
+> **REVISED 2026-12-30 — a printing now declares its print run (M12).** `CardDefinition.PrintRun` is null for an ordinary card, or says that copies are told apart: `PrintRun.Unlimited`, or `PrintRun.Limited(500)`. It lives in core rather than in a side table because it is a published fact about the printing, like rarity, and because duplicate protection reads it (§4.2). Each printing states its own; a generated variant does not inherit one. **What has not changed:** a collection is still a count per printing, no opening produces a numbered copy, and core still never assigns one. That is `Fortuitous.Minting` (M17), outside core, because it allocates from shared, finite state. The reasoning below is the original deferral, and it still explains why §6 was not widened.
 
 **A collection is a count per printing.** Which copies a player holds is not modelled.
 
@@ -441,6 +441,7 @@ A checked-in manifest maps each shipped id to a fingerprint, enabling:
 | `Fortuitous.Json` | ✅ | `netstandard2.1` | Content schema, source-generated converters, loader + validation |
 | Content tooling | ✗ | — | Manifest baseline, verify command, CI recipe |
 | `Fortuitous.Storage` | ✅ | `net10.0` | The write side, on EF Core: applying a result, persisting counts and pity counters ([STORAGE.md](STORAGE.md)) |
+| `Fortuitous.Minting` | ✅ | `net10.0` | Numbers the copies of cards with a print run, `#47 of 500` ([MINTING.md](MINTING.md)) |
 | Verifiable openings | ✗ | — | Commit-reveal and a canonical replay envelope. Candidate only — ROADMAP M15 |
 | `Fortuitous.Play` | ✗ | — | Gameplay, if ever |
 | `Fortuitous.Trading` | ✗ | — | Transfer/marketplace, if ever |
@@ -448,6 +449,8 @@ A checked-in manifest maps each shipped id to a fingerprint, enabling:
 > **A satellite package may target higher than core, and one of them must.** EF Core needs a modern .NET, and `net10.0` is the oldest still in support. That is a different situation from the one that pulled `Fortuitous.Json` down to `netstandard2.1`: a game has to load its content, so a loader Unity cannot consume defeats the point — but a game does not run EF Core. The rule is not "everything matches core", it is "anything on the path a game must walk matches core".
 >
 > **`Fortuitous.Storage` shipped before instance identity (M12)** *(2026-12-30)*, reversing the order recorded in the roadmap. The objection stands: a schema of counts cannot hold `#47 of 500`. It is accepted because the tables are internal, so their shape is not public API; because a count row per printing is still right for every fungible card, so instances can be a table beside it; and because the package is a prerelease. Its other choices follow core's rules. The engine is handed a snapshot, never a query, because §6 requires a pure read. A save carries the version it was loaded at, because two openings that read the same pity counter would both grant the guarantee. It shares the consumer's `DbContext`, because charging for a pack and granting it must not come apart.
+>
+> **`Fortuitous.Minting` runs after an opening, never inside one** *(2026-12-30)*. Taking a number changes shared state, so an opening that did it would stop being a pure function and could not be replayed. The cost is that a pack can draw a card that is sold out. The whole opening is then refused, rather than granting a copy without a number, which would make the published run size untrue. Leaving sold-out cards out of the draw would be kinder and remains possible, but it changes core and cannot replace the refusal, because two players can still race for the last copy. The key that makes a retry safe is the caller's own opening id: the replay record cannot serve, since it holds no seed and two openings can have identical ones. It is separate from `Fortuitous.Storage`, so a game with no numbered cards gets no extra tables.
 >
 > **Two such packages exist because core refuses things, not despite it.** The write side is available to a satellite package precisely because §11.2 keeps persistence policy out of core; a canonical replay envelope is available because §5.4 declined to define one. Neither is a gap in core to be filled in later — they are the shape core's refusals leave behind, and a package is where the opinion is allowed to live.
 
@@ -619,6 +622,7 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 
 | Date | Decision | Section | Direction |
 |---|---|---|---|
+| 2026-12-30 | **`Fortuitous.Minting`** numbers copies, in order, after the opening. A sold-out card refuses the whole pack; a run size cannot change once copies exist; unlimited runs are numbered too | §8, ROADMAP M17 | New — a sixth package. **Revised** M12's plan, which called unlimited copies unnumbered and proposed the replay record as the retry key |
 | 2026-12-30 | **A printing declares its print run** (`PrintRun`), in core and in content. Not inherited by generated variants; a run of 1 is legal | §2.4, ROADMAP M12 | **Revised** — v1 was to be fungible-only. Additive |
 | 2026-12-30 | **Duplicate protection never treats a limited printing as a duplicate**, but only while the pool holds something new | §4.2 | New — the condition was missing from the plan, and without it a finished collection pulls the limited card every time |
 | 2026-12-30 | Content schema **version 3**: an optional `printRun`. Versions 1 and 2 are still read | §7, CONTRIBUTING | New |

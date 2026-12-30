@@ -28,6 +28,7 @@ public class PublicApiTests
     {
         "Fortuitous",
         "Fortuitous.Json",
+        "Fortuitous.Minting",
         "Fortuitous.Scenarios",
         "Fortuitous.Storage",
 
