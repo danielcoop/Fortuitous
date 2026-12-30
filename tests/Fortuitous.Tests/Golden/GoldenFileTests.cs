@@ -186,6 +186,42 @@ public class GoldenFileTests
         GoldenFile.Verify("booster-multi-tier", writer.ToText());
     }
 
+    /// <summary>
+    /// Limited print runs under every policy that reads the collection (ROADMAP M12).
+    /// </summary>
+    [Fact]
+    public void Protecting_a_pool_with_limited_cards_is_pinned()
+    {
+        var pack = GoldenContent.LimitedBooster(GoldenContent.LimitedCatalogue());
+        var some = CardCollections.Owning(Id("gamma-c1"), Id("gamma-r1"), Id("gamma-r3"), Id("gamma-r4"));
+        var all = CardCollections.Owning(
+            Id("gamma-c1"), Id("gamma-c2"), Id("gamma-r1"), Id("gamma-r2"), Id("gamma-r3"), Id("gamma-r4"));
+
+        var writer = Writer(
+            "booster-limited-run",
+            "A rare pool holding ordinary, limited (gamma-r3) and tracked but unlimited (gamma-r4)\n" +
+            "cards. An owned limited card stays available while something new remains; the other\n" +
+            "two do not. Once everything is owned the pool is exhausted and drawn as authored, so\n" +
+            "a finished collection is not handed the limited card in every pack.");
+
+        foreach (var (label, collection, policy) in new[]
+        {
+            ("exclude, some owned", some, DuplicateProtection.ExcludeOwned),
+            ("prefer x4, some owned", some, DuplicateProtection.PreferNew(4)),
+            ("exclude, all owned", all, DuplicateProtection.ExcludeOwned),
+        })
+        {
+            var context = new OpeningContext(collection, PityCounters.None, policy);
+
+            for (ulong seed = 0; seed < Seeds; seed++)
+            {
+                writer.Write($"{label}, seed {seed}", PackOpener.Open(pack, context, new Xoshiro256StarStar(seed)));
+            }
+        }
+
+        GoldenFile.Verify("booster-limited-run", writer.ToText());
+    }
+
     [Fact]
     public void The_odds_authored_chase_pool_is_pinned()
     {

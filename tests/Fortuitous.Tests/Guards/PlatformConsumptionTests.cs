@@ -1,5 +1,7 @@
 using Fortuitous.Tests.Json;
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Runtime.Versioning;
@@ -104,6 +106,34 @@ public class PlatformConsumptionTests
         var framework = consumer.GetCustomAttribute<TargetFrameworkAttribute>()!.FrameworkName;
 
         Assert.Equal(".NETStandard,Version=v2.1", framework);
+    }
+
+    /// <summary>
+    /// The consumer uses every public type, so "compiles against the whole public API" stays true.
+    /// </summary>
+    /// <remarks>
+    /// It reached 22 of 50 types when somebody first counted, while CONTRIBUTING claimed all of
+    /// them. A new public type fails here until <c>GameIntegration</c> uses it.
+    /// </remarks>
+    [Fact]
+    public void The_netstandard21_consumer_uses_every_public_type()
+    {
+        using var file = File.OpenRead(typeof(Consumer.GameIntegration).Assembly.Location);
+        using var image = new PEReader(file);
+        var metadata = image.GetMetadataReader();
+
+        var used = metadata.TypeReferences
+            .Select(handle => metadata.GetTypeReference(handle))
+            .Select(type => $"{metadata.GetString(type.Namespace)}.{metadata.GetString(type.Name)}")
+            .ToHashSet(StringComparer.Ordinal);
+
+        var unused = new[] { "Fortuitous", "Fortuitous.Json", "Fortuitous.Scenarios" }
+            .SelectMany(name => Assembly.Load(name).GetExportedTypes())
+            .Select(type => type.FullName!)
+            .Where(name => !used.Contains(name))
+            .Order(StringComparer.Ordinal);
+
+        Assert.Empty(unused);
     }
 
     /// <summary>

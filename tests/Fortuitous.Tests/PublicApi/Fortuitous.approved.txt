@@ -32,9 +32,11 @@ interface Fortuitous.Randomness.IRandomSource
     ulong NextBounded(ulong exclusiveUpperBound)
 
 sealed class Fortuitous.Cards.CardDefinition
+    .ctor(Fortuitous.Cards.CardId id, string name, Fortuitous.Cards.SetId set, Fortuitous.Cards.Rarity rarity, Fortuitous.Cards.PrintRun printRun, Fortuitous.Cards.VariantDescriptor? variant = default, Fortuitous.Cards.AbstractCardId? abstractCard = default, IReadOnlyList<Fortuitous.Cards.Tag> tags = default, IReadOnlyList<Fortuitous.Cards.CardId> previousIds = default)
     .ctor(Fortuitous.Cards.CardId id, string name, Fortuitous.Cards.SetId set, Fortuitous.Cards.Rarity rarity, Fortuitous.Cards.VariantDescriptor? variant = default, Fortuitous.Cards.AbstractCardId? abstractCard = default, IReadOnlyList<Fortuitous.Cards.Tag> tags = default, IReadOnlyList<Fortuitous.Cards.CardId> previousIds = default)
     property Fortuitous.Cards.AbstractCardId? AbstractCard { get; }
     property Fortuitous.Cards.CardId Id { get; }
+    property Fortuitous.Cards.PrintRun? PrintRun { get; }
     property Fortuitous.Cards.Rarity Rarity { get; }
     property Fortuitous.Cards.SetId Set { get; }
     property Fortuitous.Cards.VariantDescriptor? Variant { get; }
@@ -79,6 +81,7 @@ sealed class Fortuitous.Cards.RarityLadder
     property IReadOnlyList<Fortuitous.Cards.Rarity> Ranked { get; }
 
 sealed class Fortuitous.Cards.SetBuilder
+    Fortuitous.Cards.SetBuilder AddCard(Fortuitous.Cards.CardId id, string name, Fortuitous.Cards.Rarity rarity, Fortuitous.Cards.PrintRun printRun, Fortuitous.Cards.VariantDescriptor? variant = default, Fortuitous.Cards.AbstractCardId? abstractCard = default, IReadOnlyList<Fortuitous.Cards.Tag> tags = default, IReadOnlyList<Fortuitous.Cards.CardId> previousIds = default)
     Fortuitous.Cards.SetBuilder AddCard(Fortuitous.Cards.CardId id, string name, Fortuitous.Cards.Rarity rarity, Fortuitous.Cards.VariantDescriptor? variant = default, Fortuitous.Cards.AbstractCardId? abstractCard = default, IReadOnlyList<Fortuitous.Cards.Tag> tags = default, IReadOnlyList<Fortuitous.Cards.CardId> previousIds = default)
 
 sealed class Fortuitous.Cards.SetDefinition
@@ -271,6 +274,19 @@ struct Fortuitous.Cards.CardResolution
     property Fortuitous.Cards.CardId CanonicalId { get; }
     property bool Found { get; }
     property bool WasRedirected { get; }
+
+struct Fortuitous.Cards.PrintRun : IEquatable<Fortuitous.Cards.PrintRun>
+    bool Equals(Fortuitous.Cards.PrintRun other)
+    bool Equals(object obj)
+    int GetHashCode()
+    property Fortuitous.Cards.PrintRun Unlimited { get; } (static)
+    property bool HasValue { get; }
+    property bool IsLimited { get; }
+    property uint? Size { get; }
+    static Fortuitous.Cards.PrintRun Limited(uint size)
+    static bool op_Equality(Fortuitous.Cards.PrintRun left, Fortuitous.Cards.PrintRun right)
+    static bool op_Inequality(Fortuitous.Cards.PrintRun left, Fortuitous.Cards.PrintRun right)
+    string ToString()
 
 struct Fortuitous.Cards.Rarity : IComparable<Fortuitous.Cards.Rarity>, IEquatable<Fortuitous.Cards.Rarity>
     .ctor(string value)

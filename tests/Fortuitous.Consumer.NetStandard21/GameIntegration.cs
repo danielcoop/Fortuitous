@@ -164,6 +164,158 @@ namespace Fortuitous.Consumer
             return text;
         }
 
+        /// <summary>A set with every optional field in use, including limited copies (§2.4).</summary>
+        public static Catalogue BuildCollectorSet()
+        {
+            var ignis = new AbstractCardId("ignis");
+            var numbered = new CardDefinition(
+                new CardId("gold-001"), "Ignis", new SetId("gold"), Tier.Rare, PrintRun.Limited(500));
+
+            try
+            {
+                return new CatalogueBuilder()
+                    .WithRarityLadder(Tier.Common, Tier.Rare)
+                    .AddSet(numbered.Set, "Gold", set => set
+                        .AddCard(numbered.Id, numbered.Name, numbered.Rarity, PrintRun.Limited(500), abstractCard: ignis)
+                        .AddCard(new CardId("gold-001-foil"), "Ignis", Tier.Rare, PrintRun.Unlimited, Foil, ignis))
+                    .Build();
+            }
+            catch (CatalogueValidationException error)
+            {
+                throw new InvalidOperationException("The gold set is wrong.", error);
+            }
+        }
+
+        /// <summary>What a card's page would say about how many copies exist.</summary>
+        public static string DescribeRun(CardDefinition card)
+        {
+            if (!(card.PrintRun is PrintRun run))
+            {
+                return "ordinary";
+            }
+
+            return run.Size is uint size ? "one of " + size : "numbered";
+        }
+
+        /// <summary>Resolves a stored card id, following a rename (§3.4), and names its set and rank.</summary>
+        public string Look(CardId stored)
+        {
+            CardResolution found = _catalogue.Resolve(stored);
+
+            if (!found.Found)
+            {
+                return "unknown";
+            }
+
+            SetDefinition set = _catalogue.GetSet(found.Card.Set);
+            RarityLadder ladder = _catalogue.RarityLadder;
+
+            return set.Name + (ladder.TryGetRank(found.Card.Rarity, out var rank) ? " " + rank : string.Empty);
+        }
+
+        /// <summary>Content warnings, for a build log.</summary>
+        public static IEnumerable<string> Warnings(LoadedContent content)
+        {
+            foreach (CatalogueDiagnostic warning in content.Diagnostics)
+            {
+                yield return warning.Code + ": " + warning.Message;
+            }
+        }
+
+        /// <summary>Loads a document a player supplied, where a mistake is expected.</summary>
+        public static bool TryLoad(string json, out string problem)
+        {
+            try
+            {
+                JsonContent.Read(json);
+                problem = string.Empty;
+                return true;
+            }
+            catch (JsonContentException error)
+            {
+                problem = error.Message;
+                return false;
+            }
+        }
+
+        /// <summary>An odds-authored pool, and the odds page a store has to publish.</summary>
+        public string PublishedOdds()
+        {
+            CardPool pool = new CardPoolBuilder(_catalogue, "odds")
+                .Add(new CardId("ember-020"), Odds.OneIn(8))
+                .Rest(CardFilter.Any.Rarity(Tier.Common))
+                .Build();
+
+            var text = string.Empty;
+
+            for (var i = 0; i < pool.Entries.Count; i++)
+            {
+                PoolEntry entry = pool.Entries[i];
+                text += entry.Card.Name + ": " + (pool.TryGetOdds(i, out var odds) ? odds.ToString() : "?") + "\n";
+            }
+
+            foreach (PackSlot slot in _booster.Slots)
+            {
+                text += slot.Name + " draws from " + slot.Pool.Name + "\n";
+            }
+
+            return text;
+        }
+
+        /// <summary>What support would read out of a stored opening (§5.4).</summary>
+        public static string Explain(OpeningResult result, DuplicateProtection policy)
+        {
+            var text = policy.Mode == DuplicateProtectionMode.None ? "unprotected\n" : policy + "\n";
+
+            foreach (OpenedCard card in result.Cards)
+            {
+                if (card.DuplicateProtection == DuplicateProtectionOutcome.Exhausted)
+                {
+                    text += card.SlotName + ": nothing new was left\n";
+                }
+            }
+
+            foreach (PoolOwnership pool in result.ReplayRecord.Ownership)
+            {
+                foreach (OwnedEntry owned in pool.Owned)
+                {
+                    text += pool.PoolName + ": had " + owned.Count + " of " + owned.Card + "\n";
+                }
+            }
+
+            return text;
+        }
+
+        /// <summary>A game's test: force the upgrade, and count how often storage was asked.</summary>
+        public int CollectionReads()
+        {
+            var collection = new RecordingCardCollection(new CardId("ember-001"));
+            var context = new OpeningContext(collection, PityCounters.None, DuplicateProtection.ExcludeOwned);
+
+            try
+            {
+                OpeningResultAssert.Upgraded(PackOpener.Open(_booster, context, RandomSources.AlwaysLowest), 3);
+            }
+            catch (OpeningAssertionException)
+            {
+                return -1;
+            }
+
+            return collection.Calls + CardCollections.Empty.GetOwned(Array.Empty<CardId>()).DistinctOwned;
+        }
+
+        /// <summary>A game's own generator, such as one a console platform requires.</summary>
+        public sealed class PlatformRandom : RandomSource
+        {
+            private ulong _state = 1;
+
+            /// <inheritdoc />
+            public override string AlgorithmId => "platform/1";
+
+            /// <inheritdoc />
+            public override ulong Next() => _state = (_state * 6364136223846793005UL) + 1442695040888963407UL;
+        }
+
         /// <summary>
         /// A collection over the game's own storage — the one interface a consumer implements.
         /// </summary>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Fortuitous.Cards;
 using Fortuitous.Collections;
 using Fortuitous.Packs;
 
@@ -24,6 +25,12 @@ namespace Fortuitous.Opening
     /// the original pool is drawn from and the result is marked
     /// <see cref="DuplicateProtectionOutcome.Exhausted"/> — a duplicate that the provenance can
     /// explain, rather than an exception.
+    /// </para>
+    /// <para>
+    /// <b>A limited printing is never a duplicate</b> (§2.4): owning #47 does not make #48 a
+    /// repeat, so an owned one is treated as new for as long as the pool holds something new. Once
+    /// everything in the pool is owned it is exhausted like any other. Without that, a player who
+    /// had finished the ordinary cards would be handed the limited one in every pack.
     /// </para>
     /// <para>
     /// Reweighting changes a pool's total weight, and therefore the bound handed to the random
@@ -98,6 +105,7 @@ namespace Fortuitous.Opening
 
             var entries = pool.Entries;
             var ownedCount = 0;
+            var duplicateCount = 0;
 
             for (var i = 0; i < entries.Count; i++)
             {
@@ -105,29 +113,41 @@ namespace Fortuitous.Opening
                 {
                     ownedCount++;
                 }
+
+                if (IsDuplicate(entries[i].Card, owned))
+                {
+                    duplicateCount++;
+                }
             }
 
-            if (ownedCount == 0)
+            if (ownedCount == entries.Count)
+            {
+                // Nothing here is new. Excluding would leave no card, or only limited ones, which
+                // would then come out of every pack; so both modes draw from the pool as authored.
+                outcome = DuplicateProtectionOutcome.Exhausted;
+                return pool;
+            }
+
+            if (duplicateCount == 0)
             {
                 // Nothing to protect against; the authored pool already is the answer.
                 outcome = DuplicateProtectionOutcome.NotApplied;
                 return pool;
             }
 
-            if (ownedCount == entries.Count)
-            {
-                // Every candidate is a duplicate. Excluding would empty the pool, and scaling
-                // every weight equally is the identity, so both modes degrade to the same thing.
-                outcome = DuplicateProtectionOutcome.Exhausted;
-                return pool;
-            }
-
             outcome = DuplicateProtectionOutcome.Applied;
 
             return Mode == DuplicateProtectionMode.ExcludeOwned
-                ? Excluding(pool, owned, entries.Count - ownedCount)
+                ? Excluding(pool, owned, entries.Count - duplicateCount)
                 : Reweighting(pool, owned);
         }
+
+        /// <summary>
+        /// Whether another copy would only repeat what the player has. Keyed on limited rather than
+        /// on tracked: where there is no number, a second copy really is just another copy.
+        /// </summary>
+        private static bool IsDuplicate(CardDefinition card, OwnedCards owned) =>
+            owned.Owns(card.Id) && !(card.PrintRun is { IsLimited: true });
 
         private static CardPool Excluding(CardPool pool, OwnedCards owned, int remaining)
         {
@@ -136,7 +156,7 @@ namespace Fortuitous.Opening
 
             for (var i = 0; i < entries.Count; i++)
             {
-                if (!owned.Owns(entries[i].Card.Id))
+                if (!IsDuplicate(entries[i].Card, owned))
                 {
                     kept.Add(entries[i]);
                 }
@@ -154,7 +174,7 @@ namespace Fortuitous.Opening
             {
                 var entry = entries[i];
 
-                if (owned.Owns(entry.Card.Id))
+                if (IsDuplicate(entry.Card, owned))
                 {
                     adjusted.Add(entry);
                     continue;

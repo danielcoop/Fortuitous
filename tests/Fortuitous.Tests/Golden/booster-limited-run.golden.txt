@@ -1,0 +1,255 @@
+# Fortuitous golden file
+# scenario:  booster-limited-run
+# algorithm: xoshiro256**/1
+#
+# A rare pool holding ordinary, limited (gamma-r3) and tracked but unlimited (gamma-r4)
+# cards. An owned limited card stays available while something new remains; the other
+# two do not. Once everything is owned the pool is exhausted and drawn as authored, so
+# a finished collection is not handed the limited card in every pack.
+#
+# A diff here means an opening that already existed now produces something
+# different. Unless the algorithm line above changed too, that is a determinism
+# break: every seed a consumer persisted would replay to different cards.
+#
+# Content is frozen in GoldenContent.cs. Regenerate with
+# FORTUITOUS_REGENERATE_GOLDEN=1 (the run then fails on purpose).
+
+exclude, some owned, seed 0
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+exclude, some owned, seed 1
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+exclude, some owned, seed 2
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+exclude, some owned, seed 3
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+exclude, some owned, seed 4
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+exclude, some owned, seed 5
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+exclude, some owned, seed 6
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+exclude, some owned, seed 7
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+prefer x4, some owned, seed 0
+  [0] slot=common         pool=gamma:common       card=gamma-c1       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+prefer x4, some owned, seed 1
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r1       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+prefer x4, some owned, seed 2
+  [0] slot=common         pool=gamma:common       card=gamma-c1       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r4       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+prefer x4, some owned, seed 3
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c1       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+prefer x4, some owned, seed 4
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+prefer x4, some owned, seed 5
+  [0] slot=common         pool=gamma:common       card=gamma-c1       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+prefer x4, some owned, seed 6
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r1       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r4       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+prefer x4, some owned, seed 7
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Applied
+  [2] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Applied
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Applied
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1} gamma:rare{gamma-r1x1,gamma-r3x1,gamma-r4x1}
+
+exclude, all owned, seed 0
+  [0] slot=common         pool=gamma:common       card=gamma-c1       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=gamma:common       card=gamma-c1       upgrade=None    dup=Exhausted
+  [2] slot=rare           pool=gamma:rare         card=gamma-r1       upgrade=None    dup=Exhausted
+  [3] slot=rare           pool=gamma:rare         card=gamma-r1       upgrade=None    dup=Exhausted
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1,gamma-c2x1} gamma:rare{gamma-r1x1,gamma-r2x1,gamma-r3x1,gamma-r4x1}
+
+exclude, all owned, seed 1
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=gamma:common       card=gamma-c1       upgrade=None    dup=Exhausted
+  [2] slot=rare           pool=gamma:rare         card=gamma-r1       upgrade=None    dup=Exhausted
+  [3] slot=rare           pool=gamma:rare         card=gamma-r4       upgrade=None    dup=Exhausted
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1,gamma-c2x1} gamma:rare{gamma-r1x1,gamma-r2x1,gamma-r3x1,gamma-r4x1}
+
+exclude, all owned, seed 2
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=gamma:common       card=gamma-c1       upgrade=None    dup=Exhausted
+  [2] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Exhausted
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Exhausted
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1,gamma-c2x1} gamma:rare{gamma-r1x1,gamma-r2x1,gamma-r3x1,gamma-r4x1}
+
+exclude, all owned, seed 3
+  [0] slot=common         pool=gamma:common       card=gamma-c1       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=gamma:common       card=gamma-c1       upgrade=None    dup=Exhausted
+  [2] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Exhausted
+  [3] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Exhausted
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1,gamma-c2x1} gamma:rare{gamma-r1x1,gamma-r2x1,gamma-r3x1,gamma-r4x1}
+
+exclude, all owned, seed 4
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=gamma:common       card=gamma-c1       upgrade=None    dup=Exhausted
+  [2] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Exhausted
+  [3] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Exhausted
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1,gamma-c2x1} gamma:rare{gamma-r1x1,gamma-r2x1,gamma-r3x1,gamma-r4x1}
+
+exclude, all owned, seed 5
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=gamma:common       card=gamma-c1       upgrade=None    dup=Exhausted
+  [2] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Exhausted
+  [3] slot=rare           pool=gamma:rare         card=gamma-r2       upgrade=None    dup=Exhausted
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1,gamma-c2x1} gamma:rare{gamma-r1x1,gamma-r2x1,gamma-r3x1,gamma-r4x1}
+
+exclude, all owned, seed 6
+  [0] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=gamma:common       card=gamma-c2       upgrade=None    dup=Exhausted
+  [2] slot=rare           pool=gamma:rare         card=gamma-r1       upgrade=None    dup=Exhausted
+  [3] slot=rare           pool=gamma:rare         card=gamma-r4       upgrade=None    dup=Exhausted
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1,gamma-c2x1} gamma:rare{gamma-r1x1,gamma-r2x1,gamma-r3x1,gamma-r4x1}
+
+exclude, all owned, seed 7
+  [0] slot=common         pool=gamma:common       card=gamma-c1       upgrade=None    dup=Exhausted
+  [1] slot=common         pool=gamma:common       card=gamma-c1       upgrade=None    dup=Exhausted
+  [2] slot=rare           pool=gamma:rare         card=gamma-r3       upgrade=None    dup=Exhausted
+  [3] slot=rare           pool=gamma:rare         card=gamma-r1       upgrade=None    dup=Exhausted
+  counters-after: (none)
+  replay-algorithm: xoshiro256**/1
+  replay-counters:  (none)
+  replay-ownership: gamma:common{gamma-c1x1,gamma-c2x1} gamma:rare{gamma-r1x1,gamma-r2x1,gamma-r3x1,gamma-r4x1}

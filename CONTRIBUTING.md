@@ -91,7 +91,7 @@ Three habits fall out of this:
 
 Core targets `netstandard2.1` so Unity and Godot can consume it, and pays for that permanently (ARCHITECTURE §9). Two guards keep the payment worth something, and both live in `PlatformConsumptionTests` and `tests/Fortuitous.Consumer.NetStandard21`:
 
-- **A `netstandard2.1` consumer at `LangVersion 8.0` compiles against the whole public API**, on every `dotnet test`. The test suite targets `net10.0` and so cannot notice a public API that quietly requires something newer. If you add a public member, exercise it there.
+- **A `netstandard2.1` consumer at `LangVersion 8.0` compiles against the whole public API**, on every `dotnet test`; a public type it does not use fails the suite. The test suite targets `net10.0` and so cannot notice a public API that quietly requires something newer. If you add a public member, exercise it there.
 - **Serialization must resolve through the source-generated context.** This regressed silently between M4 and M6 — an options object assigned `TypeInfoResolver = Default` from a static initializer got `null`, and `System.Text.Json` substituted the reflection resolver on first use. Every test passed; the first IL2CPP build would have failed. **Never build a `JsonSerializerOptions` in `Fortuitous.Json`** — put settings on `[JsonSourceGenerationOptions]` and name a generated `JsonTypeInfo` at the call site. A source audit enforces it. See [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
 ## Scope discipline
@@ -152,7 +152,7 @@ The content behind these files is frozen in `GoldenContent.cs`, separate from `T
 
 `Fortuitous.Json` owns a **versioned** document format, and a document outlives the code that wrote it. Adding a field, renaming one, or changing what a field means is a schema change, and a schema change needs a version bump plus a decision about what the loader does with the old version — not a quiet edit to a DTO.
 
-**Version 2 set the precedent for the additive case.** It added one optional field — a nested upgrade tier — and changed the meaning of nothing, so version 1 is **read unchanged rather than migrated**: refusing it would invalidate every document already written to buy nothing. Two rules fall out and both are enforced:
+**Version 2 set the precedent for the additive case, and version 3 (a card's `printRun`) followed it.** It added one optional field — a nested upgrade tier — and changed the meaning of nothing, so version 1 is **read unchanged rather than migrated**: refusing it would invalidate every document already written to buy nothing. Two rules fall out and both are enforced:
 
 - **A document may not use a field newer than the version it declares.** A hand-edited version-1 document with a nested tier would load correctly here and lose a whole tier of the pack on the version-1 build it claims to target. That is precisely the quiet wrongness the version number exists to prevent, so it is refused with the path and the version it needs.
 - **Writing always emits the current version.** Writing normalises (pools become explicit entries), and the declared version describes the document being produced rather than the one it came from.

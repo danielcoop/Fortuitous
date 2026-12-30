@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "rarityLadder": ["common", "uncommon", "rare", "mythic"],
 
   "sets": [
@@ -24,7 +24,9 @@
         { "id": "ember-030", "name": "Ignis, the First Flame", "rarity": "mythic",
           "abstractCard": "ignis",
           "variants": [
-            { "variant": "foil" },
+            // Schema version 3: only 50 of this foil exist. A variant states its own print run and
+            // never inherits one. { "unlimited": true } is the other form.
+            { "variant": "foil", "printRun": { "size": 50 } },
             { "variant": "alt-art", "idSuffix": "-showcase", "name": "Ignis, Showcase" }
           ] },
 

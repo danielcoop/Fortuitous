@@ -14,10 +14,11 @@ Grouped by component (ARCHITECTURE §8.1), in the order a reader meets them.
 | **Set** | A named release. Every printing belongs to exactly one | `SetId` |
 | **Printing** (or **card**) | One collectible thing: a card as printed in one set, in one finish. "Card" always means a printing — never the abstract game card | `CardDefinition`, `CardId` |
 | **Variant** | A different finish or treatment of a printing — foil, alt-art. A variant is a **separate printing** with its own id, not a flag on another one | `VariantDescriptor` |
-| **Generated variant** | A variant printing that a JSON document declares on its base card and the loader expands into a separate printing, placed right after the base. It copies the base's name, rarity, tags and abstract card, but **never** its previous ids | the JSON `variants` field |
+| **Generated variant** | A variant printing that a JSON document declares on its base card and the loader expands into a separate printing, placed right after the base. It copies the base's name, rarity, tags and abstract card, but **never** its previous ids or print run | the JSON `variants` field |
 | **Abstract card** | An optional key shared by several printings of "the same card", for the consumer to group by. Core carries it and never reads it | `AbstractCardId` |
 | **Rarity** | A **label** on a printing. It is not a probability; pull odds live in pack slots | `Rarity` |
 | **Rarity ladder** | The catalogue's declared order of rarities, least rare first | `RarityLadder` |
+| **Print run** | How many copies of a printing exist, if there is a limit. A printing with no print run is ordinary: one copy is as good as another (**fungible**) | `PrintRun` |
 | **Tag** | A free label on a printing: a cycle, a season, a chase grouping. Means nothing to core; it exists to be filtered on | `Tag` |
 | **Ranked / unranked** | A rarity on the ladder is ranked. One off it (a promo, a basic land) is unranked: you can only select it by naming it, and it never satisfies "rare or better" | `RarityLadder.IsRanked` |
 | **Previous id** (or **alias**) | An id a printing used to have. Lookup resolves it; reusing one for a different card is a build error | `Catalogue.Resolve`, `CardResolution` |
@@ -45,7 +46,7 @@ Grouped by component (ARCHITECTURE §8.1), in the order a reader meets them.
 
 | Term | Meaning | Type |
 |---|---|---|
-| **Collection** | What a player owns: a count per printing. In v1, copies are interchangeable (**fungible**) | `ICardCollection`, `OwnedCards` |
+| **Collection** | What a player owns: a count per printing. It does not say which copies | `ICardCollection`, `OwnedCards` |
 | **Owned entry** | One printing and how many copies of it the player has | `OwnedEntry` |
 
 ## Opening — `Fortuitous.Opening`

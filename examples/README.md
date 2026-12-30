@@ -61,6 +61,7 @@ looking for one thing in particular:
 | `UpgradeSource`, `OpenedCard.UpgradeTier`, `WasUpgraded` | 04, 09 |
 | `ICardCollection`, `OwnedCards`, `OwnedEntry`, `CardCollections` | 05 |
 | `DuplicateProtection` — `None`, `ExcludeOwned`, `PreferNew`, and `Exhausted` | 05, 09 |
+| `PrintRun` — cards limited to so many copies | 05, 07 |
 | `OpeningContext` as an input, not ambient state | 05, 06, 09 |
 | `Xoshiro256StarStar`, `IRandomSource`, `RandomSource`, a custom generator | 06 |
 | `SeedSource` — share seeds, never a generator; registered as a DI singleton | 06, 09, 11 |
@@ -68,7 +69,7 @@ looking for one thing in particular:
 | `OpeningContext.WithContentId` / `OpeningReplayRecord.ContentId` — refusing a replay after a content patch | 06 |
 | `JsonContent.Read` / `Write` / `SchemaVersion`, `LoadedContent` | 07, 10 |
 | `JsonContentException` and its document paths | 07 |
-| Schema version 2, and reading a version-1 document | 07 |
+| Schema versions 2 and 3, and reading an older document | 07 |
 | `ScriptedRandomSource`, `RandomSources.AlwaysLowest` / `AlwaysHighest` | 08 |
 | `OpeningResultAssert` (all of it), `OpeningAssertionException` | 08 |
 | `RecordingCardCollection` and N+1 detection | 08 |

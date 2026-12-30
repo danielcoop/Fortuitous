@@ -40,6 +40,48 @@ namespace Fortuitous.Cards
             AbstractCardId? abstractCard = null,
             IReadOnlyList<Tag>? tags = null,
             IReadOnlyList<CardId>? previousIds = null)
+            : this(id, name, set, rarity, variant, abstractCard, tags, previousIds, printRun: null)
+        {
+        }
+
+        /// <summary>Declares one printing whose copies are told apart.</summary>
+        /// <param name="id">Globally unique across the catalogue. Must be initialised.</param>
+        /// <param name="name">The display name. Never used for identity.</param>
+        /// <param name="set">The set this printing belongs to.</param>
+        /// <param name="rarity">The rarity <i>label</i>.</param>
+        /// <param name="printRun">How many copies exist, if there is a limit (§2.4).</param>
+        /// <param name="variant">The finish or treatment, if this printing is a variant (§2.2).</param>
+        /// <param name="abstractCard">Optional grouping key shared with other printings of the same card (§2.3).</param>
+        /// <param name="tags">Arbitrary tags for cycles, subsets, and chase groupings.</param>
+        /// <param name="previousIds">Ids this printing was formerly known by (§3.4).</param>
+        /// <exception cref="ArgumentException">
+        /// <paramref name="printRun"/> or any other typed value is default-constructed.
+        /// </exception>
+        /// <exception cref="ArgumentNullException"><paramref name="name"/> is null.</exception>
+        public CardDefinition(
+            CardId id,
+            string name,
+            SetId set,
+            Rarity rarity,
+            PrintRun printRun,
+            VariantDescriptor? variant = null,
+            AbstractCardId? abstractCard = null,
+            IReadOnlyList<Tag>? tags = null,
+            IReadOnlyList<CardId>? previousIds = null)
+            : this(id, name, set, rarity, variant, abstractCard, tags, previousIds, (PrintRun?)printRun)
+        {
+        }
+
+        private CardDefinition(
+            CardId id,
+            string name,
+            SetId set,
+            Rarity rarity,
+            VariantDescriptor? variant,
+            AbstractCardId? abstractCard,
+            IReadOnlyList<Tag>? tags,
+            IReadOnlyList<CardId>? previousIds,
+            PrintRun? printRun)
         {
             if (!id.HasValue)
             {
@@ -65,6 +107,11 @@ namespace Fortuitous.Cards
             if (abstractCard is { HasValue: false })
             {
                 throw new ArgumentException("Abstract card id must be initialised.", nameof(abstractCard));
+            }
+
+            if (printRun is { HasValue: false })
+            {
+                throw new ArgumentException("Print run must be initialised.", nameof(printRun));
             }
 
             if (tags is not null)
@@ -97,6 +144,7 @@ namespace Fortuitous.Cards
             AbstractCard = abstractCard;
             Tags = tags ?? Array.Empty<Tag>();
             PreviousIds = previousIds ?? Array.Empty<CardId>();
+            PrintRun = printRun;
         }
 
         /// <summary>This printing's id, unique across the catalogue.</summary>
@@ -124,6 +172,12 @@ namespace Fortuitous.Cards
         /// Ids this printing was formerly known by, flat and without chains (ARCHITECTURE.md §3.4).
         /// </summary>
         public IReadOnlyList<CardId> PreviousIds { get; }
+
+        /// <summary>
+        /// Whether copies are told apart, and how many exist. Null for an ordinary card, where one
+        /// copy is as good as another (ARCHITECTURE.md §2.4).
+        /// </summary>
+        public PrintRun? PrintRun { get; }
 
         /// <summary>Renders the printing as <c>Name (id)</c>.</summary>
         /// <returns>Text such as <c>Ember Moth (emberfall-001)</c>.</returns>
