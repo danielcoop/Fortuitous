@@ -64,69 +64,66 @@ git diff tests/Fortuitous.Tests/Golden/       # the determinism detector
 [CHANGELOG.md](../CHANGELOG.md) gets the version, the date, and — if the algorithm moved — that fact
 in its first line. Change `unreleased` to the release date.
 
-## 5. Pack
+## 5. Rehearse
+
+`.github/workflows/publish.yml` does the packing, the checking and the pushing. Run by hand it stops
+before the pushing:
 
 ```
-dotnet pack -c Release -o artifacts -p:ContinuousIntegrationBuild=true
+gh workflow run publish.yml
 ```
 
-`ContinuousIntegrationBuild` normalises source paths to repository-relative ones, which is what makes
-two builds of one commit byte-identical. It is deliberately off during ordinary development because
-it breaks stepping into local source, so a release build has to ask for it — CI sets it through
-`GITHUB_ACTIONS`.
+It runs the whole CI matrix, packs with `ContinuousIntegrationBuild` (repository-relative source
+paths, which is what makes two builds of one commit byte-identical), and then
+`scripts/Check-Packages.ps1` confirms, for each of the three runtime packages:
 
-## 6. Verify the artefacts before they leave the machine
-
-A `.nupkg` is a zip. Open it and confirm, for each of the three runtime packages:
-
-- `lib/netstandard2.1/<name>.dll`
-- `lib/netstandard2.1/<name>.xml` — **the XML docs.** `GenerateDocumentationFile` has produced them
-  since M6, which is not the same as shipping them
-- `README.md` — so the NuGet listing is not blank
-- a matching `.snupkg` containing `lib/netstandard2.1/<name>.pdb`
-- in the nuspec, a `<repository>` element whose `commit` is the SHA from step 1
+- the assembly and its **XML docs** under `lib/netstandard2.1/`. `GenerateDocumentationFile` has
+  produced them since M6, which is not the same as shipping them
+- `README.md`, so the NuGet listing is not blank
+- a matching `.snupkg` containing the pdb
+- the version, and the commit it was built from
 
 `Fortuitous.Generators` is an analyzer and looks different on purpose: the assembly is
 `analyzers/dotnet/cs/FortuitousGenerators.dll`, there is **no** `lib/` folder and no `.snupkg`, and the
 nuspec declares no dependencies. A `lib/` folder there would deploy the generator with every game.
 
-```powershell
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-[IO.Compression.ZipFile]::OpenRead("artifacts\Fortuitous.<version>.nupkg").Entries.FullName
-```
+Finally it builds and runs a new project from the four packages alone. The packages are attached to
+the run, to download and look at.
 
-Then install it somewhere clean and confirm it actually resolves:
+## 6. Tag, which publishes
 
-```
-dotnet new classlib -o /tmp/probe && cd /tmp/probe
-dotnet add package Fortuitous --version <version> --source <path-to>/artifacts --prerelease
-```
-
-## 7. Tag
-
-The tag names the commit the packages were built from — the same SHA now embedded in them.
+The tag names the commit the packages are built from, and pushing it starts the release:
 
 ```
 git tag -a v<version> -m "Fortuitous v<version>"
 git push origin v<version>
 ```
 
-## 8. Push the packages
+The workflow refuses a tag that does not match the version in `Directory.Build.props`, is not on
+`main`, or has no dated changelog entry. It then repeats step 5 and waits.
 
-Push the main package last: if a dependent package is on the feed before the thing it depends on,
-a consumer can hit a resolution failure in the gap.
+## 7. Approve
 
-```
-dotnet nuget push artifacts/Fortuitous.Json.<version>.nupkg      -s https://api.nuget.org/v3/index.json -k <key>
-dotnet nuget push artifacts/Fortuitous.Scenarios.<version>.nupkg -s https://api.nuget.org/v3/index.json -k <key>
-dotnet nuget push artifacts/Fortuitous.Generators.<version>.nupkg -s https://api.nuget.org/v3/index.json -k <key>
-dotnet nuget push artifacts/Fortuitous.<version>.nupkg           -s https://api.nuget.org/v3/index.json -k <key>
-```
-
-`.snupkg` files are pushed automatically alongside their `.nupkg` by `dotnet nuget push`.
+Open the run on GitHub, choose **Review deployments**, tick `nuget` and approve. The packages that
+were checked are the ones pushed, `Fortuitous` first, because `Json` and `Scenarios` depend on it.
 
 **A pushed version is permanent.** NuGet allows unlisting, never deletion or replacement. There is
-no fixing a bad package by pushing the same number again.
+no fixing a bad package by pushing the same number again. If only some of the four were pushed,
+**Re-run failed jobs** sends the rest.
+
+## 8. One-time setup
+
+There is no API key to store or leak. nuget.org trusts the workflow itself
+([Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)), which
+needs three things to exist:
+
+- **On nuget.org**, under your username → *Trusted Publishing*, a policy: repository owner
+  `danielcoop`, repository `Fortuitous`, workflow file `publish.yml` (the name alone), environment
+  `nuget`, allowed to push new packages and new versions matching `Fortuitous*`.
+- **On GitHub**, an environment named `nuget` with a **required reviewer**. The reviewer is the pause
+  in step 7; without one, pushing a tag publishes with no further question.
+- **On GitHub**, a repository variable `NUGET_USER` holding the nuget.org username, not the email
+  address.
 
 ## 9. After
 
