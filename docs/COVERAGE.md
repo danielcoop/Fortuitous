@@ -1,6 +1,6 @@
 # Code coverage
 
-Coverage is measured over **`Fortuitous`, `Fortuitous.Json`, `Fortuitous.Minting` and `Fortuitous.Storage`** — the packages
+Coverage is measured over **`Fortuitous`, `Fortuitous.Economy`, `Fortuitous.Json`, `Fortuitous.Minting` and `Fortuitous.Storage`** — the packages
 that carry rules or hold player data — and gated in CI against a floor. This document says how to run it, why the scope and
 the exclusions are what they are, and, more importantly, **what a coverage number cannot tell you
 about this library.**

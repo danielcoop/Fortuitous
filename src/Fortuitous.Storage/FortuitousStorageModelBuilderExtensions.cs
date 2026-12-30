@@ -55,14 +55,6 @@ public static class FortuitousStorageModelBuilderExtensions
 
         return modelBuilder;
 
-        void Id(PropertyBuilder<string> column)
-        {
-            column.HasMaxLength(MaximumKeyLength);
-
-            if (idCollation is not null)
-            {
-                column.UseCollation(idCollation);
-            }
-        }
+        void Id(PropertyBuilder<string> column) => column.IsId(idCollation);
     }
 }

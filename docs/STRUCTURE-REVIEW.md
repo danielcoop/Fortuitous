@@ -293,7 +293,7 @@ tooling of §7.2 shipping — which is the natural home for the writer if it eve
 > **Done 2026-12-14:** [GLOSSARY.md](GLOSSARY.md), and ARCHITECTURE §2.0 names `Catalogue` as the
 > aggregate root and lists its invariants.
 
-There is currently **one bounded context** — the collectible economy — and §1 draws its boundary
+There is currently **one bounded context** — collecting — and §1 draws its boundary
 explicitly, listing gameplay, trading, serial numbering and persistence as out of scope *with the
 optionality each preserves*. That is a context map written in prose. Context mapping as a formal
 exercise earns its keep when there are two contexts to map, which is `Fortuitous.Trading` or

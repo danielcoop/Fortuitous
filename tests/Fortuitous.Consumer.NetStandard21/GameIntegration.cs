@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Fortuitous.Cards;
 using Fortuitous.Collections;
+using Fortuitous.Economy;
 using Fortuitous.Json;
 using Fortuitous.Minting;
 using Fortuitous.Opening;
@@ -303,6 +304,62 @@ namespace Fortuitous.Consumer
             }
 
             return collection.Calls + CardCollections.Empty.GetOwned(Array.Empty<CardId>()).DistinctOwned;
+        }
+
+        /// <summary>Pays for a pack: a free one if there is one, and gems if not.</summary>
+        public Purse Pay(Purse purse, DateTimeOffset now)
+        {
+            var gems = new CurrencyId("gems");
+            var daily = new FreePackId("daily");
+            PriceList prices = new PriceListBuilder()
+                .FreePacks(daily, FreePackRule.Every(TimeSpan.FromHours(12), 2))
+                .Pack(_booster, AskGems)
+                .Build();
+
+            void AskGems(PackPriceBuilder pack) => pack.Free(daily).Price(gems, 5).Bundle(10, gems, 45);
+
+            PackQuote quote = prices.Quote(purse, _booster, now);
+
+            foreach (Price price in quote.Prices)
+            {
+                Console.WriteLine(price.Amount + " " + price.Currency);
+            }
+
+            foreach (BundlePrice bundle in quote.Bundles)
+            {
+                Console.WriteLine(bundle.Packs + " for " + bundle.Price.Amount);
+            }
+
+            foreach (FreePackSupply supply in purse.FreePacks)
+            {
+                Console.WriteLine(supply.Count + " at " + supply.AsOf);
+            }
+
+            try
+            {
+                return purse.Pay(prices, _booster, now, gems);
+            }
+            catch (NoFreePackException wait)
+            {
+                Console.WriteLine(wait.NextFreePackAt);
+            }
+            catch (InsufficientFundsException shortfall)
+            {
+                Console.WriteLine(shortfall.Needed - shortfall.Held);
+            }
+
+            return purse;
+        }
+
+        /// <summary>Reads prices from a file, buys ten packs, and ends the wait for a free one.</summary>
+        public Purse BuyTen(Purse purse, string pricesJson, DateTimeOffset now)
+        {
+            PriceList prices = JsonPrices.Read(pricesJson, new[] { _booster });
+
+            return purse
+                .PayForBundle(prices, _booster, 10, new CurrencyId("gems"))
+                .ShortenWait(prices, _booster, now, TimeSpan.FromHours(1))
+                .SkipWait(prices, _booster, now);
         }
 
         /// <summary>Numbers an opening's limited cards, keeping the ledger in the game's own save file.</summary>

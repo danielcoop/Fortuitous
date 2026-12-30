@@ -1,0 +1,97 @@
+# Public API of Fortuitous.Economy
+#
+# Everything listed here is a permanent v1 commitment. A line removed or
+# changed is a breaking change; a line added is a new commitment.
+# Regenerate with FORTUITOUS_REGENERATE_PUBLIC_API=1 once the change is intended.
+
+sealed class Fortuitous.Economy.BundlePrice
+    property Fortuitous.Economy.Price Price { get; }
+    property uint Packs { get; }
+    string ToString()
+
+sealed class Fortuitous.Economy.FreePackRule
+    property uint Limit { get; }
+    static Fortuitous.Economy.FreePackRule Daily(uint count, TimeSpan resetsAtUtc = default)
+    static Fortuitous.Economy.FreePackRule Every(TimeSpan interval, uint holdUpTo)
+    string ToString()
+
+sealed class Fortuitous.Economy.FreePackSupply
+    .ctor(Fortuitous.Economy.FreePackId id, uint count, DateTimeOffset asOf)
+    property DateTimeOffset AsOf { get; }
+    property Fortuitous.Economy.FreePackId Id { get; }
+    property uint Count { get; }
+    string ToString()
+
+sealed class Fortuitous.Economy.InsufficientFundsException : Exception
+    property Fortuitous.Economy.CurrencyId Currency { get; }
+    property long Held { get; }
+    property long Needed { get; }
+
+sealed class Fortuitous.Economy.NoFreePackException : Exception
+    property DateTimeOffset? NextFreePackAt { get; }
+    property string PackName { get; }
+
+sealed class Fortuitous.Economy.PackPriceBuilder
+    Fortuitous.Economy.PackPriceBuilder Bundle(uint packs, Fortuitous.Economy.CurrencyId currency, long amount)
+    Fortuitous.Economy.PackPriceBuilder Free(Fortuitous.Economy.FreePackId id)
+    Fortuitous.Economy.PackPriceBuilder Price(Fortuitous.Economy.CurrencyId currency, long amount)
+
+sealed class Fortuitous.Economy.PackQuote
+    property DateTimeOffset? NextFreePackAt { get; }
+    property IReadOnlyList<Fortuitous.Economy.BundlePrice> Bundles { get; }
+    property IReadOnlyList<Fortuitous.Economy.Price> Prices { get; }
+    property uint FreePacks { get; }
+    string ToString()
+
+sealed class Fortuitous.Economy.Price
+    property Fortuitous.Economy.CurrencyId Currency { get; }
+    property long Amount { get; }
+    string ToString()
+
+sealed class Fortuitous.Economy.PriceList
+    Fortuitous.Economy.PackQuote Quote(Fortuitous.Economy.Purse purse, Fortuitous.Packs.PackDefinition pack, DateTimeOffset now)
+
+sealed class Fortuitous.Economy.PriceListBuilder
+    .ctor()
+    Fortuitous.Economy.PriceList Build()
+    Fortuitous.Economy.PriceListBuilder FreePacks(Fortuitous.Economy.FreePackId id, Fortuitous.Economy.FreePackRule rule)
+    Fortuitous.Economy.PriceListBuilder Pack(Fortuitous.Packs.PackDefinition pack, Action<Fortuitous.Economy.PackPriceBuilder> terms)
+
+sealed class Fortuitous.Economy.Purse
+    Fortuitous.Economy.Purse Add(Fortuitous.Economy.CurrencyId currency, long amount)
+    Fortuitous.Economy.Purse Pay(Fortuitous.Economy.PriceList prices, Fortuitous.Packs.PackDefinition pack, DateTimeOffset now, Fortuitous.Economy.CurrencyId? payWith = default)
+    Fortuitous.Economy.Purse PayForBundle(Fortuitous.Economy.PriceList prices, Fortuitous.Packs.PackDefinition pack, uint packs, Fortuitous.Economy.CurrencyId payWith)
+    Fortuitous.Economy.Purse ShortenWait(Fortuitous.Economy.PriceList prices, Fortuitous.Packs.PackDefinition pack, DateTimeOffset now, TimeSpan by)
+    Fortuitous.Economy.Purse SkipWait(Fortuitous.Economy.PriceList prices, Fortuitous.Packs.PackDefinition pack, DateTimeOffset now)
+    Fortuitous.Economy.Purse Spend(Fortuitous.Economy.CurrencyId currency, long amount)
+    Fortuitous.Economy.Purse WithFreePacks(Fortuitous.Economy.FreePackSupply supply)
+    long BalanceOf(Fortuitous.Economy.CurrencyId currency)
+    property Fortuitous.Economy.Purse Empty { get; } (static)
+    property IReadOnlyList<Fortuitous.Economy.FreePackSupply> FreePacks { get; }
+    property IReadOnlyList<KeyValuePair<Fortuitous.Economy.CurrencyId, long>> Balances { get; }
+    static Fortuitous.Economy.Purse From(IEnumerable<KeyValuePair<Fortuitous.Economy.CurrencyId, long>> balances, IEnumerable<Fortuitous.Economy.FreePackSupply> freePacks)
+    string ToString()
+
+struct Fortuitous.Economy.CurrencyId : IComparable<Fortuitous.Economy.CurrencyId>, IEquatable<Fortuitous.Economy.CurrencyId>
+    .ctor(string value)
+    bool Equals(Fortuitous.Economy.CurrencyId other)
+    bool Equals(object obj)
+    int CompareTo(Fortuitous.Economy.CurrencyId other)
+    int GetHashCode()
+    property bool HasValue { get; }
+    property string Value { get; }
+    static bool op_Equality(Fortuitous.Economy.CurrencyId left, Fortuitous.Economy.CurrencyId right)
+    static bool op_Inequality(Fortuitous.Economy.CurrencyId left, Fortuitous.Economy.CurrencyId right)
+    string ToString()
+
+struct Fortuitous.Economy.FreePackId : IComparable<Fortuitous.Economy.FreePackId>, IEquatable<Fortuitous.Economy.FreePackId>
+    .ctor(string value)
+    bool Equals(Fortuitous.Economy.FreePackId other)
+    bool Equals(object obj)
+    int CompareTo(Fortuitous.Economy.FreePackId other)
+    int GetHashCode()
+    property bool HasValue { get; }
+    property string Value { get; }
+    static bool op_Equality(Fortuitous.Economy.FreePackId left, Fortuitous.Economy.FreePackId right)
+    static bool op_Inequality(Fortuitous.Economy.FreePackId left, Fortuitous.Economy.FreePackId right)
+    string ToString()

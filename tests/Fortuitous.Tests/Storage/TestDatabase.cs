@@ -50,5 +50,13 @@ internal sealed class TestDatabase : IDisposable
 
     internal DbContextOptions Options { get; }
 
+    /// <summary>A query for <c>SqlQueryRaw&lt;int&gt;</c>, which wants the column to be called Value.</summary>
+    internal static string CountSql(string table)
+    {
+        var quote = Kind == "mysql" ? '`' : '"';
+        var type = Kind == "mysql" ? "SIGNED" : "INTEGER";
+        return $"SELECT CAST(COUNT(*) AS {type}) AS {quote}Value{quote} FROM {quote}{table}{quote}";
+    }
+
     public void Dispose() => _sqlite?.Dispose();
 }

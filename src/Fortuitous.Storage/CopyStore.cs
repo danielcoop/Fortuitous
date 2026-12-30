@@ -69,7 +69,8 @@ public sealed class CopyStore
     /// </remarks>
     /// <param name="openingId">
     /// Your own id for this opening, up to 128 characters. Choose it before opening, and send the
-    /// same one when a request is retried.
+    /// same one when a request is retried. If you also give one to
+    /// <see cref="PlayerStore.SaveAsync(PlayerSnapshot, string, CancellationToken)"/>, give both the same.
     /// </param>
     /// <param name="playerId">Your own id for the player, up to 128 characters.</param>
     /// <param name="result">The opening.</param>
@@ -212,9 +213,22 @@ public sealed class CopyStore
 
     private async Task RecordOpeningAsync(string openingId, string playerId, CancellationToken cancellationToken)
     {
+        var openings = _context.Set<StoredOpening>();
+
+        // Saved a moment ago by PlayerStore, under this same id. A transaction always sees its own
+        // rows. Looking first rather than updating first matters on MySQL, where an update that finds
+        // nothing locks the gap, and two of those deadlock.
+        if (await openings.AnyAsync(row => row.OpeningId == openingId && row.PlayerId == playerId && row.AwaitsNumbers, cancellationToken).ConfigureAwait(false)
+            && await openings.Where(row => row.OpeningId == openingId && row.AwaitsNumbers)
+                .ExecuteUpdateAsync(set => set.SetProperty(row => row.AwaitsNumbers, false), cancellationToken).ConfigureAwait(false) > 0)
+        {
+            return;
+        }
+
         try
         {
-            await InsertAsync([new StoredOpening { OpeningId = openingId, PlayerId = playerId }], cancellationToken).ConfigureAwait(false);
+            var opening = new StoredOpening { OpeningId = openingId, PlayerId = playerId, AwaitsNumbers = false };
+            await InsertAsync([opening], cancellationToken).ConfigureAwait(false);
         }
         catch (DbUpdateException error) when (!WasCancelledByTheDatabase(error))
         {

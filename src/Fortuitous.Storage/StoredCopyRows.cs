@@ -19,12 +19,19 @@ internal sealed class StoredPrintRun
     public required byte[]? ShuffleKey { get; init; }
 }
 
-/// <summary>One opening that has been numbered, whether or not it held a numbered card.</summary>
+/// <summary>One opening that has been saved, numbered, or both.</summary>
 internal sealed class StoredOpening
 {
     public required string OpeningId { get; init; }
 
     public required string PlayerId { get; init; }
+
+    /// <summary>
+    /// Saved with its player and not numbered yet, so numbering it is the second half of the same
+    /// opening and not a repeat. False is the default a migration gives rows from before this existed,
+    /// and those have all been numbered.
+    /// </summary>
+    public required bool AwaitsNumbers { get; init; }
 }
 
 /// <summary>One numbered copy.</summary>

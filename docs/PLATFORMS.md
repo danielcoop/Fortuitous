@@ -85,7 +85,7 @@ their dependency closure into `Assets/Plugins`, builds an IL2CPP player with Hig
 it, and checks the opened cards against the desktop golden file. Done by hand, it is:
 
 1. Unity 2021.2+ (2022 LTS or newer recommended), any render pipeline.
-2. Drop `Fortuitous.dll`, `Fortuitous.Json.dll`, and `System.Text.Json.dll` with its transitive
+2. Drop `Fortuitous.dll`, `Fortuitous.Economy.dll`, `Fortuitous.Json.dll`, and `System.Text.Json.dll` with its transitive
    dependencies into `Assets/Plugins/`. NuGetForUnity handles the dependency closure; by hand you
    will need `System.Text.Encodings.Web` too.
 3. Player Settings → **Scripting Backend: IL2CPP**, **Managed Stripping Level: High**. Low stripping
