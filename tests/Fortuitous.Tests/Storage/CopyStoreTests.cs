@@ -5,25 +5,24 @@ using Fortuitous.Opening;
 using Fortuitous.Packs;
 using Fortuitous.Scenarios;
 using Fortuitous.Storage;
-using Fortuitous.Tests.Storage;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
-namespace Fortuitous.Tests.Minting;
+namespace Fortuitous.Tests.Storage;
 
 /// <summary>
 /// Numbering copies, against a real database. What matters is that no number is issued twice, a run
 /// never exceeds its size, and a refused opening leaves nothing behind. SQLite unless
 /// <see cref="TestDatabase"/> is told otherwise; CI runs all of this on PostgreSQL and MySQL too.
 /// </summary>
-public sealed class MinterTests : IDisposable
+public sealed class CopyStoreTests : IDisposable
 {
     private static readonly PrintRun Three = PrintRun.Limited(3);
 
     private readonly TestDatabase _database = new();
 
-    public MinterTests()
+    public CopyStoreTests()
     {
         using var context = NewContext();
         context.Database.EnsureCreated();
@@ -40,7 +39,7 @@ public sealed class MinterTests : IDisposable
     }
 
     /// <remarks>
-    /// The reason the package exists. Every request saves its player and takes a number, all at once,
+    /// The reason this class exists. Every request saves its player and takes a number, all at once,
     /// for far fewer copies than there are players. SQLite has a single connection here, so it takes
     /// them one at a time.
     /// </remarks>
@@ -59,7 +58,7 @@ public sealed class MinterTests : IDisposable
                     await Open(content, $"opening-{player}", $"player-{player}");
                     return true;
                 }
-                catch (Exception error) when (error is MintingConflictException or PlayerConflictException)
+                catch (PlayerConflictException)
                 {
                     // Start again.
                 }
@@ -88,22 +87,22 @@ public sealed class MinterTests : IDisposable
         Assert.Equal(size, granted.Count(won => won));
 
         await using var context = NewContext();
-        var minter = new Minter(context, content.Catalogue);
+        var numbers = new CopyStore(context, content.Catalogue);
         var store = new PlayerStore(context, content.Catalogue);
-        var numbers = new List<uint>();
+        var issued = new List<uint>();
 
         foreach (var player in requests)
         {
-            var copies = await minter.FindPlayerCopiesAsync($"player-{player}");
+            var copies = await numbers.FindPlayerCopiesAsync($"player-{player}");
             var owned = (await store.LoadAsync($"player-{player}")).Cards.Sum(card => card.Value);
 
             // The card and its number came together, or neither did.
             Assert.Equal(granted[player] ? 1 : 0, copies.Count);
             Assert.Equal(copies.Count, owned);
-            numbers.AddRange(copies.Select(copy => copy.Number));
+            issued.AddRange(copies.Select(copy => copy.Number));
         }
 
-        Assert.Equal(Enumerable.Range(1, size).Select(number => (uint)number), numbers.Order());
+        Assert.Equal(Enumerable.Range(1, size).Select(number => (uint)number), issued.Order());
     }
 
     /// <remarks>Half of them hold the two cards in the opposite order, which would deadlock if it were followed.</remarks>
@@ -155,12 +154,12 @@ public sealed class MinterTests : IDisposable
         Assert.Empty(await Open(content, "one", "ada"));
 
         await using var context = NewContext();
-        var minter = new Minter(context, content.Catalogue);
-        Assert.Empty(await minter.FindPlayerCopiesAsync("ada"));
+        var numbers = new CopyStore(context, content.Catalogue);
+        Assert.Empty(await numbers.FindPlayerCopiesAsync("ada"));
 
         // Seen, and held nothing: different from never seen.
-        Assert.Empty((await minter.FindOpeningAsync("one"))!);
-        Assert.Null(await minter.FindOpeningAsync("two"));
+        Assert.Empty((await numbers.FindOpeningAsync("one"))!);
+        Assert.Null(await numbers.FindOpeningAsync("two"));
     }
 
     [Fact]
@@ -186,7 +185,7 @@ public sealed class MinterTests : IDisposable
         await using (var context = NewContext())
         {
             await using var transaction = await context.Database.BeginTransactionAsync();
-            await new Minter(context, content.Catalogue).MintAsync("one", "ada", content.Open());
+            await new CopyStore(context, content.Catalogue).MintAsync("one", "ada", content.Open());
         }
 
         Assert.Equal(1u, Assert.Single(await Open(content, "one", "ada")).Number);
@@ -210,7 +209,7 @@ public sealed class MinterTests : IDisposable
 
         await using var after = NewContext();
         Assert.Equal(9, (await after.Wallets.SingleAsync()).Coins);
-        Assert.Equal("gold #1 of 3", Assert.Single((await new Minter(after, content.Catalogue).FindOpeningAsync("one"))!).ToString());
+        Assert.Equal("gold #1 of 3", Assert.Single((await new CopyStore(after, content.Catalogue).FindOpeningAsync("one"))!).ToString());
     }
 
     /// <remarks>Without a numbered card there is no copy to notice, only the opening itself.</remarks>
@@ -258,7 +257,7 @@ public sealed class MinterTests : IDisposable
 
         // Earlier copies are reported under the new id too.
         await using var context = NewContext();
-        var copies = await new Minter(context, renamed.Catalogue).FindPlayerCopiesAsync("ada");
+        var copies = await new CopyStore(context, renamed.Catalogue).FindPlayerCopiesAsync("ada");
         Assert.Equal(new[] { "gold-v2 #1 of 3", "gold-v2 #2 of 3" }, copies.Select(each => each.ToString()));
 
         await Assert.ThrowsAsync<PrintRunSoldOutException>(() => Open(renamed, "three", "ada"));
@@ -300,7 +299,7 @@ public sealed class MinterTests : IDisposable
         Assert.Empty(await Open(ordinary, "two", "ada"));
 
         await using var context = NewContext();
-        Assert.Equal("gold #1 of 3", Assert.Single(await new Minter(context, ordinary.Catalogue).FindPlayerCopiesAsync("ada")).ToString());
+        Assert.Equal("gold #1 of 3", Assert.Single(await new CopyStore(context, ordinary.Catalogue).FindPlayerCopiesAsync("ada")).ToString());
     }
 
     [Fact]
@@ -310,7 +309,7 @@ public sealed class MinterTests : IDisposable
 
         await using var context = NewContext();
         var other = new Content(null, goldId: "something-else");
-        Assert.Equal("gold #1 of 3", Assert.Single(await new Minter(context, other.Catalogue).FindPlayerCopiesAsync("ada")).ToString());
+        Assert.Equal("gold #1 of 3", Assert.Single(await new CopyStore(context, other.Catalogue).FindPlayerCopiesAsync("ada")).ToString());
     }
 
     [Fact]
@@ -321,7 +320,7 @@ public sealed class MinterTests : IDisposable
         Assert.Equal(1u, Assert.Single(await Open(new Content(Three, goldId: "GOLD"), "ONE", "Ada")).Number);
 
         await using var context = NewContext();
-        Assert.Equal("gold", Assert.Single(await new Minter(context, new Content(Three).Catalogue).FindPlayerCopiesAsync("ada")).Card.Value);
+        Assert.Equal("gold", Assert.Single(await new CopyStore(context, new Content(Three).Catalogue).FindPlayerCopiesAsync("ada")).Card.Value);
     }
 
     [Fact]
@@ -333,21 +332,21 @@ public sealed class MinterTests : IDisposable
         await context.Database.EnsureCreatedAsync();
 
         var content = new Content(Three);
-        var minter = new Minter(context, content.Catalogue);
+        var numbers = new CopyStore(context, content.Catalogue);
 
         await using (var transaction = await context.Database.BeginTransactionAsync())
         {
-            await minter.MintAsync("one", "ada", content.Open());
+            await numbers.MintAsync("one", "ada", content.Open());
             await transaction.CommitAsync();
         }
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => minter.FindPlayerCopiesAsync("Ada"));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => minter.FindOpeningAsync("ONE"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => numbers.FindPlayerCopiesAsync("Ada"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => numbers.FindOpeningAsync("ONE"));
 
         var shouting = new Content(Three, goldId: "GOLD");
         await using var second = await context.Database.BeginTransactionAsync();
         var error = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => new Minter(context, shouting.Catalogue).MintAsync("two", "ada", shouting.Open()));
+            () => new CopyStore(context, shouting.Catalogue).MintAsync("two", "ada", shouting.Open()));
         Assert.Contains("collation", error.Message);
     }
 
@@ -356,12 +355,12 @@ public sealed class MinterTests : IDisposable
     {
         var content = new Content(Three);
         await using var context = NewContext();
-        var minter = new Minter(context, content.Catalogue);
+        var numbers = new CopyStore(context, content.Catalogue);
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => minter.MintAsync("one", "ada", content.Open()));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => numbers.MintAsync("one", "ada", content.Open()));
 
         Assert.Contains("transaction", error.Message);
-        Assert.Null(await minter.FindOpeningAsync("one"));
+        Assert.Null(await numbers.FindOpeningAsync("one"));
     }
 
     [Fact]
@@ -378,7 +377,7 @@ public sealed class MinterTests : IDisposable
         await using var transaction = await context.Database.BeginTransactionAsync();
         context.Add(new Wallet { Id = 1, Coins = 99 });
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => new Minter(context, content.Catalogue).MintAsync("one", "ada", content.Open()));
+        await Assert.ThrowsAsync<DbUpdateException>(() => new CopyStore(context, content.Catalogue).MintAsync("one", "ada", content.Open()));
     }
 
     /// <remarks>40003 is "completion unknown", so it must not be reported as safe to try again.</remarks>
@@ -394,11 +393,11 @@ public sealed class MinterTests : IDisposable
         await using var context = new GameContext(options);
         await using var transaction = await context.Database.BeginTransactionAsync();
 
-        var error = await Record.ExceptionAsync(() => new Minter(context, content.Catalogue).MintAsync("one", "ada", content.Open()));
+        var error = await Record.ExceptionAsync(() => new CopyStore(context, content.Catalogue).MintAsync("one", "ada", content.Open()));
 
         if (isConflict)
         {
-            Assert.Equal("one", Assert.IsType<MintingConflictException>(error).OpeningId);
+            Assert.Equal("ada", Assert.IsType<PlayerConflictException>(error).PlayerId);
         }
         else
         {
@@ -425,7 +424,7 @@ public sealed class MinterTests : IDisposable
     {
         using var context = new BareContext(_database.Options);
 
-        var error = Assert.Throws<InvalidOperationException>(() => new Minter(context, new Content(Three).Catalogue));
+        var error = Assert.Throws<InvalidOperationException>(() => new CopyStore(context, new Content(Three).Catalogue));
 
         Assert.Contains("AddFortuitousMinting", error.Message);
     }
@@ -441,7 +440,7 @@ public sealed class MinterTests : IDisposable
                     await request(index);
                     return;
                 }
-                catch (Exception error) when (error is MintingConflictException or PlayerConflictException)
+                catch (PlayerConflictException)
                 {
                     // Start again.
                 }
@@ -476,7 +475,7 @@ public sealed class MinterTests : IDisposable
         var player = await store.LoadAsync(playerId);
         var result = content.Open(cards);
         await store.SaveAsync(player.Apply(result));
-        var copies = await new Minter(context, content.Catalogue).MintAsync(openingId, playerId, result);
+        var copies = await new CopyStore(context, content.Catalogue).MintAsync(openingId, playerId, result);
 
         await transaction.CommitAsync();
         return copies;
@@ -486,7 +485,7 @@ public sealed class MinterTests : IDisposable
     {
         await using var context = NewContext();
         await using var transaction = await context.Database.BeginTransactionAsync();
-        var copies = await new Minter(context, content.Catalogue).MintAsync(openingId, playerId, result ?? content.Open());
+        var copies = await new CopyStore(context, content.Catalogue).MintAsync(openingId, playerId, result ?? content.Open());
         await transaction.CommitAsync();
         return copies;
     }

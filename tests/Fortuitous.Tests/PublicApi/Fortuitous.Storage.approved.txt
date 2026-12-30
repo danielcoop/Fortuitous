@@ -4,6 +4,12 @@
 # changed is a breaking change; a line added is a new commitment.
 # Regenerate with FORTUITOUS_REGENERATE_PUBLIC_API=1 once the change is intended.
 
+sealed class Fortuitous.Storage.CopyStore
+    .ctor(Microsoft.EntityFrameworkCore.DbContext context, Fortuitous.Cards.Catalogue catalogue)
+    Task<IReadOnlyList<Fortuitous.Minting.MintedCopy>> FindOpeningAsync(string openingId, CancellationToken cancellationToken = default)
+    Task<IReadOnlyList<Fortuitous.Minting.MintedCopy>> FindPlayerCopiesAsync(string playerId, CancellationToken cancellationToken = default)
+    Task<IReadOnlyList<Fortuitous.Minting.MintedCopy>> MintAsync(string openingId, string playerId, Fortuitous.Opening.OpeningResult result, CancellationToken cancellationToken = default)
+
 sealed class Fortuitous.Storage.PlayerConflictException : Exception
     property string PlayerId { get; }
 
@@ -20,6 +26,9 @@ sealed class Fortuitous.Storage.PlayerStore
     .ctor(Microsoft.EntityFrameworkCore.DbContext context, Fortuitous.Cards.Catalogue catalogue)
     Task<Fortuitous.Storage.PlayerSnapshot> LoadAsync(string playerId, CancellationToken cancellationToken = default)
     Task<Fortuitous.Storage.PlayerSnapshot> SaveAsync(Fortuitous.Storage.PlayerSnapshot snapshot, CancellationToken cancellationToken = default)
+
+static class Fortuitous.Storage.FortuitousMintingModelBuilderExtensions
+    static Microsoft.EntityFrameworkCore.ModelBuilder AddFortuitousMinting(Microsoft.EntityFrameworkCore.ModelBuilder modelBuilder, string idCollation = default)
 
 static class Fortuitous.Storage.FortuitousStorageModelBuilderExtensions
     static Microsoft.EntityFrameworkCore.ModelBuilder AddFortuitousStorage(Microsoft.EntityFrameworkCore.ModelBuilder modelBuilder, string idCollation = default)

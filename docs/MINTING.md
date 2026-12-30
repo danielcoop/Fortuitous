@@ -1,13 +1,15 @@
 # Numbering copies
 
-`Fortuitous.Minting` gives each copy of a card its own number, such as **#47 of 500**, in your own EF
-Core `DbContext`. No number is issued twice, and a card limited to 500 stops at 500, however many
-players open packs at once. Every build is tested on **SQLite, PostgreSQL and MySQL**. It needs
-.NET 10, so it is for servers: **Unity and Godot cannot run it**.
+A card with a print run can give each copy its own number, such as **#47 of 500**. No number is issued
+twice, and a card limited to 500 stops at 500. There are two ways to do it, with the same rules:
 
-```
-dotnet add package Fortuitous.Minting --prerelease
-```
+| | Use | Runs on |
+|---|---|---|
+| **Players share a database** | `CopyStore`, in `Fortuitous.Storage` | .NET 10 |
+| **One player, one save file** | `CopyLedger`, in `Fortuitous.Minting` | `netstandard2.1`, the target Unity uses |
+
+**Only the first can promise 500 in the world.** A ledger in each player's save file counts to 500 in
+each save.
 
 Nothing here involves a blockchain. A number is a row in your database.
 
@@ -19,9 +21,16 @@ Nothing here involves a blockchain. A number is a row in your database.
 | `PrintRun.Unlimited` | Ignis #47 |
 | `PrintRun.Limited(500)` | Ignis #47 of 500 |
 
-Numbers go up in the order packs are committed, starting at #1.
+Numbers go up from #1, in the order packs are saved.
 
-## Setting it up
+## In a database
+
+`CopyStore` numbers copies in your own EF Core `DbContext`, however many players open packs at once.
+Every build is tested on **SQLite, PostgreSQL and MySQL**.
+
+```
+dotnet add package Fortuitous.Storage --prerelease
+```
 
 ```csharp
 protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -35,9 +44,12 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 `"utf8mb4_0900_bin"`. Then create a migration. It adds `FortuitousPrintRuns`, `FortuitousOpenings` and
 `FortuitousCopies`.
 
-## Opening a pack
+### Opening a pack
 
 ```csharp
+var store = new PlayerStore(db, catalogue);
+var numbers = new CopyStore(db, catalogue);
+
 await using var transaction = await db.Database.BeginTransactionAsync();
 
 var player = await store.LoadAsync(userId);
@@ -45,7 +57,7 @@ var result = PackOpener.Open(pack, player.CreateContext(), rng);
 
 wallet.Coins -= price;
 await store.SaveAsync(player.Apply(result));
-var copies = await minter.MintAsync(openingId, userId, result);
+var copies = await numbers.MintAsync(openingId, userId, result);
 
 await transaction.CommitAsync();    // the charge, the cards and the numbers, or none of them
 ```
@@ -60,15 +72,13 @@ await transaction.CommitAsync();    // the charge, the cards and the numbers, or
 If you turned on EF Core's automatic retries (`EnableRetryOnFailure`), it requires all of this to run
 inside `db.Database.CreateExecutionStrategy().ExecuteAsync(...)`.
 
-## What can go wrong
+### What can go wrong
 
 | Exception | It means | After rolling back |
 |---|---|---|
 | `PrintRunSoldOutException` | the pack held a limited card with none left | open again with a new seed |
 | `OpeningAlreadyMintedException` | this opening id was used before | show what `FindOpeningAsync` returns |
-| `MintingConflictException` | the database cancelled this to let another through | try again |
-
-`SaveAsync` can still throw `PlayerConflictException`, and the answer is the same as for the last one.
+| `PlayerConflictException` | another save got in the way, here or in `SaveAsync` | load, open and save again |
 
 **A pack does not know what is sold out**, so it can still draw it. Two things follow:
 
@@ -78,16 +88,39 @@ inside `db.Database.CreateExecutionStrategy().ExecuteAsync(...)`.
 - **If you publish your seeds, record the refused ones too.** Otherwise it can look as though you
   discarded results you did not like.
 
+## In a save file
+
+```
+dotnet add package Fortuitous.Minting --prerelease
+```
+
+```csharp
+var ledger = CopyLedger.From(savedCopies);              // or CopyLedger.Empty
+
+ledger = ledger.Mint(openingId, playerId, result);      // a new ledger; the old one is unchanged
+var copies = ledger.FindOpening(openingId);             // Ignis #47 of 500
+
+Save(ledger.Copies);                                    // however your game saves anything
+```
+
+- **Save every copy.** One left out looks as if it was never issued, and its number may come up again.
+- **The exceptions are the first two above.** Keep the ledger you had, and nothing has happened.
+- **An opening with no numbered card is not remembered,** so sending that one twice is not noticed.
+- **It has been compiled for Unity's profile, not run in Unity.**
+
 ## Things to know
 
 - **A print run cannot change once its first copy exists.** 500 becoming 5,000 breaks a promise to
-  whoever holds #47, so `MintAsync` refuses. There is no call for doing it on purpose.
+  whoever holds #47, so numbering refuses. There is no call for doing it on purpose.
 - **Removing the print run stops new numbers.** Copies already issued keep theirs.
 - **Renamed cards carry on** from the last number, through `previousIds`.
+
+In a database:
+
 - **A number is never reused**, even if the player who had it is deleted. Deleting a player from
   `FortuitousPlayers` leaves their numbered copies in place.
-- **The counts in `Fortuitous.Storage` stay.** The engine reads those, and numbers are kept beside
-  them. Cards saved before you added this package have a count and no number.
+- **The counts stay.** The engine reads those, and numbers are kept beside
+  them. Cards saved before you added these tables have a count and no number.
 - **`FortuitousOpenings` grows by one row per pack**, numbered cards or not. That row is what notices
   a request sent twice.
 - **Moving a copy to another player is not supported** (ROADMAP M18).

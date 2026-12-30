@@ -1,9 +1,10 @@
 using System.Data.Common;
 using Fortuitous.Cards;
+using Fortuitous.Minting;
 using Fortuitous.Opening;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fortuitous.Minting;
+namespace Fortuitous.Storage;
 
 /// <summary>
 /// Gives each copy of a card with a <see cref="PrintRun"/> its own number, through your
@@ -12,9 +13,10 @@ namespace Fortuitous.Minting;
 /// <remarks>
 /// Create one per <see cref="DbContext"/>, and like a <see cref="DbContext"/> do not share it
 /// between threads. The model needs
-/// <see cref="FortuitousMintingModelBuilderExtensions.AddFortuitousMinting"/>.
+/// <see cref="FortuitousMintingModelBuilderExtensions.AddFortuitousMinting"/>. For one player on
+/// one device, <see cref="CopyLedger"/> does the same without a database.
 /// </remarks>
-public sealed class Minter
+public sealed class CopyStore
 {
     private readonly DbContext _context;
     private readonly Catalogue _catalogue;
@@ -24,7 +26,7 @@ public sealed class Minter
     /// <param name="catalogue">Used to carry a renamed card's numbers on from where they were.</param>
     /// <exception cref="ArgumentNullException">Either argument is null.</exception>
     /// <exception cref="InvalidOperationException">The context's model has no minting tables.</exception>
-    public Minter(DbContext context, Catalogue catalogue)
+    public CopyStore(DbContext context, Catalogue catalogue)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(catalogue);
@@ -65,7 +67,7 @@ public sealed class Minter
     /// <exception cref="ArgumentException">An id is blank or too long.</exception>
     /// <exception cref="PrintRunSoldOutException">A limited card has too few numbers left.</exception>
     /// <exception cref="OpeningAlreadyMintedException">This opening id has been used before.</exception>
-    /// <exception cref="MintingConflictException">The database cancelled the transaction.</exception>
+    /// <exception cref="PlayerConflictException">The database cancelled the transaction to let another through.</exception>
     /// <exception cref="InvalidOperationException">
     /// No transaction is open, a print run's size has changed since its first copy was issued, or the
     /// database does not compare ids exactly.
@@ -140,7 +142,7 @@ public sealed class Minter
         }
         catch (Exception error) when (WasCancelledByTheDatabase(error))
         {
-            throw new MintingConflictException(openingId, error);
+            throw new PlayerConflictException(playerId, error);
         }
     }
 
@@ -356,11 +358,11 @@ public sealed class Minter
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text, parameter);
 
-        if (text.Length > FortuitousMintingModelBuilderExtensions.MaximumKeyLength)
+        if (text.Length > FortuitousStorageModelBuilderExtensions.MaximumKeyLength)
         {
             throw new ArgumentException(
                 $"{what} '{text}' is {text.Length} characters long. " +
-                $"The most that can be stored is {FortuitousMintingModelBuilderExtensions.MaximumKeyLength}.",
+                $"The most that can be stored is {FortuitousStorageModelBuilderExtensions.MaximumKeyLength}.",
                 parameter);
         }
     }

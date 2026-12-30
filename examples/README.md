@@ -23,7 +23,7 @@ dotnet run --project examples/01-hello-pack
 | 11 | [`11-blazor-pack-opening`](11-blazor-pack-opening) | A web front end: openings run on the server, revealed in 3D in the browser |
 | 12 | [`12-unity-pack-opening`](12-unity-pack-opening) | A Unity game: the library as plugin DLLs, an animated opening, an IL2CPP build |
 | 13 | [`13-saving-a-player`](13-saving-a-player) | `Fortuitous.Storage`: a player in a database, and two requests at once |
-| 14 | [`14-numbered-copies`](14-numbered-copies) | `Fortuitous.Minting`: Ignis #1 of 3, selling out, and a request sent twice |
+| 14 | [`14-numbered-copies`](14-numbered-copies) | Ignis #1 of 3: selling out, a request sent twice, and numbering without a database |
 
 01 through 08, 13 and 14 print and exit, so they are also readable as output. 09 is interactive. 10 runs a
 simulation and takes a minute. 11 is a web app. 12 is a Unity project, not a `dotnet` project:
@@ -75,7 +75,8 @@ looking for one thing in particular:
 | `OpeningResultAssert` (all of it), `OpeningAssertionException` | 08 |
 | `RecordingCardCollection` and N+1 detection | 08 |
 | `PlayerStore`, `PlayerSnapshot`, `PlayerConflictException` (`Fortuitous.Storage`) | 13, 14 |
-| `Minter`, `MintedCopy` and its exceptions (`Fortuitous.Minting`) | 14 |
+| `CopyStore` (`Fortuitous.Storage`) | 14 |
+| `CopyLedger`, `MintedCopy` and the two exceptions (`Fortuitous.Minting`) | 14 |
 | Consumer data in side tables (art, flavour text) | 09 |
 | Measuring pull rates against a published odds sheet | 08, 10 |
 

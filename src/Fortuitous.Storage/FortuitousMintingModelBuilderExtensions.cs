@@ -1,17 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Fortuitous.Minting;
+namespace Fortuitous.Storage;
 
 /// <summary>Adds the numbered-copy tables to a consumer's own <see cref="DbContext"/>.</summary>
 public static class FortuitousMintingModelBuilderExtensions
 {
-    // The same limit as Fortuitous.Storage, so that an id one accepts the other does too.
-    internal const int MaximumKeyLength = 128;
-
     /// <summary>
     /// Adds three tables: <c>FortuitousPrintRuns</c>, <c>FortuitousOpenings</c> and
-    /// <c>FortuitousCopies</c>. Call it from <c>OnModelCreating</c>, then create a migration.
+    /// <c>FortuitousCopies</c>, for <see cref="CopyStore"/>. Call it from <c>OnModelCreating</c>, then create a migration.
     /// </summary>
     /// <remarks>
     /// Fortuitous compares ids exactly, and MySQL and SQL Server by default do not. On those, name a
@@ -60,7 +57,7 @@ public static class FortuitousMintingModelBuilderExtensions
 
         void Id(PropertyBuilder<string> column)
         {
-            column.HasMaxLength(MaximumKeyLength);
+            column.HasMaxLength(FortuitousStorageModelBuilderExtensions.MaximumKeyLength);
 
             if (idCollation is not null)
             {

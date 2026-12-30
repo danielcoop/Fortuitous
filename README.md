@@ -197,7 +197,7 @@ dotnet run --project examples/01-hello-pack
 | 11 | [`11-blazor-pack-opening`](examples/11-blazor-pack-opening) | A Blazor web app: 3D pack opening, server-side openings |
 | 12 | [`12-unity-pack-opening`](examples/12-unity-pack-opening) | A Unity game: the library as plugin DLLs, an animated opening, an IL2CPP build |
 | 13 | [`13-saving-a-player`](examples/13-saving-a-player) | `Fortuitous.Storage`: a player in a database, and two requests at once |
-| 14 | [`14-numbered-copies`](examples/14-numbered-copies) | `Fortuitous.Minting`: Ignis #1 of 3, selling out, and a request sent twice |
+| 14 | [`14-numbered-copies`](examples/14-numbered-copies) | Ignis #1 of 3: selling out, a request sent twice, and numbering without a database |
 
 The interactive one is worth five minutes by hand:
 

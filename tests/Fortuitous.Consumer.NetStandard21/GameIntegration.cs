@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Fortuitous.Cards;
 using Fortuitous.Collections;
 using Fortuitous.Json;
+using Fortuitous.Minting;
 using Fortuitous.Opening;
 using Fortuitous.Packs;
 using Fortuitous.Randomness;
@@ -21,7 +22,7 @@ namespace Fortuitous.Consumer
     /// API that quietly requires something newer — a <c>record</c> in a signature, a generic-math
     /// constraint, an <c>init</c>-only setter a C# 8 caller cannot set.
     /// <para>
-    /// It touches all three shipped packages, because a game that can consume the engine but not
+    /// It touches every package a game can load, because a game that can consume the engine but not
     /// the content loader is a game hand-writing its own loader (§8).
     /// </para>
     /// </remarks>
@@ -302,6 +303,30 @@ namespace Fortuitous.Consumer
             }
 
             return collection.Calls + CardCollections.Empty.GetOwned(Array.Empty<CardId>()).DistinctOwned;
+        }
+
+        /// <summary>Numbers an opening's limited cards, keeping the ledger in the game's own save file.</summary>
+        public CopyLedger Number(CopyLedger ledger, string openingId, OpeningResult result)
+        {
+            try
+            {
+                ledger = CopyLedger.From(ledger.Copies).Mint(openingId, "me", result);
+            }
+            catch (PrintRunSoldOutException soldOut)
+            {
+                Console.WriteLine(soldOut.Card + " " + soldOut.RunSize);
+            }
+            catch (OpeningAlreadyMintedException repeated)
+            {
+                Console.WriteLine(repeated.OpeningId);
+            }
+
+            foreach (MintedCopy copy in ledger.FindOpening(openingId))
+            {
+                Console.WriteLine(copy.Card + " #" + copy.Number);
+            }
+
+            return ledger;
         }
 
         /// <summary>A game's own generator, such as one a console platform requires.</summary>

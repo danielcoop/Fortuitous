@@ -1,7 +1,7 @@
-namespace Fortuitous.Minting;
+namespace Fortuitous.Storage;
 
 // Internal, so the tables can change shape without breaking anyone's code. Consumers read copies
-// through MintedCopy.
+// through CopyStore.
 
 /// <summary>One numbered card, and how many of its numbers are gone.</summary>
 internal sealed class StoredPrintRun

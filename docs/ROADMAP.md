@@ -336,6 +336,7 @@ ARCHITECTURE §10's posture is that optimisation follows measurement.
 - [x] A pack holding a sold-out card is refused whole
 - [x] An opening sent twice is granted once
 - [x] A renamed card carries on; a changed run size is refused
+- [x] The rules need no database; the shared, safe version is `CopyStore` in `Fortuitous.Storage`
 
 **Unblocked by** M12, which declares that a print run exists at all.
 

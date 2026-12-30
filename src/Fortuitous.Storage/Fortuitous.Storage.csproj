@@ -7,7 +7,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
 
     <PackageId>Fortuitous.Storage</PackageId>
-    <Description>Save what a Fortuitous player owns: card counts and pity counters, in your own EF Core DbContext. Loads an immutable snapshot for the engine to read, applies openings to it, and saves them in one transaction with your own changes, refusing a save that would overwrite another one.</Description>
+    <Description>Save what a Fortuitous player owns, in your own EF Core DbContext: card counts, pity counters, and numbered copies of limited cards such as #47 of 500. Loads an immutable snapshot for the engine to read, applies openings to it, and saves them in one transaction with your own changes, refusing a save that would overwrite another one.</Description>
     <PackageTags>collectible;card-game;tcg;fortuitous;storage;persistence;efcore;entity-framework-core;gamedev</PackageTags>
   </PropertyGroup>
 
@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Fortuitous\Fortuitous.csproj" />
+    <ProjectReference Include="..\Fortuitous.Minting\Fortuitous.Minting.csproj" />
   </ItemGroup>
 
   <ItemGroup>

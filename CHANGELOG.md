@@ -11,6 +11,27 @@ one SemVer has no vocabulary for — are in [docs/VERSIONING.md](docs/VERSIONING
 
 ---
 
+## [Unreleased]
+
+The generator is still `xoshiro256**/1`. No existing seed opens a different pack.
+
+### Changed
+
+- **Breaking, for anyone using `Fortuitous.Minting` from `rc.3`: its EF Core half is now in
+  `Fortuitous.Storage`.** The tables are the same, so no migration is needed. To upgrade:
+  1. Reference `Fortuitous.Storage`, and add `using Fortuitous.Storage;`.
+  2. Replace `Minter` with `CopyStore`. Its methods are unchanged.
+  3. Replace `MintingConflictException` with `PlayerConflictException`.
+- **`Fortuitous.Minting` no longer needs .NET 10 or EF Core.** It targets `netstandard2.1`.
+
+### Added
+
+- **`CopyLedger`**, in `Fortuitous.Minting` — numbers copies with no database, for a game that keeps its
+  own save file. It counts to 500 in that save, not in the world
+  ([docs/MINTING.md](docs/MINTING.md)).
+
+---
+
 ## [1.0.0-rc.3] — 2026-12-30
 
 The generator is still `xoshiro256**/1`. No existing seed opens a different pack: only content that

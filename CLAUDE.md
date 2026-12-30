@@ -33,7 +33,7 @@ pwsh ./scripts/Check-Coverage.ps1
 
 # Storage tests use SQLite unless pointed at a server; CI runs them on PostgreSQL and MySQL.
 FORTUITOUS_TEST_DATABASE=postgres FORTUITOUS_TEST_CONNECTION="Host=...;Username=...;Password=..." \
-  dotnet test --filter "FullyQualifiedName~PlayerStoreTests|FullyQualifiedName~MinterTests"
+  dotnet test --filter "FullyQualifiedName~PlayerStoreTests|FullyQualifiedName~CopyStoreTests"
 
 # Performance baseline. Never run in CI: the machine is part of the measurement.
 # Without the filter the switcher stops and asks which benchmarks to run.
@@ -70,8 +70,8 @@ The `netstandard2.1` promise is checked rather than assumed: `tests/Fortuitous.C
 - `src/Fortuitous` (`netstandard2.1`) — domain model, builders, pack engine, PRNG. **One namespace per folder** (`Fortuitous.Cards`, `.Packs`, `.Opening`, `.Collections`, `.Randomness`; ARCHITECTURE §8.1) — a new type goes in the folder of the component it belongs to, and takes that folder's namespace. Files state their cross-component dependencies with explicit `using`s; there are no global usings for core namespaces.
 - `src/Fortuitous.Scenarios` (`netstandard2.1`) — scripted randomness and provenance assertions.
 - `src/Fortuitous.Json` (`netstandard2.1`) — versioned content schema, source-generated converters, loader/writer.
-- `src/Fortuitous.Storage` (`net10.0`, EF Core) — saves players in the consumer's own `DbContext` (`docs/STORAGE.md`). The rows are `internal` so the tables are not public API. It must stay a snapshot in, a versioned save out: never hand the engine a live query, never drop the version check, and never leave its rows tracked.
-- `src/Fortuitous.Minting` (`net10.0`, EF Core) — numbers the copies of a card with a `PrintRun` (`docs/MINTING.md`), as a second step after an opening and never inside one. A number is checked and taken in **one `UPDATE`**; never split it into a read and a write.
+- `src/Fortuitous.Storage` (`net10.0`, EF Core) — saves players, and numbered copies, in the consumer's own `DbContext` (`docs/STORAGE.md`). The rows are `internal` so the tables are not public API. It must stay a snapshot in, a versioned save out: never hand the engine a live query, never drop the version check, and never leave its rows tracked.
+- `src/Fortuitous.Minting` (`netstandard2.1`) — numbers the copies of a card with a `PrintRun` (`docs/MINTING.md`), as a second step after an opening and never inside one. `CopyLedger` is immutable and knows no database. `CopyStore`, in Storage, applies the same rules to a shared one: keep the two in step. There, a number is checked and taken in **one `UPDATE`**; never split it into a read and a write.
 - `src/Fortuitous.Generators` (`netstandard2.0`, assembly `FortuitousGenerators`) — a source generator turning a content document into typed constants (`docs/CONSTANTS.md`). It references none of the other packages and parses JSON itself, so the rule for a generated variant's id exists in both `ContentNames` and `ContentReader`; `GeneratedConstantsTests` holds them together. How it names things is a compatibility contract.
 - `tests/Fortuitous.Tests` (`net10.0`) — xUnit. Folders mirror `src/` (`Cards/`, `Packs/`, `Opening/`, `Randomness/`, `Json/`); `Golden/`, `PublicApi/` and `Guards/` hold the contract guards instead, which pin a contract rather than a behaviour and read files out of the working tree. Namespaces follow the folders; `TestContent` and `RepositoryPath` sit at the root so every folder sees them without a `using`. **Locate checked-in files with `RepositoryPath`, never `[CallerFilePath]`** — a deterministic build rewrites the latter to a `/_/` root and the file is not found, which fails on CI only.
 - `tests/Fortuitous.Consumer.NetStandard21` (`netstandard2.1`, C# 8) — compiles against the public API; asserts nothing, exists to fail to build.

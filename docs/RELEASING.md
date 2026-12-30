@@ -78,7 +78,7 @@ paths, which is what makes two builds of one commit byte-identical), and then
 `scripts/Check-Packages.ps1` confirms, for each of the five runtime packages:
 
 - the assembly and its **XML docs** under `lib/netstandard2.1/` (`lib/net10.0/`
-  for `Fortuitous.Storage` and `Fortuitous.Minting`). `GenerateDocumentationFile` has
+  for `Fortuitous.Storage`). `GenerateDocumentationFile` has
   produced them since M6, which is not the same as shipping them
 - `README.md`, so the NuGet listing is not blank
 - a matching `.snupkg` containing the pdb
@@ -106,8 +106,8 @@ The workflow refuses a tag that does not match the version in `Directory.Build.p
 ## 7. Approve
 
 Open the run on GitHub, choose **Review deployments**, tick `nuget` and approve. The packages that
-were checked are the ones pushed, `Fortuitous` first, because `Json`, `Scenarios`,
-`Storage` and `Minting` depend on it.
+were checked are the ones pushed, `Fortuitous` first, because the others depend on it,
+and `Minting` before `Storage`.
 
 **A pushed version is permanent.** NuGet allows unlisting, never deletion or replacement. There is
 no fixing a bad package by pushing the same number again. If only some of the six were pushed,
