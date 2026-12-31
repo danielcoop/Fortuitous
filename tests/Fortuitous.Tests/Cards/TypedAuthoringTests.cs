@@ -7,7 +7,7 @@ using Fortuitous.Scenarios;
 namespace Fortuitous.Tests.Cards;
 
 /// <summary>
-/// The typed authoring surface (ARCHITECTURE §13, 2026-12-25): a default-constructed value is
+/// The typed authoring surface (ARCHITECTURE §3.1): a default-constructed value is
 /// refused everywhere rather than read as "none", and a checked lookup names what is missing.
 /// </summary>
 public class TypedAuthoringTests

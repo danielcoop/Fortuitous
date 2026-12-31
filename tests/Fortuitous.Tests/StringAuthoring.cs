@@ -9,7 +9,7 @@ namespace Fortuitous.Tests;
 /// </summary>
 /// <remarks>
 /// <b>Test shorthand, and deliberately not something the library offers.</b> The shipped authoring
-/// API takes typed values only (ARCHITECTURE §13, 2026-12-25), because in a game a repeated string
+/// API takes typed values only (ARCHITECTURE §3.1), because in a game a repeated string
 /// is a typo waiting to happen. A test is the opposite case: its three-card catalogue is used
 /// once, a few lines away, and wrapping every name would bury what is being tested.
 /// <para>

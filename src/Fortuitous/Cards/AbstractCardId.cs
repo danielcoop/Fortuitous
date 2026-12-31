@@ -10,8 +10,8 @@ namespace Fortuitous.Cards
     /// A grouping key, not a reference to an entity: there is no abstract-card definition to
     /// dangle. Optional — content that never populates it costs nothing.
     /// <para>
-    /// <b>Stability is not guaranteed, and deliberately so (ARCHITECTURE.md §12 Q1, resolved
-    /// 2026-08-31).</b> <see cref="CardId"/> gets alias protection through
+    /// <b>Stability is not guaranteed, and deliberately so (ARCHITECTURE.md §2.3).</b>
+    /// <see cref="CardId"/> gets alias protection through
     /// <c>previousIds</c> because a card id is the key a consumer stores a collection under, so
     /// reusing one silently changes what a player owns. An abstract card id is never that key:
     /// core carries it, round-trips it through <c>Fortuitous.Json</c>, and never consults it —

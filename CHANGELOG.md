@@ -237,7 +237,7 @@ until a device has run it.
 ### Decisions worth knowing about
 
 - **`AbstractCardId` has an explicit documented non-guarantee** rather than alias machinery
-  (ARCHITECTURE §12 Q1). Aliases protect `CardId` because it is the key a collection is stored
+  (ARCHITECTURE §2.3). Aliases protect `CardId` because it is the key a collection is stored
   under; an abstract card id is never that key — core carries it and never consults it. A new
   `CaseOnlyAbstractCardCollision` diagnostic reports the one hazard that is identical in kind.
 - **Duplicate protection reshapes a pool once per pool per opening**, not once per slot — 58% of the

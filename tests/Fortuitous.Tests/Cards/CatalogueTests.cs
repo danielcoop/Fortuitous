@@ -111,7 +111,7 @@ public class CatalogueTests
     }
 
     /// <summary>
-    /// ARCHITECTURE §12 Q1, resolved: abstract card ids get a diagnostic, not alias machinery.
+    /// ARCHITECTURE §2.3: abstract card ids get a diagnostic, not alias machinery.
     /// </summary>
     /// <remarks>
     /// The hazard is identical in kind to the card-id version — ordinal comparison over a

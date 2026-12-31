@@ -224,11 +224,11 @@ namespace Fortuitous.Cards
         }
 
         /// <summary>
-        /// The same case-collision footgun, applied to abstract card ids (ARCHITECTURE.md §12 Q1).
+        /// The same case-collision footgun, applied to abstract card ids (ARCHITECTURE.md §2.3).
         /// </summary>
         /// <remarks>
-        /// <b>A diagnostic and not an error, and no alias machinery — that is the whole of Q1's
-        /// answer.</b> Aliases exist to protect <see cref="CardId"/> because a card id is the key
+        /// <b>A diagnostic and not an error, and no alias machinery — deliberately.</b>
+        /// Aliases exist to protect <see cref="CardId"/> because a card id is the key
         /// a consumer's collection is stored under, so reuse silently changes what a player owns.
         /// An abstract card id is never such a key: core carries it, round-trips it, and never
         /// consults it — there is no resolution, no filter axis, and no index over it. Reuse

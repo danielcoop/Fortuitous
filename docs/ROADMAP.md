@@ -3,7 +3,7 @@
 The engine is complete and the public API is frozen. The version is `1.0.0-rc.4`; `rc.1` was published on
 2026-12-30. Two things are left before `1.0.0`: the generator check in M9.1, and M10.
 
-Decisions and their reasons are in [ARCHITECTURE.md](ARCHITECTURE.md) §13. What each release changed is in
+Decisions and their reasons are in [ARCHITECTURE.md](ARCHITECTURE.md). What each release changed is in
 the [changelog](../CHANGELOG.md).
 
 | | Milestone | Status |

@@ -6,7 +6,7 @@ namespace Fortuitous.Tests.Guards;
 
 /// <summary>
 /// No public member of core or Scenarios takes or returns a raw string where a typed value
-/// belongs (ARCHITECTURE §13, 2026-12-25).
+/// belongs (ARCHITECTURE §3.1).
 /// </summary>
 /// <remarks>
 /// A string overload is easy to add for convenience and permanent once shipped, and one is enough
