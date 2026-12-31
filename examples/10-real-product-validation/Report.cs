@@ -139,7 +139,7 @@ internal static class Report
         Console.WriteLine(new string('=', 78));
         Console.WriteLine(passed
             ? "All published figures reproduced within tolerance."
-            : "One or more rows diverge — see docs/M5-FINDINGS.md.");
+            : "One or more rows diverge — see docs/REAL-PRODUCT-VALIDATION.md.");
         Console.WriteLine();
 
         return passed;

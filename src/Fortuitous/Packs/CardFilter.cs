@@ -24,7 +24,7 @@ namespace Fortuitous.Packs
     /// where 81 were wanted. A pool of non-foil commons is
     /// <c>Any.FromSet(blb).Rarity(common).WithoutVariant()</c>, and the foil slot that draws
     /// against it is <c>Any.FromSet(blb).Variant(foil)</c>. See
-    /// <see href="https://github.com/danielcoop/Fortuitous/blob/main/docs/M5-FINDINGS.md">M5-FINDINGS</see>.
+    /// <see href="https://github.com/danielcoop/Fortuitous/blob/main/docs/REAL-PRODUCT-VALIDATION.md">REAL-PRODUCT-VALIDATION</see>.
     /// </para>
     /// <para>
     /// <b>Tags are ORed, never ANDed.</b> <c>Tagged(spring, summer)</c> means either; there

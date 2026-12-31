@@ -12,7 +12,7 @@ What it does, and why the shape is what it is
 Scryfall is queried for `set:blb is:booster` — the printings that actually appear in a
 Bloomburrow Play Booster. Those become a Fortuitous content document (schema version 1).
 
-Two decisions are worth knowing about (see also docs/M5-FINDINGS.md):
+Two decisions are worth knowing about (see also docs/REAL-PRODUCT-VALIDATION.md):
 
 1. Basic lands are relabelled from Scryfall's "common" to "land". The publisher's printed
    rarity and the rarity a pack slot needs are not the same thing: basics are common on the

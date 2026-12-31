@@ -170,7 +170,7 @@ So by default **a pack can contain the same card twice**. Three common slots sha
 
 #### Drawing without replacement
 
-A pool can opt in to never dealing the same printing twice in one pack: `CardPoolBuilder.WithoutReplacement()`, or `"withoutReplacement": true` in JSON. Physical products need it. A *Bloomburrow* booster cannot contain the same common twice, while independent slots produced one in 23.2% of packs ([M5-FINDINGS.md](M5-FINDINGS.md)).
+A pool can opt in to never dealing the same printing twice in one pack: `CardPoolBuilder.WithoutReplacement()`, or `"withoutReplacement": true` in JSON. Physical products need it. A *Bloomburrow* booster cannot contain the same common twice, while independent slots produced one in 23.2% of packs ([REAL-PRODUCT-VALIDATION.md](REAL-PRODUCT-VALIDATION.md)).
 
 - **It reshapes the pool before the single roll.** Cards already dealt are removed, and the remaining odds are the authored ones over what is left. It takes no extra draws.
 - **It is opt-in** because it changes the result of every seed that draws from the pool.

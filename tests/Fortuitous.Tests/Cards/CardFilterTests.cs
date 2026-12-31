@@ -196,7 +196,7 @@ public class CardFilterTests
         }
     }
 
-    // --- Variant and tag axes (M5-FINDINGS) -----------------------
+    // --- Variant and tag axes (REAL-PRODUCT-VALIDATION) -----------------------
 
     /// <summary>
     /// The measurement that put these axes in M6: rarity alone reaches every foil too.
@@ -208,7 +208,7 @@ public class CardFilterTests
 
         var matched = CardFilter.Any.FromSet(TestContent.SetId).Rarity("common").SelectFrom(catalogue);
 
-        // Four printings for two cards. In a real set this was 162 for 81 (M5-FINDINGS).
+        // Four printings for two cards. In a real set this was 162 for 81 (REAL-PRODUCT-VALIDATION).
         Assert.Equal(
             new[] { "bulbasaur", "bulbasaur-foil", "charmander", "charmander-foil" },
             Ids(matched));

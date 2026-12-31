@@ -226,7 +226,7 @@ replacement, because a real booster cannot contain the same common twice; withou
 packs would.
 
 The results, and what a real product needs from its content, are in
-**[docs/M5-FINDINGS.md](../docs/M5-FINDINGS.md)**.
+**[docs/REAL-PRODUCT-VALIDATION.md](../docs/REAL-PRODUCT-VALIDATION.md)**.
 
 ### Regenerating the content
 

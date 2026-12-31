@@ -190,7 +190,7 @@ See the [examples](examples/README.md) for fifteen programs, including a web app
 - [Determinism](docs/DETERMINISM.md): what is guaranteed, and how to replay an opening
 - [Architecture](docs/ARCHITECTURE.md): design decisions, and what is deliberately left out
 - [Versioning](docs/VERSIONING.md): what can change between releases
-- [Benchmarks](docs/BENCHMARKS.md), [test coverage](docs/COVERAGE.md) and [validation against a real product](docs/M5-FINDINGS.md)
+- [Benchmarks](docs/BENCHMARKS.md), [test coverage](docs/COVERAGE.md) and [validation against a real product](docs/REAL-PRODUCT-VALIDATION.md)
 - [Roadmap](docs/ROADMAP.md), [changelog](CHANGELOG.md) and [release process](docs/RELEASING.md)
 
 ## Building from source

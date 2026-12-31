@@ -56,7 +56,7 @@ internal static class TestContent
     }
 
     /// <summary>
-    /// A set with foils and seasonal tags — the two axes a real product needs (M5-FINDINGS).
+    /// A set with foils and seasonal tags — the two axes a real product needs (REAL-PRODUCT-VALIDATION).
     /// </summary>
     /// <remarks>
     /// Deliberately shaped like the real product that exposed the gap: every foil is a separate

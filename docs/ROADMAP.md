@@ -13,7 +13,7 @@ the [changelog](../CHANGELOG.md).
 | M2 | Full pack engine: odds, pity, duplicate protection | ✅ Done |
 | M3 | Determinism hardening | ✅ Done |
 | M4 | `Fortuitous.Json` | ✅ Done |
-| M5 | Validation against a real product ([results](M5-FINDINGS.md)) | ✅ Done |
+| M5 | Validation against a real product ([results](REAL-PRODUCT-VALIDATION.md)) | ✅ Done |
 | M5.1 | Draw without replacement | ✅ Done |
 | M6 | API review and freeze | ✅ Done |
 | M7 | Reshape each pool once per opening ([benchmarks](BENCHMARKS.md)) | ✅ Done |
