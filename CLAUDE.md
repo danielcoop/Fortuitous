@@ -49,7 +49,7 @@ CI (`.github/workflows/ci.yml`) builds and tests in **Release**. `ContinuousInte
 
 No separate lint step: `Directory.Build.props` sets `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild` and `GenerateDocumentationFile` — so `dotnet build` enforces `.editorconfig` style rules, validates every `<see cref>`, and fails on an undocumented public member (CS1591).
 
-## Determinism discipline
+## Determinism rules
 
 Fortuitous promises *same seed + same content + same algorithm version + same context → same result* across processes, platforms, and machines. **The context counts**: duplicate protection reshapes a pool before the selection roll, so the same seed under a different collection is legitimately a different opening (ARCHITECTURE §5.1). The rules protecting that promise are in `CONTRIBUTING.md` and are **not** style preferences — violating them breaks the contract silently and passes every local test:
 
@@ -81,7 +81,7 @@ The `netstandard2.1` promise is checked rather than assumed: `tests/Fortuitous.C
 - `src/Fortuitous.Generators` (`netstandard2.0`, assembly `FortuitousGenerators`) — a source generator turning a content document into typed constants (`docs/CONSTANTS.md`). It references none of the other packages and parses JSON itself, so the rule for a generated variant's id exists in both `ContentNames` and `ContentReader`; `GeneratedConstantsTests` holds them together. How it names things is a compatibility contract.
 - `tests/Fortuitous.Tests` (`net10.0`) — xUnit. Folders mirror `src/` (`Cards/`, `Packs/`, `Opening/`, `Randomness/`, `Json/`); `Golden/`, `PublicApi/` and `Guards/` hold the contract guards instead, which pin a contract rather than a behaviour and read files out of the working tree. Namespaces follow the folders; `TestContent` and `RepositoryPath` sit at the root so every folder sees them without a `using`. **Locate checked-in files with `RepositoryPath`, never `[CallerFilePath]`** — a deterministic build rewrites the latter to a `/_/` root and the file is not found, which fails on CI only.
 - `tests/Fortuitous.Consumer.NetStandard21` (`netstandard2.1`, C# 8) — compiles against the public API; asserts nothing, exists to fail to build.
-- **No automated check runs in a game engine.** Example 12 is the Unity check, by the owner's decision (2026-12-31); it does not load JSON. Godot is supported by target but deliberately unverified — not a 1.0 gate (ARCHITECTURE §9).
+- **No automated check runs in a game engine.** Example 12 is the Unity check, by the owner's decision (2026-12-31); it does not load JSON. Godot is supported by target but untested (ARCHITECTURE §9).
 - `tests/Fortuitous.Benchmarks` (`net10.0`) — BenchmarkDotNet; baseline in `docs/BENCHMARKS.md`.
 - `examples/NN-name` (`net10.0`) — fifteen numbered example programs, `01-hello-pack` through `15-paying-for-packs`. Between them they exercise every public type in the shipped runtime assemblies; `examples/README.md` maps features to examples. 01–08 print and exit, 09 is interactive, 10 runs a simulation, 11 is a Blazor Server web app (three.js vendored in its `wwwroot`), and 12 is a Unity project — not in the solution; the editor builds the library into it on open (`Assets/Example/Editor/PluginSync`), and `Build.ps1` makes a player without the editor. Adding a public member means adding it to whichever example owns that feature.
 

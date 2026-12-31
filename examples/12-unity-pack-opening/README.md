@@ -1,4 +1,4 @@
-# 12 — Unity pack opening
+# 12: Unity pack opening
 
 A pack-opening game in Unity 6.7 (Universal Render Pipeline). Two sets of sixteen designs, each with
 a foil printing, sold in ten-card boosters: four commons, three uncommons and three rares, at least
@@ -56,41 +56,38 @@ and quits.
 | P | Duplicate protection on or off |
 | Space · Enter | Next pack |
 
-## Where the library is
+## How it uses the library
 
-All of it is in [`Assets/Example/Scripts/GameState.cs`](Assets/Example/Scripts/GameState.cs). The other
-scripts are presentation and never call Fortuitous.
+Packs are opened in [`Assets/Example/Scripts/GameState.cs`](Assets/Example/Scripts/GameState.cs), and the content is in
+[`GameContent.cs`](Assets/Example/Scripts/GameContent.cs). The other scripts only show the results.
 
-- **Plugin DLLs, not a package.** Unity does not read NuGet. The editor publishes
+- **The library is a set of plugin DLLs**, because Unity does not read NuGet packages. The editor publishes
   `src/Fortuitous.Json` into `Assets/Plugins/Fortuitous`, which brings `Fortuitous.dll` and the
   `System.Text.Json` closure with it. They load beside URP's own Burst and Collections packages
   without conflict. The game's scripts compile only once `FORTUITOUS_PLUGINS` is defined. The
   editor defines it after the copy, so a fresh clone never shows compile errors for missing DLLs
   (`Assets/Example/Editor/PluginSync`).
-- **Content is code-first** ([`GameContent.cs`](Assets/Example/Scripts/GameContent.cs)). Each set
+- **The content is written in C#.** Each set
   has six commons, five uncommons, three rares, two mythics and a secret art, and every one but the
   secret has a foil printing linked to it by `AbstractCardId`. A booster is ten slots: three
   commons and a foil common, two uncommons and a foil uncommon, and three rare slots. Each rare slot
   draws a foil one time in four and carries a two-tier `SlotUpgrade` chain, rare → mythic → secret,
   with a `PityRule` on each tier. Pools draw without replacement, so a booster never repeats a
   printing.
-- **What the library cannot say, and so the content does not.** "At least two foils" is two
-  dedicated foil slots: Fortuitous has no pack-wide rule (cross-slot constraints are excluded by
-  design), so the guarantee is built from slots. Without-replacement is per pool, so a card and its
-  own foil can share a booster. The three rare slots share their pity counters, which therefore
+- **The guarantee of two foils is made with two foil slots**, because Fortuitous has no rules that apply across a
+  whole pack. Drawing without replacement works per pool, so a card and its own foil can be in the same booster. The three rare slots share their pity counters, which therefore
   count rare slots, not packs.
 - **One `SeedSource`, one generator per opening.** Every opening gets a fresh
-  `Xoshiro256StarStar` seeded from the source. The source is the shared thing; a generator never is.
+  `Xoshiro256StarStar` seeded from the source. Only the source is shared.
 - **The collection is an `ICardCollection`**, read once per pool by the engine. Pity counters come
   in on the `OpeningContext` and go out on `UpdatedPityCounters`. The context carries a content id,
   and the HUD shows it with the seed and algorithm from the replay record.
-- **The pack is committed before the first card moves.** Reveal order, the build-up and the
-  "rarest last" of *reveal all* are presentation; nothing the player does during the reveal can
-  change what is in the pack.
-- **Rarity is a label.** `GameState.Rank` orders tiers by the catalogue's ladder for drama, and
-  decides for itself that the off-ladder `secret` tier is the most dramatic.
-- **Consumer data in a side table.** Card paintings, type lines and flavour live in
-  `CardDesigns.cs`, keyed by card id. Core never sees them.
+- **The pack is decided before the first card moves.** Nothing the player does during the reveal can change
+  what is in it.
+- **The game decides how exciting each rarity looks.** `GameState.Rank` follows the catalogue's ladder, and puts the
+  `secret` tier, which is not on the ladder, at the top.
+- **The art is kept outside the library.** Card paintings, type lines and flavour text are in `CardDesigns.cs`, keyed by
+  card id.
 
 ## Project files
 

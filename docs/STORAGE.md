@@ -61,8 +61,8 @@ await store.SaveAsync(player.Apply(result));    // both, or neither
 
 Two requests can load the same player, one miss short of a guarantee, and both grant it. So each
 player has a version, and the second save throws `PlayerConflictException` with nothing written.
-**Load again, open again, save again.** The refused opening was never stored, so it never happened;
-do not show its cards to the player before the save succeeds.
+**Load, open and save again.** The refused opening was not stored, so do not show its cards to the player
+until the save succeeds.
 
 The database can also cancel a save itself, when two block each other. That arrives as the same
 exception, with the same answer. If the save was inside a transaction of your own, roll that back and
@@ -73,7 +73,7 @@ commit.
 
 ## Things to know
 
-- **A database that ignores case is caught, not trusted.** If it answers with a different player than
+- **A database that ignores case cannot mix up two players.** If it answers with a different player than
   the one asked for, `LoadAsync` throws rather than handing over their cards.
 - **Player ids, card ids and pity counter keys can be up to 128 characters,** so that they fit a
   database key. Longer ones are refused by name.
@@ -82,8 +82,8 @@ commit.
 - **Cards removed from content are kept,** under the id they were saved with.
 - **Deleting a player's row in `FortuitousPlayers` deletes their cards and counters too.**
 - **Prices and free packs** are saved with the player if you call `AddFortuitousEconomy`
-  ([ECONOMY.md](ECONOMY.md)). It also lets `SaveAsync` take an id for the opening, so that a request sent
+  ([Prices and free packs](ECONOMY.md)). It also lets `SaveAsync` take an id for the opening, so that a request sent
   twice is saved once.
 - **`PlayerStore` keeps a count per printing, for limited cards too.** Which copy is #47, and stopping
-  at 500, is `CopyStore`, in this package ([MINTING.md](MINTING.md)). It has tables of its own, which you
+  at 500, is `CopyStore`, in this package ([Numbering copies](MINTING.md)). It has tables of its own, which you
   get only by calling `AddFortuitousMinting`.

@@ -2,7 +2,7 @@
 
 The engine is complete, the public API is frozen, and the version is `1.0.0`. Nothing below is scheduled.
 
-Decisions and their reasons are in [ARCHITECTURE.md](ARCHITECTURE.md). What each release changed is in
+Decisions and their reasons are in [Architecture](ARCHITECTURE.md). What each release changed is in
 the [changelog](../CHANGELOG.md).
 
 | | Milestone | Status |
@@ -21,7 +21,7 @@ the [changelog](../CHANGELOG.md).
 | M9.1 | Strongly typed authoring | ✅ Done |
 | M10 | Release `1.0.0` | ✅ Done |
 | M11 | Multi-tier upgrade slots | ✅ Done |
-| M12 | Print runs: cards limited to so many copies | ✅ Done |
+| M12 | Print runs: cards limited to a number of copies | ✅ Done |
 | M13 | Content manifest tooling | ⏸ Waiting |
 | M14 | `Fortuitous.Storage` | ✅ Done |
 | M15 | Verifiable openings | ⏸ Blocked on M13 |
@@ -35,36 +35,36 @@ Milestone numbers never change, because the code and the other docs refer to the
 
 ## Later
 
-### M13 — Content manifest tooling
+### M13: Content manifest tooling
 
 Compare two versions of a game's content and report undeclared changes, such as ids that were regenerated
 without recording the old ones. `OpeningContext.WithContentId` already records which content an opening
 used. Fingerprint scope is still undecided (ARCHITECTURE §12).
 
-### M15 — Verifiable openings
+### M15: Verifiable openings
 
 Publish a hash of the seed before an opening and reveal the seed afterwards, so that anyone can check the
 result. Needs M13's content hash, and an agreed format for saving a replay record.
 
-### M16 — Cheaper pool reshaping
+### M16: Cheaper pool reshaping
 
 An opening with duplicate protection costs about 25 times one without, which is the cost of building
-each reshaped pool once. Pools without replacement cost more, because they are rebuilt for each slot. Waiting on a measurement that shows it matters.
+each reshaped pool once. Pools without replacement cost more, because they are rebuilt for each slot. It is waiting for a
+measurement that shows it matters.
 
-### M18 — `Fortuitous.Trading`
+### M18: `Fortuitous.Trading`
 
 Moving copies between players, a marketplace, and locked copies. It would be a package, because core does
 not own changes to a collection. If ownership ever lives on a blockchain, the engine must still be handed a
 fixed snapshot: a live answer can change during an opening and break replay.
 
-### M19 — `Fortuitous.Play`
+### M19: `Fortuitous.Play`
 
-Gameplay. Possible only while a card stays plain data, which is worth protecting whether or not this is
-ever built.
+Gameplay, such as decks and turns. It is only possible while a card stays plain data.
 
-## Decided against for now
+## Not planned
 
 - **Turning duplicate protection off for one slot.** Protection describes the player, not the pack. It could
   be added later without breaking anyone, if a product needs it (ARCHITECTURE §4.2).
 - **A faster opening path with less detail.** An ordinary opening takes about 690 ns and 1.6 KB, so there is
-  nothing to gain ([BENCHMARKS.md](BENCHMARKS.md)).
+  nothing to gain ([Benchmarks](BENCHMARKS.md)).

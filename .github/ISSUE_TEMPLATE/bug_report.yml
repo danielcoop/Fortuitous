@@ -9,7 +9,7 @@ body:
         - **A pack can contain the same card twice**, unless its pool uses `WithoutReplacement()`.
         - **The same seed can open a different pack** if the player's collection, the pity counters or the content changed.
 
-        [Things that will surprise you](https://github.com/danielcoop/Fortuitous/blob/main/docs/GETTING-STARTED.md#8-things-that-will-surprise-you) has more.
+        [Common surprises](https://github.com/danielcoop/Fortuitous/blob/main/docs/GETTING-STARTED.md#common-surprises) has more.
   - type: textarea
     id: what-happened
     attributes:

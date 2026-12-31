@@ -33,7 +33,7 @@ as `GetHashCode` and `operator !=`. Testing those would raise the number and imp
 
 - **`Fortuitous.Scenarios`** contains assertion helpers for other people's tests, and this repository does
   not call them all.
-- **`Fortuitous.Consumer.NetStandard21`** only has to compile ([PLATFORMS.md](PLATFORMS.md)).
+- **`Fortuitous.Consumer.NetStandard21`** only has to compile ([Unity and Godot](PLATFORMS.md)).
 - **Generated code**, because the `System.Text.Json` generator writes thousands of lines this schema never
   reaches.
 

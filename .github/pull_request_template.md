@@ -13,4 +13,4 @@
 - [ ] If users will notice the change, `CHANGELOG.md` has an entry.
 
 If you changed how packs are opened, read the determinism rules in
-[CONTRIBUTING.md](https://github.com/danielcoop/Fortuitous/blob/main/CONTRIBUTING.md#the-determinism-discipline) first.
+[CONTRIBUTING.md](https://github.com/danielcoop/Fortuitous/blob/main/CONTRIBUTING.md#determinism-rules) first.
