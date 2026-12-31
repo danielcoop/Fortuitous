@@ -24,7 +24,7 @@ Console.WriteLine($"  {content.Catalogue.Cards.Count - foils} declared, {foils} 
 
 foreach (var diagnostic in content.Diagnostics)
 {
-    Console.WriteLine($"  content warning — {diagnostic}");
+    Console.WriteLine($"  content warning: {diagnostic}");
 }
 
 if (!content.TryGetPack("Bloomburrow Play Booster", out var booster))

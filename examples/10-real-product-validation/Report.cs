@@ -70,7 +70,7 @@ internal static class Report
             "reported");
 
         Console.WriteLine();
-        Console.WriteLine("Where nothing is published — reported, not judged");
+        Console.WriteLine("For information only, because these are not checked");
         Console.WriteLine(new string('-', 78));
 
         // This is not a mismatch. "1 traditional foil" is about the wildcard slot, and the foil
@@ -79,7 +79,7 @@ internal static class Report
         Info(
             "Foil printings per pack",
             $"{run.TotalFoils / (double)run.Packs:F4}",
-            "1 foil slot + 20% foil land — both published separately");
+            "1 foil slot + 20% foil land, both checked above");
 
         var averageRares = run.TotalRares / (double)run.Packs;
 
@@ -110,7 +110,7 @@ internal static class Report
         Console.WriteLine($"  draw makes it {uniformRareRate * 100:F1}%, so the real slots are weighted against rares.");
 
         Console.WriteLine();
-        Console.WriteLine("The structural property M5 could not reproduce");
+        Console.WriteLine("No repeated commons in a pack");
         Console.WriteLine(new string('-', 78));
 
         var duplicates = run.PacksWithDuplicateCommons / (double)run.Packs;
@@ -123,20 +123,15 @@ internal static class Report
         Console.WriteLine("  A real booster cannot deal the same common twice: commons come off a print");
         Console.WriteLine("  sheet, and duplicates occur only as manufacturing errors.");
         Console.WriteLine();
-        Console.WriteLine("  M5 measured 23.197% here, because slots draw independently by design");
-        Console.WriteLine("  (ARCHITECTURE 4.1) and 7 common slots over 81 commons is the birthday");
-        Console.WriteLine("  problem. That was the single largest behavioural gap M5 found, and it fired");
-        Console.WriteLine("  a trigger written down before the evidence arrived.");
-        Console.WriteLine();
-        Console.WriteLine("  M5.1 adopted the escape hatch 4.1 had specified and left unbuilt: the");
-        Console.WriteLine("  commons pool now sets withoutReplacement, and every published figure above");
-        Console.WriteLine("  still reproduces. The content changed; the engine's draw order did not.");
+        Console.WriteLine("  The common pool sets withoutReplacement, so one pack never repeats a common.");
+        Console.WriteLine("  Without that setting, 23.197% of packs would: slots draw independently");
+        Console.WriteLine("  (ARCHITECTURE 4.1), and there are 7 common slots over 81 commons.");
 
         Console.WriteLine();
         Console.WriteLine(new string('=', 78));
         Console.WriteLine(passed
             ? "All published figures reproduced within tolerance."
-            : "One or more rows diverge — see docs/REAL-PRODUCT-VALIDATION.md.");
+            : "One or more rows do not match. See docs/REAL-PRODUCT-VALIDATION.md.");
         Console.WriteLine();
 
         return passed;

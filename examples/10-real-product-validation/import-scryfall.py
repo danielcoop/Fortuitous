@@ -32,7 +32,7 @@ from collections import OrderedDict
 
 SET_CODE = "blb"
 SET_NAME = "Bloomburrow"
-USER_AGENT = "Fortuitous-M5/1.0"
+USER_AGENT = "Fortuitous-Example/1.0"
 
 # Seasonal full-art basics, collector numbers 262-281: five basics, four seasons each, in
 # collector-number order. Wizards publishes how often each season appears; those weights are in the
