@@ -2,13 +2,13 @@
 
 ## Supported versions
 
-Security fixes go into a new release of the latest version. Older versions and prereleases are not
-updated.
+Only the latest version gets security fixes, and each fix comes out as a new release. Older versions and
+prereleases are not updated.
 
 ## Report a vulnerability
 
-Please do not open a public issue.
-[Report it privately on GitHub](https://github.com/danielcoop/Fortuitous/security/advisories/new)
-instead. Only the maintainer can see the report.
+Please [report it privately on GitHub](https://github.com/danielcoop/Fortuitous/security/advisories/new)
+instead of opening a public issue. Only you and the maintainer will be able to see the report.
 
-Include the package and version, what an attacker could do, and the steps or code that show it.
+Say which package and version you're using and what an attacker could do. Include steps or code that
+show the problem.
