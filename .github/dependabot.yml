@@ -1,0 +1,47 @@
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+
+  # Only the tests and examples that use packages. The projects in src/ ask for the oldest version
+  # they work with, so that a consumer can choose a newer one.
+  - package-ecosystem: nuget
+    directories:
+      - /tests/Fortuitous.Tests
+      - /tests/Fortuitous.Benchmarks
+      - /examples/13-saving-a-player
+      - /examples/14-numbered-copies
+      - /examples/15-paying-for-packs
+    schedule:
+      interval: monthly
+    groups:
+      nuget:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      # The src/ projects use these, and Dependabot follows references into them. Unity needs the old
+      # compiler version (Fortuitous.Generators.csproj). Security updates are still offered.
+      - dependency-name: Microsoft.CodeAnalysis.CSharp
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: System.Text.Json
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: Microsoft.EntityFrameworkCore.Relational
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      # A new major version of EF Core needs a new .NET, and every database provider has to match.
+      - dependency-name: '*EntityFrameworkCore*'
+        update-types: ['version-update:semver-major']
