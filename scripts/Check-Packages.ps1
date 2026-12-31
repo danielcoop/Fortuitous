@@ -20,7 +20,7 @@
     The commit every package must say it was built from.
 
 .EXAMPLE
-    ./scripts/Check-Packages.ps1 -Directory artifacts/release -Version 1.0.0-rc.4 -Commit (git rev-parse HEAD)
+    ./scripts/Check-Packages.ps1 -Directory artifacts/release -Version 1.0.0 -Commit (git rev-parse HEAD)
 #>
 [CmdletBinding()]
 param(

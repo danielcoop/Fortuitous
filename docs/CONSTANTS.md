@@ -10,7 +10,7 @@ misspelling one: `new Rarity("mythc")` is a valid rarity. A generated constant c
 ## Setting it up
 
 ```
-dotnet add package Fortuitous.Generators --prerelease
+dotnet add package Fortuitous.Generators
 ```
 
 ```xml

@@ -124,14 +124,15 @@ needs three things to exist:
 ## 9. After
 
 - Confirm all seven listings render their README and show the correct license and repository link.
-- `dotnet add package Fortuitous --prerelease` from a machine that has never seen this repository.
+- `dotnet add package Fortuitous` from a machine that has never seen this repository. Add `--prerelease` for
+  a prerelease.
 - Open a GitHub release against the tag, with the changelog entry as its body.
 - Bump `VersionSuffix` in `Directory.Build.props` for the next prerelease, or clear it for the
   release.
 
 ---
 
-## Before the prerelease becomes 1.0.0
+## Before a release that is not a prerelease
 
 CI cannot check this:
 

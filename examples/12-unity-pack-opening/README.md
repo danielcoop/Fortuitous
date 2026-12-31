@@ -28,6 +28,13 @@ with `dotnet publish` and copies the DLLs into `Assets/Plugins/Fortuitous`. It d
 whenever the library source is newer than the DLLs. Then it makes the render pipeline asset and the
 scene, and opens the scene.
 
+If the game scripts stop compiling after you update the repository, the DLLs are too old for them, and
+Unity cannot replace them until the scripts compile. Run this from the repository root:
+
+```
+dotnet publish src/Fortuitous.Json -c Release -o examples/12-unity-pack-opening/Assets/Plugins/Fortuitous
+```
+
 To build a player without opening the editor (PowerShell; Windows has it built in):
 
 ```powershell

@@ -6,7 +6,7 @@
     Not needed to play the example in the editor: open the folder in Unity Hub and press Play. The
     editor fetches the library DLLs itself (Assets/Example/Editor/PluginSync).
 
-    This makes two batch passes. The first brings the library DLLs up to date and defines
+    This builds the library DLLs, then makes two batch passes. The first defines
     FORTUITOUS_PLUGINS, which switches the game scripts on; a define only takes effect in the
     next pass. The second builds the player into Build/Windows-IL2CPP, or Build/Windows-Mono with -Mono.
 
@@ -65,9 +65,15 @@ if (-not $Unity) {
 }
 
 $backendFolder = if ($Mono) { 'Windows-Mono' } else { 'Windows-IL2CPP' }
-Write-Host "1/2 Preparing the library DLLs with $Unity ..."
+# Before Unity starts, because it cannot update DLLs that are too old for the game scripts to compile.
+Write-Host '1/3 Building the library DLLs ...'
+$library = Join-Path $project '../../src/Fortuitous.Json'
+dotnet publish $library -c Release -o (Join-Path $project 'Assets/Plugins/Fortuitous') -nologo -v q
+if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed (exit $LASTEXITCODE)." }
+
+Write-Host "2/3 Preparing the project with $Unity ..."
 Invoke-Editor 'PluginSync.Prepare' (Join-Path $logs 'prepare.log')
-Write-Host "2/2 Building $backendFolder (several minutes the first time) ..."
+Write-Host "3/3 Building $backendFolder (several minutes the first time) ..."
 $backendArgs = @('-exampleBackend', $(if ($Mono) { 'mono' } else { 'il2cpp' }))
 Invoke-Editor 'Example12Build.Windows' (Join-Path $logs 'build.log') $backendArgs
 

@@ -11,6 +11,22 @@ Changelog](https://keepachangelog.com/en/1.1.0/), and the versioning rules are i
 
 ---
 
+## [1.0.0] — 2026-12-31
+
+The first stable release. The generator is still `xoshiro256**/1`, and no existing seed opens a different
+pack.
+
+The packages behave exactly as they did in `1.0.0-rc.4`. From here the public API follows
+[the versioning rules](docs/VERSIONING.md): nothing public is removed or changed before `2.0.0`.
+
+### Tested
+
+- `Fortuitous.Generators`, `Fortuitous.Json`, `Fortuitous.Minting` and `Fortuitous.Economy` in Unity
+  6000.7.0f1, in the editor and in a Windows IL2CPP build ([docs/PLATFORMS.md](docs/PLATFORMS.md)). Phones
+  and Godot have not been tested.
+
+---
+
 ## [1.0.0-rc.4] — 2026-12-30
 
 The generator is still `xoshiro256**/1`. No existing seed opens a different pack.
@@ -240,6 +256,7 @@ bug, since fixed, would have failed only on a device. The second is still true.
   describes the player, not the pack. It could be added later without breaking anyone.
 - **Individual copies are not tracked.** In v1 a collection is a count per printing.
 
+[1.0.0]: https://github.com/danielcoop/Fortuitous/releases/tag/v1.0.0
 [1.0.0-rc.4]: https://github.com/danielcoop/Fortuitous/releases/tag/v1.0.0-rc.4
 [1.0.0-rc.3]: https://github.com/danielcoop/Fortuitous/releases/tag/v1.0.0-rc.3
 [1.0.0-rc.2]: https://github.com/danielcoop/Fortuitous/releases/tag/v1.0.0-rc.2

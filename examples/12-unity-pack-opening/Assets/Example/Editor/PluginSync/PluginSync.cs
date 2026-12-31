@@ -95,7 +95,7 @@ public static class PluginSync
             return false;
         }
 
-        var newer = new[] { "Fortuitous", "Fortuitous.Json" }
+        var newer = new[] { "Fortuitous", "Fortuitous.Economy", "Fortuitous.Json" }
             .SelectMany(p => Directory.EnumerateFiles(Path.Combine(source, p), "*.*", SearchOption.AllDirectories))
             .Where(f => (f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".csproj", StringComparison.Ordinal))
                 && f.IndexOf($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal) < 0
