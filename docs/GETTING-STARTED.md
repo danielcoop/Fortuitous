@@ -1,6 +1,6 @@
 # Getting started
 
-The [README](../README.md) shows the shortest path from nothing to an opened pack. This guide
+The [README](https://github.com/danielcoop/Fortuitous#readme) shows the shortest path from nothing to an opened pack. This guide
 covers modelling a product you intend to ship, and the mistakes that are easy to make on the way.
 
 Read [DETERMINISM.md](DETERMINISM.md) before you persist a seed anywhere.

@@ -1,6 +1,6 @@
 # Validation against a real product
 
-[`examples/10-real-product-validation`](../examples/10-real-product-validation) models a *Bloomburrow* Play Booster (Magic: The Gathering, August 2024), opens 200,000 of them, and compares the results with the odds Wizards of the Coast publishes. **Every published figure is reproduced within tolerance.**
+[`examples/10-real-product-validation`](https://github.com/danielcoop/Fortuitous/tree/main/examples/10-real-product-validation) models a *Bloomburrow* Play Booster (Magic: The Gathering, August 2024), opens 200,000 of them, and compares the results with the odds Wizards of the Coast publishes. **Every published figure is reproduced within tolerance.**
 
 - **Card data:** [Scryfall](https://scryfall.com), `set:blb is:booster`. 261 playable printings (81 common, 100 uncommon, 60 rare, 20 mythic) and 20 seasonal full-art basic lands.
 - **Pack structure and odds:** ["Collecting Bloomburrow"](https://magic.wizards.com/en/news/feature/collecting-bloomburrow), Wizards of the Coast.

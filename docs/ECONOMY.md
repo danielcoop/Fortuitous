@@ -10,7 +10,8 @@ in your game's own currencies if not. It needs no database and never reads the c
 dotnet add package Fortuitous.Economy
 ```
 
-It targets `netstandard2.1`, which Unity uses. It has been compiled for that, not run in Unity.
+It targets `netstandard2.1`, which Unity uses. It has been run in Unity in the editor and in a Windows IL2CPP build
+([PLATFORMS.md](PLATFORMS.md)).
 
 ## Saying what packs cost
 
