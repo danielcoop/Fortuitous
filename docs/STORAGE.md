@@ -7,7 +7,7 @@ PostgreSQL and MySQL**. It is for servers and desktop apps:
 file instead.
 
 ```
-dotnet add package Fortuitous.Storage --prerelease
+dotnet add package Fortuitous.Storage
 ```
 
 ## Setting it up

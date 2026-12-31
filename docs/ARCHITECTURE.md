@@ -474,7 +474,6 @@ The decisions in force, newest first, with the date each was made. Replace a row
 
 | Date | Decision | Section |
 |---|---|---|
-| 2026-12-31 | `1.0.0` does not wait for a project outside this repository to use the library | [ROADMAP.md](ROADMAP.md) |
 | 2026-12-30 | `Fortuitous.Economy`: prices in the game's currencies and free packs, never real money | §8 |
 | 2026-12-30 | Copies can be numbered in order or shuffled; in order is the default | §8 |
 | 2026-12-30 | Numbering rules live in `Fortuitous.Minting`; the EF Core version lives in `Fortuitous.Storage` | §8 |

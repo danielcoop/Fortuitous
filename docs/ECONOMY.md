@@ -7,7 +7,7 @@ in your game's own currencies if not. It needs no database and never reads the c
 **It handles no real money.** Your game takes the payment, then adds what was bought.
 
 ```
-dotnet add package Fortuitous.Economy --prerelease
+dotnet add package Fortuitous.Economy
 ```
 
 It targets `netstandard2.1`, which Unity uses. It has been compiled for that, not run in Unity.

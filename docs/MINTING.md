@@ -44,7 +44,7 @@ ledger.Mint(openingId, playerId, result, shuffle: rng);   // in a save file
 Every build is tested on **SQLite, PostgreSQL and MySQL**.
 
 ```
-dotnet add package Fortuitous.Storage --prerelease
+dotnet add package Fortuitous.Storage
 ```
 
 ```csharp
@@ -107,7 +107,7 @@ inside `db.Database.CreateExecutionStrategy().ExecuteAsync(...)`.
 ## In a save file
 
 ```
-dotnet add package Fortuitous.Minting --prerelease
+dotnet add package Fortuitous.Minting
 ```
 
 ```csharp
