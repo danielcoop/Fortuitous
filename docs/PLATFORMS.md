@@ -64,11 +64,15 @@ either editor. The checks below are manual.
 
 ### Unity
 
-> **Last checked 2026-12-14: Unity 6000.7.0f1, IL2CPP, managed stripping High, Windows x64 player
-> (AMD Ryzen 9 5900X).** Content loaded from JSON through the source-generated serializer, and packs for
-> seeds 0–7 matched the desktop golden file card for card. The Mono backend passed too. **A phone has not
-> been run.** Android and iOS share the IL2CPP conversion from C# to C++, but not the CPU or OS.
-> `Fortuitous.Economy` and `Fortuitous.Minting` have been compiled for this profile, not run in Unity.
+> **Last checked 2026-12-31: Unity 6000.7.0f1, IL2CPP, managed stripping High, Windows x64 player,
+> with the `1.0.0-rc.4` packages.** It used constants from `Fortuitous.Generators`, loaded content and
+> prices from JSON, wrote the content and read it back, opened packs, numbered a copy with
+> `Fortuitous.Minting`, and paid with `Fortuitous.Economy`. The same check passed in the editor.
+>
+> On 2026-12-14, packs for seeds 0–7 matched the desktop golden file card for card, on IL2CPP and Mono.
+>
+> **A phone has not been run.** Android and iOS share the IL2CPP conversion from C# to C++, but not the
+> CPU or OS.
 
 [Example 12](../examples/12-unity-pack-opening/README.md) is the quickest check: it builds an IL2CPP player
 that opens packs with this commit's DLLs.

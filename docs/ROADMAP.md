@@ -1,7 +1,7 @@
 # Roadmap
 
 The engine is complete and the public API is frozen. The version is `1.0.0-rc.4`; `rc.1` was published on
-2026-12-30. Two things are left before `1.0.0`: the generator check in M9.1, and M10.
+2026-12-30. What is left before `1.0.0` is M10.
 
 Decisions and their reasons are in [ARCHITECTURE.md](ARCHITECTURE.md). What each release changed is in
 the [changelog](../CHANGELOG.md).
@@ -19,7 +19,7 @@ the [changelog](../CHANGELOG.md).
 | M7 | Reshape each pool once per opening ([benchmarks](BENCHMARKS.md)) | ✅ Done |
 | M8 | Release preparation, and publishing `rc.1` | ✅ Done |
 | M9 | Last breaking changes before `1.0.0` | ✅ Done |
-| M9.1 | Strongly typed authoring | 🚧 Built; the generator has not been run in Unity |
+| M9.1 | Strongly typed authoring | ✅ Done |
 | M10 | Tag `1.0.0` | ⬜ To do |
 | M11 | Multi-tier upgrade slots | ✅ Done |
 | M12 | Print runs: cards limited to so many copies | ✅ Done |
@@ -36,13 +36,9 @@ Milestone numbers never change, because the code and the other docs refer to the
 
 ## Before 1.0.0
 
-### M9.1 — Strongly typed authoring
-
-- [ ] Load the generator in a Unity editor ([CONSTANTS.md](CONSTANTS.md))
-
 ### M10 — Tag `1.0.0`
 
-- [x] A Unity IL2CPP build. Passed 2026-12-14 with Unity 6000.7.0f1, stripping High, Windows x64. It has
+- [x] A Unity IL2CPP build. Passed 2026-12-31 with Unity 6000.7.0f1, stripping High, Windows x64. It has
       not been run on a phone ([PLATFORMS.md](PLATFORMS.md))
 - [ ] One project outside this repository using the library
 - [ ] CI green on the commit that is tagged

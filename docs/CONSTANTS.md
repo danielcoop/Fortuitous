@@ -79,8 +79,8 @@ answered when the document loads.
 
 ## Unity
 
-> **Not yet run in Unity.** What follows is from Unity's documentation. The generator is built
-> against the compiler version Unity 6 asks for and emits C# 8, but no editor has loaded it yet.
+> **Checked 2026-12-31 in Unity 6000.7.0f1:** the `1.0.0-rc.4` package, set up as below, in the editor and
+> in a Windows IL2CPP build.
 
 Unity reads neither NuGet packages nor `AdditionalFiles`, so both halves are done by hand:
 

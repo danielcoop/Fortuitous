@@ -22,7 +22,7 @@
 
        1.0.0-rc.4 is a prerelease, so NuGet leaves it out of default listings and `dotnet add
        package` installs it only when asked for a prerelease. The API is frozen and a Unity
-       IL2CPP player build has passed (2026-12-14, docs/PLATFORMS.md), but nothing outside this
+       IL2CPP player build has passed (2026-12-31, docs/PLATFORMS.md), but nothing outside this
        repository has used the library yet. -->
   <PropertyGroup>
     <VersionPrefix>1.0.0</VersionPrefix>

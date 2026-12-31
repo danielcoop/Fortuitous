@@ -17,10 +17,9 @@
         { "id": "ember-020", "name": "Obsidian Colossus", "rarity": "rare",
           "previousIds": ["obsidian-giant"] },
 
-        // Variants are GENERATED here rather than written out by hand. Each becomes a separate
-        // printing sitting immediately after its base card, inheriting name, rarity, tags and
-        // abstract card — and never previousIds, which would make two printings claim one
-        // retired id.
+        // Variants are generated when the document loads. Each becomes a separate printing straight
+        // after its base card, with the same name, rarity, tags and abstract card. It never copies
+        // previousIds, because two printings would then claim one retired id.
         { "id": "ember-030", "name": "Ignis, the First Flame", "rarity": "mythic",
           "abstractCard": "ignis",
           "variants": [
