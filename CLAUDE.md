@@ -42,7 +42,7 @@ dotnet run -c Release --project tests/Fortuitous.Benchmarks -- --filter "*"
 
 CI (`.github/workflows/ci.yml`) builds and tests in **Release**. `ContinuousIntegrationBuild` (repository-relative source paths) switches on only when `GITHUB_ACTIONS=true`, and only for `src/` projects, so path-dependent behaviour cannot be reproduced locally without setting that variable.
 
-No separate lint step: `Directory.Build.props` sets `TreatWarningsAsErrors` and `EnforceCodeStyleInBuild`, and the seven shipped projects set `GenerateDocumentationFile` — so `dotnet build` enforces `.editorconfig` style rules, validates every `<see cref>`, and fails on an undocumented public member (CS1591).
+No separate lint step: `Directory.Build.props` sets `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild` and `GenerateDocumentationFile` — so `dotnet build` enforces `.editorconfig` style rules, validates every `<see cref>`, and fails on an undocumented public member (CS1591).
 
 ## Determinism discipline
 

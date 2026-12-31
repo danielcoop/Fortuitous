@@ -1,6 +1,5 @@
 using Fortuitous.Economy;
 using Fortuitous.Json;
-using Fortuitous.Packs;
 
 namespace Fortuitous.Tests.Json;
 

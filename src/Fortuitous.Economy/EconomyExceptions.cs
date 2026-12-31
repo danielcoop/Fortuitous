@@ -1,5 +1,3 @@
-using System;
-
 namespace Fortuitous.Economy
 {
     /// <summary>The player does not have enough of a currency. Nothing was taken.</summary>

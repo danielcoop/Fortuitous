@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace Fortuitous.Cards
+﻿namespace Fortuitous.Cards
 {
     /// <summary>
     /// Groups printings of the same abstract card, whether they are reprints in other sets or

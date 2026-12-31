@@ -1,4 +1,3 @@
-using Fortuitous.Cards;
 using Fortuitous.Examples.RealProduct;
 using Fortuitous.Json;
 using Fortuitous.Randomness;

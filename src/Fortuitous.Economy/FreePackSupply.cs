@@ -1,5 +1,3 @@
-using System;
-
 namespace Fortuitous.Economy
 {
     /// <summary>How many free packs a player held, and when that was true.</summary>

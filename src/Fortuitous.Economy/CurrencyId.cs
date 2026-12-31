@@ -1,5 +1,3 @@
-using System;
-
 namespace Fortuitous.Economy
 {
     /// <summary>Names one of the game's own currencies, such as coins or gems.</summary>

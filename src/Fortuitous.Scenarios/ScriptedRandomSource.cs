@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Fortuitous.Randomness;
 
 namespace Fortuitous.Scenarios

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Fortuitous.Cards;
 
 namespace Fortuitous.Collections

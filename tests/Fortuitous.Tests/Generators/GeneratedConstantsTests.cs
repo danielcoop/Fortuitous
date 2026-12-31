@@ -1,5 +1,4 @@
 using System.Reflection;
-using Fortuitous.Cards;
 using Fortuitous.Generators;
 using Fortuitous.Json;
 using Fortuitous.Packs;

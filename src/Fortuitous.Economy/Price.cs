@@ -1,5 +1,3 @@
-using System;
-
 namespace Fortuitous.Economy
 {
     /// <summary>An amount of one currency.</summary>

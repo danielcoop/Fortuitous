@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Fortuitous.Packs;
 
 namespace Fortuitous.Opening

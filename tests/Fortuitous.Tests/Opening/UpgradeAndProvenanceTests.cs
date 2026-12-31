@@ -1,4 +1,3 @@
-using Fortuitous.Cards;
 using Fortuitous.Opening;
 using Fortuitous.Packs;
 using Fortuitous.Randomness;

@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace Fortuitous.Economy
 {
     /// <summary>What opening a pack would cost one player right now.</summary>

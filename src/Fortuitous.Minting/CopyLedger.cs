@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Fortuitous.Cards;
 using Fortuitous.Opening;
 using Fortuitous.Randomness;

@@ -1,7 +1,5 @@
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
-using Fortuitous.Opening;
 
 namespace Fortuitous.Tests.Guards;
 

@@ -15,7 +15,7 @@ dotnet test --filter "FullyQualifiedName~DeterminismTests"
 dotnet run -c Release --project tests/Fortuitous.Benchmarks -- --filter "*"
 ```
 
-`dotnet build` is also the lint step. Warnings are errors, code style is enforced, every `<see cref>` must resolve, and a public member without documentation fails the build (CS1591).
+`dotnet build` is also the lint step. Warnings are errors, code style is enforced, every `<see cref>` must resolve, and an unnecessary `using` (IDE0005) or an undocumented public member of a package (CS1591) fails the build.
 
 ## The determinism discipline
 

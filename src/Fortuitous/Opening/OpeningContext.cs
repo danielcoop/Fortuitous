@@ -1,4 +1,3 @@
-using System;
 using Fortuitous.Collections;
 
 namespace Fortuitous.Opening

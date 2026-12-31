@@ -1,7 +1,4 @@
-using System.Collections.Generic;
 using System.Text.Json.Serialization;
-using Fortuitous.Cards;
-using Fortuitous.Packs;
 
 namespace Fortuitous.Json
 {

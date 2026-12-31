@@ -1,4 +1,3 @@
-using System;
 using Fortuitous.Randomness;
 
 namespace Fortuitous.Scenarios

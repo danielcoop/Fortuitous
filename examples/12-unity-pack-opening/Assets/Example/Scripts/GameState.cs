@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using Fortuitous.Cards;
@@ -6,7 +5,6 @@ using Fortuitous.Collections;
 using Fortuitous.Opening;
 using Fortuitous.Packs;
 using Fortuitous.Randomness;
-using UnityEngine;
 
 namespace PackOpening
 {

@@ -9,6 +9,11 @@
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- The build only reports unnecessary usings (IDE0005) when it also reads the XML docs. This
+         checks every <see cref> too. Only the shipped packages have to document every public
+         member and parameter (CS1591, CS1573). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn Condition="!$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src'))">$(NoWarn);CS1591;CS1573</NoWarn>
     <Authors>Daniel Cooper</Authors>
     <Copyright>Copyright (c) 2026 Daniel Cooper</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
