@@ -66,7 +66,7 @@ result. Needs M13's content hash, and an agreed format for saving a replay recor
 ### M16 — Cheaper pool reshaping
 
 An opening with duplicate protection costs about 25 times one without, which is the cost of building
-each reshaped pool once. Waiting on a measurement that shows it matters.
+each reshaped pool once. Pools without replacement cost more, because they are rebuilt for each slot. Waiting on a measurement that shows it matters.
 
 ### M18 — `Fortuitous.Trading`
 
