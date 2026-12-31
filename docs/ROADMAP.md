@@ -13,7 +13,7 @@ the [changelog](../CHANGELOG.md).
 | M2 | Full pack engine: odds, pity, duplicate protection | ✅ Done |
 | M3 | Determinism hardening | ✅ Done |
 | M4 | `Fortuitous.Json` | ✅ Done |
-| M5 | Validation against a real product ([findings](M5-FINDINGS.md)) | ✅ Done |
+| M5 | Validation against a real product ([results](M5-FINDINGS.md)) | ✅ Done |
 | M5.1 | Draw without replacement | ✅ Done |
 | M6 | API review and freeze | ✅ Done |
 | M7 | Reshape each pool once per opening ([benchmarks](BENCHMARKS.md)) | ✅ Done |
@@ -65,8 +65,8 @@ result. Needs M13's content hash, and an agreed format for saving a replay recor
 
 ### M16 — Cheaper pool reshaping
 
-An opening with duplicate protection costs about 21 times one without. M7 removed the repeated work, so the
-rest is the cost of building each reshaped pool once. Waiting on a measurement that shows it matters.
+An opening with duplicate protection costs about 22 times one without, which is the cost of building
+each reshaped pool once. Waiting on a measurement that shows it matters.
 
 ### M18 — `Fortuitous.Trading`
 
@@ -83,5 +83,5 @@ ever built.
 
 - **Turning duplicate protection off for one slot.** Protection describes the player, not the pack. It could
   be added later without breaking anyone, if a product needs it (ARCHITECTURE §4.2).
-- **A faster opening path with less detail.** An ordinary opening takes about 670 ns and 1.6 KB, so there is
+- **A faster opening path with less detail.** An ordinary opening takes about 640 ns and 1.6 KB, so there is
   nothing to gain ([BENCHMARKS.md](BENCHMARKS.md)).

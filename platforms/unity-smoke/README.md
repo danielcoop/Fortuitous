@@ -52,6 +52,10 @@ stripping level. Write them into ROADMAP M10 along with the commit.
 
 ## If it fails
 
+- **Unity refuses to build into the output folder.** It will not put an IL2CPP build in a folder that holds
+  a Mono one, so each backend has its own (`Build/Windows-IL2CPP`, `Build/Windows-Mono`).
+- **The IL2CPP module is missing and Unity Hub 4 has no command to add it.** The Unity CLI it installs does:
+  `%LOCALAPPDATA%\Packages\UnityTechnologies.UnityHub_*\LocalCache\Local\Unity\bin\unity.exe install-modules --editor-version 6000.7.0f1 -m windows-il2cpp`.
 - **The build fails importing a plugin, with "multiple precompiled assemblies".** A package in
   the project already ships one of the `System.*` DLLs. Delete the duplicate from
   `Assets/Plugins/Fortuitous`. This project's manifest is deliberately minimal to avoid it.
@@ -72,14 +76,6 @@ stripping level. Write them into ROADMAP M10 along with the commit.
   reflection-based JSON switched off, with zero trim warnings.
 - **Not run:** a phone. Android and iOS use the same IL2CPP conversion from C# to C++ that this
   build exercised, but they target a different CPU and OS.
-
-Two things the first IL2CPP run found:
-
-- Unity refuses to build IL2CPP into a folder that holds a Mono build, so each backend now has its
-  own output folder (`Build/Windows-IL2CPP`, `Build/Windows-Mono`).
-- Unity Hub 4 has no command-line module installer of its own. The Unity CLI it installs does,
-  inside the Hub's Store-app storage:
-  `%LOCALAPPDATA%\Packages\UnityTechnologies.UnityHub_*\LocalCache\Local\Unity\bin\unity.exe install-modules --editor-version 6000.7.0f1 -m windows-il2cpp`.
 
 ## Project files
 

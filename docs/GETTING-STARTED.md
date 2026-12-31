@@ -55,11 +55,11 @@ before shipping to a device.
 ## 2. The five types you need
 
 ```
-Catalogue        your cards and sets, validated at construction
-CardFilter       selects printings — by set, rarity, variant, tag
-CardPool         a weighted set of printings a slot can draw from
-PackDefinition   an ordered list of slots, each with a pool and an optional upgrade
-OpeningContext   the player: collection, pity counters, duplicate-protection policy
+Catalogue your cards and sets, validated at construction
+CardFilter selects printings — by set, rarity, variant, tag
+CardPool a weighted set of printings a slot can draw from
+PackDefinition an ordered list of slots, each with a pool and an optional upgrade
+OpeningContext the player: collection, pity counters, duplicate-protection policy
 ```
 
 And one function: `PackOpener.Open(pack, context, random) → OpeningResult`.
@@ -99,7 +99,7 @@ A card carries a **label**, not a pull probability. The pack decides how often t
 
 ```csharp
 var pack = builder
-    .AddSlots(7, "common",  builder.Pool("commons",  set.Rarity(Tier.Common)))
+    .AddSlots(7, "common", builder.Pool("commons", set.Rarity(Tier.Common)))
     .AddSlots(3, "uncommon", builder.Pool("uncommons", set.Rarity(Tier.Uncommon)))
     .AddSlot("rare", builder.Pool("rares", set.Rarity(Tier.Rare)),
         new SlotUpgrade(1, 7, mythics))
@@ -121,7 +121,7 @@ sometimes becomes a secret — and the odds sheet writes the second number **rel
 ```csharp
 // "1 in 8 rares is a mythic. 1 in 25 of those is a secret."
 var secret = new SlotUpgrade(1, 25, secrets, new PityRule(Pity.Secret, threshold: 200), null);
-var mythic = new SlotUpgrade(1, 8,  mythics, new PityRule(Pity.Mythic, threshold: 30), secret);
+var mythic = new SlotUpgrade(1, 8, mythics, new PityRule(Pity.Mythic, threshold: 30), secret);
 
 var pack = builder
     .AddSlots(10, "common", commons)
@@ -344,7 +344,7 @@ reports `DuplicateProtectionOutcome.Exhausted` on that card rather than failing.
 Two properties worth knowing:
 
 - It is **context-level**: it applies to every slot. "The rare slot is protected, commons are not"
-  is a real product shape and is not currently expressible.
+  is not supported.
 - It protects against what the player **already owned**, not against the pack in progress. Cards
   drawn earlier in the same pack do not count as owned for later slots.
 
@@ -394,7 +394,7 @@ thousand packs and compare the measured rates against the odds you published. It
 where every card and pool is valid but the overall rates are wrong.
 
 **Check whether published odds are per slot or per pack.** Comparing a pack-level measurement with a
-slot-level claim reports errors that do not exist. That example did so on its first run.
+slot-level claim reports errors that do not exist. 
 
 ## 8. Things that will surprise you
 

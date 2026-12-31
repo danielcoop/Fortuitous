@@ -74,8 +74,8 @@ paths, which is what makes two builds of one commit byte-identical), and then
 `scripts/Check-Packages.ps1` confirms, for each of the six runtime packages:
 
 - the assembly and its **XML docs** under `lib/netstandard2.1/` (`lib/net10.0/`
-  for `Fortuitous.Storage`). `GenerateDocumentationFile` has
-  produced them since M6, which is not the same as shipping them
+  for `Fortuitous.Storage`). Building
+  them is not the same as shipping them
 - `README.md` and `icon.png`, for the NuGet listing
 - a matching `.snupkg` containing the pdb
 - the version, and the commit it was built from
@@ -140,7 +140,7 @@ CI cannot check these:
 - **Somebody outside this repository has used the library.** Nobody has yet.
 - **The generator loads in a Unity editor** ([CONSTANTS.md](CONSTANTS.md)). Not yet tried.
 - **A Unity IL2CPP build passes on the release commit:** `platforms/unity-smoke/Run-UnitySmoke.ps1`. It
-  passed on 2026-12-14 on Windows x64. An earlier serialization bug passed every test and would have
-  failed only in a build like this ([PLATFORMS.md](PLATFORMS.md)).
+  last passed on 2026-12-14, on Windows x64. Serialization can break in a way that only a build like this
+  shows ([PLATFORMS.md](PLATFORMS.md)).
 
 Also confirm that the ARM64 jobs passed on the release commit.

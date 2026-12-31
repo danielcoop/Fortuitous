@@ -12,7 +12,7 @@ What it does, and why the shape is what it is
 Scryfall is queried for `set:blb is:booster` — the printings that actually appear in a
 Bloomburrow Play Booster. Those become a Fortuitous content document (schema version 1).
 
-Two decisions are worth knowing about, both recorded in docs/M5-FINDINGS.md:
+Two decisions are worth knowing about (see also docs/M5-FINDINGS.md):
 
 1. Basic lands are relabelled from Scryfall's "common" to "land". The publisher's printed
    rarity and the rarity a pack slot needs are not the same thing: basics are common on the
@@ -24,9 +24,8 @@ Two decisions are worth knowing about, both recorded in docs/M5-FINDINGS.md:
 2. Every pool is written as an explicit entry list rather than as a filter, even where a
    filter would read better. Foils are separate printings (ARCHITECTURE 2.2) and a generated
    foil inherits its base card's rarity, so a filter for `rarities: ["common"]` matches the
-   foil printings too. CardFilter has no variant axis, so there is no way to say "non-foil
-   commons" — the entries are enumerated here instead. This is the largest single piece of
-   model resistance M5 found.
+   foil printings too. A filter can exclude them with `WithoutVariant()`; listing the entries
+   shows exactly what each pool holds.
 """
 
 import json

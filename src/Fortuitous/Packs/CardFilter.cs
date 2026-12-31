@@ -20,12 +20,11 @@ namespace Fortuitous.Packs
     /// <para>
     /// <b>The variant axis is not optional in practice.</b> A generated foil is a separate
     /// printing that inherits its base card's rarity (§2.2), so a filter naming only
-    /// <c>common</c> matches the foil commons too — in a real set, M5 measured 162 matches
+    /// <c>common</c> matches the foil commons too — in a real set, 162 matches
     /// where 81 were wanted. A pool of non-foil commons is
     /// <c>Any.FromSet(blb).Rarity(common).WithoutVariant()</c>, and the foil slot that draws
     /// against it is <c>Any.FromSet(blb).Variant(foil)</c>. See
-    /// <see href="https://github.com/danielcoop/Fortuitous/blob/main/docs/M5-FINDINGS.md">M5-FINDINGS</see>,
-    /// Finding 2.
+    /// <see href="https://github.com/danielcoop/Fortuitous/blob/main/docs/M5-FINDINGS.md">M5-FINDINGS</see>.
     /// </para>
     /// <para>
     /// <b>Tags are ORed, never ANDed.</b> <c>Tagged(spring, summer)</c> means either; there

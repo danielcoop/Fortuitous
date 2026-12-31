@@ -35,14 +35,13 @@ as `GetHashCode` and `operator !=`. Testing those would raise the number and imp
   not call them all.
 - **`Fortuitous.Consumer.NetStandard21`** only has to compile ([PLATFORMS.md](PLATFORMS.md)).
 - **Generated code**, because the `System.Text.Json` generator writes thousands of lines this schema never
-  reaches. In August 2026, including it moved `Fortuitous.Json` from 87.52% of lines to 82.39%.
+  reaches.
 
 ## What coverage cannot show
 
-Coverage says whether a line ran, not whether it did the right thing. Between M4 and M6, `Fortuitous.Json`
-serialized by reflection instead of through its generated code. Every line ran and every test passed, but
-the package would have failed on its first IL2CPP build. A test that checks which serializer is in use
-now guards against it.
+Coverage says whether a line ran, not whether it did the right thing. For example, `Fortuitous.Json` could
+serialize by reflection instead of through its generated code with every line covered, and fail only in an
+IL2CPP build. A test checks which serializer is in use.
 
 Other checks protect what the library promises:
 

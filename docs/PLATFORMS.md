@@ -47,16 +47,11 @@ IL2CPP and Godot's AOT export strip the metadata that reflection-based serializa
 reflection path works in the editor and throws on the device, which is why ARCHITECTURE §9 makes source
 generation a design constraint.
 
-> **This regressed once, silently, and the test exists because of it.** `Fortuitous.Json` used to
-> configure `JsonSerializerOptions` with `TypeInfoResolver = Default`, in a static initializer on
-> the generated context itself. That initializer runs *before* the generator's lazy `Default` is
-> populated, so the resolver was assigned `null` — and `System.Text.Json` substitutes the
-> reflection-based `DefaultJsonTypeInfoResolver` on first use. Every test passed. Every round trip
-> was byte-identical. The package would have failed on the first IL2CPP build. Fixed in M6 by
-> putting every setting on `[JsonSourceGenerationOptions]` and naming the generated `JsonTypeInfo`
-> at the call site, which has no resolver left to lose.
+The fallback is silent. If an options object loses its generated resolver, `System.Text.Json` substitutes
+the reflection-based one on first use, and every desktop test still passes. So every setting goes on
+`[JsonSourceGenerationOptions]`, and each call names a generated `JsonTypeInfo`.
 
-Three tests now hold that line:
+Three tests check this:
 
 | Test | Checks |
 |---|---|
@@ -98,8 +93,7 @@ it, and checks the opened cards against the desktop golden file. Done by hand, i
 
 ### Godot — not verified
 
-**No Godot export is planned for `1.0.0`** (decided 2026-12-14: Unity is the engine users are
-expected on). `netstandard2.1` and the source-generated serializer are exactly what Godot's .NET 8
+**No Godot export is planned for `1.0.0`**, because Unity is the engine users are expected on. `netstandard2.1` and the source-generated serializer are exactly what Godot's .NET 8
 runtime and its AOT export need, so it should work. But nobody has run it, and this page will not
 claim more than that. The shared smoke check (`platforms/shared`) is engine-neutral: a Godot
 project that references it and calls `SmokeCheck.Run()` is the whole verification, if a Godot user

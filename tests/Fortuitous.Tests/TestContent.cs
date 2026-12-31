@@ -56,7 +56,7 @@ internal static class TestContent
     }
 
     /// <summary>
-    /// A set with foils and seasonal tags — the two axes M5 found missing (M5-FINDINGS 2 and 3).
+    /// A set with foils and seasonal tags — the two axes a real product needs (M5-FINDINGS).
     /// </summary>
     /// <remarks>
     /// Deliberately shaped like the real product that exposed the gap: every foil is a separate

@@ -94,9 +94,9 @@ namespace Fortuitous.Packs
         /// left".
         /// </para>
         /// <para>
-        /// Adopted on M5 evidence: a real booster cannot deal the same common twice, and
+        /// A real booster cannot deal the same common twice, and
         /// modelling one produced a duplicate common in 23.2% of packs. See
-        /// <c>docs/M5-FINDINGS.md</c>, Finding 1.
+        /// <c>docs/M5-FINDINGS.md</c>.
         /// </para>
         /// </remarks>
         public bool DrawsWithoutReplacement { get; }
