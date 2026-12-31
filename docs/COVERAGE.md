@@ -15,15 +15,16 @@ report. CI runs the same two commands.
 
 ## Current figures
 
-2026-12-31, 552 tests, generated code excluded:
+From CI on 2026-12-31, with 552 tests and generated code excluded. A Debug build on your machine can differ by
+about a percentage point.
 
 | Assembly | Line | Branch |
 |---|---:|---:|
-| `Fortuitous` | 88.93% | 80.04% |
-| `Fortuitous.Economy` | 100.00% | 95.34% |
-| `Fortuitous.Json` | 95.36% | 92.17% |
+| `Fortuitous` | 88.93% | 79.17% |
+| `Fortuitous.Economy` | 100.00% | 95.23% |
+| `Fortuitous.Json` | 95.69% | 91.48% |
 | `Fortuitous.Minting` | 100.00% | 100.00% |
-| `Fortuitous.Storage` | 99.73% | 97.29% |
+| `Fortuitous.Storage` | 98.03% | 98.09% |
 
 The floors guard against regression and are not a target. Lowering one is fine if the same commit says why,
 for example because code was deleted. Most uncovered lines in `Fortuitous` are small value-type members such
