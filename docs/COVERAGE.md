@@ -15,7 +15,7 @@ report. CI runs the same two commands.
 
 ## Current figures
 
-2026-12-30, 555 tests, generated code excluded:
+2026-12-31, 552 tests, generated code excluded:
 
 | Assembly | Line | Branch |
 |---|---:|---:|

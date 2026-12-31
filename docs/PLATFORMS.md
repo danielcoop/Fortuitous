@@ -68,17 +68,21 @@ below are manual.
 
 ### Unity
 
-> **Verified 2026-12-14: Unity 6000.7.0f1, IL2CPP, managed stripping High, Windows x64 player
-> (AMD Ryzen 9 5900X).** All six checks of `platforms/shared` pass. Content loads through the
-> source-generated serializer, and packs for seeds 0–7 match the desktop golden file card for card.
-> The Mono backend passes too. **A phone has not been run.** Android and iOS share the IL2CPP
-> conversion from C# to C++ that this build exercised, but not its CPU or OS.
+> **Last checked 2026-12-14: Unity 6000.7.0f1, IL2CPP, managed stripping High, Windows x64 player
+> (AMD Ryzen 9 5900X).** Content loaded from JSON through the source-generated serializer, and packs for
+> seeds 0–7 matched the desktop golden file card for card. The Mono backend passed too. **A phone has not
+> been run.** Android and iOS share the IL2CPP conversion from C# to C++, but not the CPU or OS.
 > `Fortuitous.Economy` and `Fortuitous.Minting` have been compiled for this profile, not run in Unity.
 
-A ready-made project does all of this in one command:
-[platforms/unity-smoke](../platforms/unity-smoke/README.md). It publishes this commit's DLLs and
-their dependency closure into `Assets/Plugins`, builds an IL2CPP player with High stripping, runs
-it, and checks the opened cards against the desktop golden file. Done by hand, it is:
+[Example 12](../examples/12-unity-pack-opening/README.md) is the quickest check: it builds an IL2CPP player
+that opens packs with this commit's DLLs.
+
+```powershell
+./examples/12-unity-pack-opening/Build.ps1 -Run
+```
+
+**It does not load JSON or compare its packs with expected ones.** If your game loads content from JSON,
+check that in a project of your own:
 
 1. Unity 2021.2+ (2022 LTS or newer recommended), any render pipeline.
 2. Drop `Fortuitous.dll`, `Fortuitous.Economy.dll`, `Fortuitous.Json.dll`, and `System.Text.Json.dll` with its transitive
@@ -95,9 +99,7 @@ it, and checks the opened cards against the desktop golden file. Done by hand, i
 
 **No Godot export is planned for `1.0.0`**, because Unity is the engine users are expected on. `netstandard2.1` and the source-generated serializer are exactly what Godot's .NET 8
 runtime and its AOT export need, so it should work. But nobody has run it, and this page will not
-claim more than that. The shared smoke check (`platforms/shared`) is engine-neutral: a Godot
-project that references it and calls `SmokeCheck.Run()` is the whole verification, if a Godot user
-needs one.
+claim more than that.
 
 ### When to run it
 

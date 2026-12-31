@@ -43,7 +43,7 @@ Milestone numbers never change, because the code and the other docs refer to the
 ### M10 — Tag `1.0.0`
 
 - [x] A Unity IL2CPP build. Passed 2026-12-14 with Unity 6000.7.0f1, stripping High, Windows x64. It has
-      not been run on a phone ([platforms/unity-smoke](../platforms/unity-smoke/README.md))
+      not been run on a phone ([PLATFORMS.md](PLATFORMS.md))
 - [ ] One project outside this repository using the library
 - [ ] CI green on the commit that is tagged
 - [ ] Tag `1.0.0` and clear `VersionSuffix`

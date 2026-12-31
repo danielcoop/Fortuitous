@@ -29,7 +29,7 @@ public class GeneratedConstantsTests
 {
     public static TheoryData<string, string, string> Documents => new()
     {
-        { nameof(AlphaContent), "platforms", "shared/alpha.json" },
+        { nameof(AlphaContent), "tests", "Fortuitous.Tests/Generators/alpha.json" },
         { nameof(BloomburrowContent), "examples", "10-real-product-validation/bloomburrow.json" },
     };
 
@@ -68,7 +68,7 @@ public class GeneratedConstantsTests
     [Fact]
     public void A_pack_authored_with_generated_constants_builds()
     {
-        var catalogue = JsonContent.Read(File.ReadAllText(RepositoryPath.Of("platforms", "shared", "alpha.json"))).Catalogue;
+        var catalogue = JsonContent.Read(File.ReadAllText(RepositoryPath.Of("tests", "Fortuitous.Tests", "Generators", "alpha.json"))).Catalogue;
         var alpha = CardFilter.Any.FromSet(AlphaContent.Sets.Alpha);
 
         var chase = new CardPoolBuilder(catalogue, "chase")

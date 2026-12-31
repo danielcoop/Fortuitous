@@ -139,8 +139,9 @@ CI cannot check these:
 
 - **Somebody outside this repository has used the library.** Nobody has yet.
 - **The generator loads in a Unity editor** ([CONSTANTS.md](CONSTANTS.md)). Not yet tried.
-- **A Unity IL2CPP build passes on the release commit:** `platforms/unity-smoke/Run-UnitySmoke.ps1`. It
-  last passed on 2026-12-14, on Windows x64. Serialization can break in a way that only a build like this
-  shows ([PLATFORMS.md](PLATFORMS.md)).
+- **The Unity example works as an IL2CPP build of the release commit:**
+  `examples/12-unity-pack-opening/Build.ps1 -Run`. It does not load JSON, which last passed in IL2CPP on
+  2026-12-14 ([PLATFORMS.md](PLATFORMS.md)). Check that again if `Fortuitous.Json` has changed how it
+  serializes.
 
 Also confirm that the ARM64 jobs passed on the release commit.
