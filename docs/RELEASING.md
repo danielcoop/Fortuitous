@@ -111,13 +111,16 @@ no fixing a bad package by pushing the same number again. If only some of the se
 
 There is no API key to store or leak. nuget.org trusts the workflow itself
 ([Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)), which
-needs three things to exist:
+needs these to exist:
 
 - **On nuget.org**, under your username → *Trusted Publishing*, a policy: repository owner
   `danielcoop`, repository `Fortuitous`, workflow file `publish.yml` (the name alone), environment
   `nuget`, allowed to push new packages and new versions matching `Fortuitous*`.
 - **On GitHub**, an environment named `nuget` with a **required reviewer**. The reviewer is the pause
-  in step 7; without one, pushing a tag publishes with no further question.
+  in step 7; without one, pushing a tag publishes with no further question. The environment accepts only
+  `v*` tags, so a workflow run on a branch cannot publish.
+- **On GitHub**, a tag ruleset that stops `v*` tags being moved or deleted. A tag pushed by mistake stays,
+  so check the version before pushing it.
 - **On GitHub**, a repository variable `NUGET_USER` holding the nuget.org username, not the email
   address.
 

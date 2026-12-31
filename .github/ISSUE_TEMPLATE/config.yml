@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Report a security problem
+    url: https://github.com/danielcoop/Fortuitous/security/advisories/new
+    about: Reports are private. Please do not open a public issue.
   - name: Getting started guide
     url: https://github.com/danielcoop/Fortuitous/blob/main/docs/GETTING-STARTED.md
     about: How to model a product, connect a player and test your content.
