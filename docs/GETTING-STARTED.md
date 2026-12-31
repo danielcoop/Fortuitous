@@ -358,8 +358,8 @@ foreach (var opened in result.Cards)      // slot order; core defines no reveal 
 You can use this for a reveal sequence, an analytics event or a "why did I get this?" screen. How it looks
 is up to you.
 
-To verify an opening later, save `result.ReplayRecord`. [What to persist in order to
-replay](DETERMINISM.md#3-what-to-persist-in-order-to-replay) lists everything to save.
+To verify an opening later, save `result.ReplayRecord`. [What to
+save](DETERMINISM.md#what-to-save) has the full list.
 
 ## Test your content
 

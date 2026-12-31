@@ -11,9 +11,9 @@ dotnet add package Fortuitous.Economy
 ```
 
 It targets `netstandard2.1`, which Unity uses. It has been run in Unity in the editor and in a Windows IL2CPP build
-([PLATFORMS.md](PLATFORMS.md)).
+([Unity and Godot](PLATFORMS.md)).
 
-## Saying what packs cost
+## Set prices
 
 ```csharp
 var prices = new PriceListBuilder()
@@ -35,7 +35,7 @@ var prices = new PriceListBuilder()
 - **The timer never restarts.** Using a pack 11 hours into a wait leaves one hour to go.
 - **Never rename the text of a `CurrencyId` or `FreePackId`.** Balances are saved under it.
 
-### In a JSON file
+### Prices in JSON
 
 `Fortuitous.Json` reads the same list from a file of its own, so prices can change without a new build:
 
@@ -63,7 +63,7 @@ var prices = JsonPrices.Read(File.ReadAllText("prices.json"), content.Packs);
 
 A mistake throws `JsonContentException`, which says where in the file it is.
 
-## Paying
+## Pay for a pack
 
 ```csharp
 if (await store.WasSavedAsync(openingId))
@@ -106,7 +106,7 @@ await store.SaveAsync(player, openingId);                       // all ten, or n
 
 A bundle is always paid for: it does not use free packs. The size must be one you gave a price for.
 
-## Ending the wait early
+## Shorten the wait
 
 ```csharp
 var purse = player.Purse.Spend(Gems, 2).SkipWait(prices, booster, now);
@@ -124,7 +124,7 @@ nothing.
 Both throw `InvalidOperationException` when the player already has all they can hold, so nobody pays for
 nothing.
 
-## Keeping a history
+## Purse history
 
 Turn it on where you set up the tables, then create a migration:
 
@@ -145,26 +145,26 @@ var history = await store.FindPurseHistoryAsync(userId);        // newest first,
 - **Free packs are listed when used**, not when they arrive.
 - **It only grows**, and starts empty. Deleting a player deletes their history.
 
-## Use your server's clock
+## Server time
 
 **Never use a time that the player's device sent.** Moving a phone's clock forward would give free packs.
 
 In a game with no server, nothing can prevent that. A clock moved *back* gains nothing.
 
-## Setting up the database
+## Set up the database
 
 ```csharp
 modelBuilder.AddFortuitousStorage();
 modelBuilder.AddFortuitousEconomy();
 ```
 
-Pass the same collation to both on MySQL ([STORAGE.md](STORAGE.md)), then create a migration. It adds
+Pass the same collation to both on MySQL ([Saving players](STORAGE.md)), then create a migration. It adds
 `FortuitousBalances`, `FortuitousFreePacks` and `FortuitousOpenings`.
 
 **With numbered cards,** save first and then number, with the same `openingId`, in one transaction
-([MINTING.md](MINTING.md)). If a card is sold out, rolling back returns the money and the free pack too.
+([Numbering copies](MINTING.md)). If a card is sold out, rolling back returns the money and the free pack too.
 
-## In a save file
+## Save files
 
 ```csharp
 purse = purse.Pay(prices, booster, now, Coins);

@@ -1,83 +1,65 @@
 # Versioning policy
 
-Fortuitous follows [SemVer 2.0](https://semver.org) with one extra rule, because the most disruptive
-change this library can make is one that SemVer would call a patch.
+Fortuitous follows [SemVer 2.0](https://semver.org), with one extra rule for changes to the random generator.
 
----
+## Changes to the generator
 
-## The rule SemVer does not cover
+**A change to `Xoshiro256StarStar.AlgorithmId` is always a major version.**
 
-**A change to `Xoshiro256StarStar.AlgorithmId` is a major version, whatever SemVer would permit.**
+If the generator's output changes, everyone's code still compiles and the public API is the same, so SemVer
+would allow a patch. But **every saved seed would stop reproducing its opening.** A player's replay would
+show different cards, and you could not check what was in a pack somebody paid for.
 
-Changing the generator's output sequence breaks no compilation, removes no member, and changes no
-signature. Every consumer's code builds. Nothing in the approved API listing moves. By the letter of
-SemVer it is a patch.
-
-But **every seed a consumer has saved stops reproducing its opening.** A player's replay shows different
-cards, and an audit of a paid pack cannot be answered. That is more disruptive than most breaking API
-changes.
-
-So:
+## Which number changes
 
 | Change | Version | Why |
 |---|---|---|
 | `AlgorithmId` changes, because the generator's sequence did | **Major** | Every persisted seed replays differently |
 | `RandomSource.NextBounded` rejection behaviour changes | **Major** | Consumes a different number of raw draws, so every later value shifts. It needs a new `AlgorithmId` too (ARCHITECTURE §5.2) |
-| Draw order changes: which draws are taken, or in what order | **Major** | Every later value shifts, as above (CONTRIBUTING §4) |
-| A shipped mechanic changes what a pool looks like at the selection roll | **Major** | Duplicate protection, pity, without-replacement. Same seed, different card |
+| Draw order changes: which draws are taken, or in what order | **Major** | Every later value shifts (CONTRIBUTING §4) |
+| A shipped mechanic changes what a pool looks like at the selection roll | **Major** | This covers duplicate protection, pity and drawing without replacement. The same seed gives a different card |
 | A new **opt-in** pool or slot property, off by default | **Minor** | Turning it on changes results; leaving it off changes nothing, and every existing golden file stays byte-identical |
-| A public type or member added | **Minor** | Additive to the approved listing, and permanent once shipped |
+| A public type or member added | **Minor** | Nothing breaks, but it cannot be removed later without a major version |
 | A public type or member removed or changed | **Major** | Breaks compilation |
-| `Fortuitous.Generators` names a constant differently for the same id | **Major** | Breaks compilation wherever the old name is used, and no approved listing moves. The rules are in [CONSTANTS.md](CONSTANTS.md) |
-| A `Fortuitous.Json` schema version bump | **Major** if old documents stop loading; **minor** if they still do | The schema is the committed contract, not the DTOs (§8). Adding one optional field, with older versions read unchanged, is minor |
-| A new `CatalogueDiagnostic` code | **Minor** | Diagnostics are non-fatal and additive; content that was valid stays valid |
+| `Fortuitous.Generators` names a constant differently for the same id | **Major** | Breaks compilation wherever the old name is used, and no approved listing moves. The rules are in [Typed constants](CONSTANTS.md) |
+| A `Fortuitous.Json` schema version bump | **Major** if old documents stop loading; **minor** if they still do | The promise covers the JSON format and not the C# classes behind it (ARCHITECTURE §8). Adding one optional field, with older versions read unchanged, is minor |
+| A new `CatalogueDiagnostic` code | **Minor** | A diagnostic does not stop content loading, so valid content stays valid |
 | Performance work with byte-identical golden files | **Patch** | Same results, less work |
 | Documentation, tests, benchmarks | **Patch** | |
 
-**The changelog says it first.** When a release changes the algorithm, that fact is the first line of
-the entry, where nobody skimming the release notes can miss it.
+When a release changes the algorithm, the first line of its changelog entry says so.
 
----
+## Checking for API changes
 
-## The approved API listing is the breaking-change detector
+`tests/Fortuitous.Tests/PublicApi/*.approved.txt` lists the public API of every shipped assembly, and a test
+fails if the API no longer matches. **Read the diff of these files before you choose a version number.**
 
-`tests/Fortuitous.Tests/PublicApi/*.approved.txt` pins the public surface of every shipped assembly
-and fails the build on any change to it. **Read its diff before choosing
-a version number.**
+- **Removed or changed line:** a major version. It breaks everyone who used that member.
+- **Added line:** a minor version. You cannot remove the member later without a major version, so decide
+  now whether it is worth having.
+- **No diff:** the API is the same. Behaviour may still have changed, and the golden files show that.
 
-- A line **removed or changed** → major. It breaks every consumer who used it.
-- A line **added** → minor, and permanent. An added member can never be withdrawn without a major,
-  so this diff is your last chance to decide whether it is worth it.
-- **No diff** → the API is unchanged. Behaviour may still have changed; the golden files show that.
-
-Regenerate the API listing and the golden files only on purpose:
+If the change is intended, regenerate the API listing or the golden files:
 
 ```
 FORTUITOUS_REGENERATE_PUBLIC_API=1 dotnet test    # then review the diff, commit, re-run clean
 FORTUITOUS_REGENERATE_GOLDEN=1 dotnet test
 ```
 
-Both rewrite the expectation from current behaviour and then **fail on purpose**, so a regeneration
-cannot pass unnoticed in the same run that caused it.
-
----
+Both replace the expected files with the current behaviour and then **fail on purpose**, so that you notice and
+review the change.
 
 ## Prerelease versions
 
-Prerelease identifiers sort below the release they
-precede, so `1.0.0-rc.1` < `1.0.0-rc.2` < `1.0.0`, and NuGet hides prereleases from default listings
-unless a consumer opts in.
+A prerelease sorts below its release, so `1.0.0-rc.1` < `1.0.0-rc.2` < `1.0.0`. NuGet hides prereleases unless
+you ask for them.
 
-Prereleases may fix a defect in a previous prerelease with a bumped suffix (`-rc.2`) rather than a
-new version prefix. The API listing still governs: a surface change during rc means the prefix moves
-too.
+A prerelease that fixes the one before it can change only the suffix, such as `-rc.2`. If the public API
+changes during a release candidate, the version before the suffix changes too.
 
----
+## Your content is not versioned
 
-## What a version number does not promise
-
-**A version match is not a determinism guarantee.** The contract is *same seed + same content + same
-algorithm version + same context* (ARCHITECTURE §5.1), and **content is not part of any version
-number Fortuitous publishes.** Two consumers on `Fortuitous 1.0.0` with different content get
-different openings from the same seed, correctly. Persist the content identity alongside the seed;
-see [DETERMINISM.md](DETERMINISM.md).
+**Using the same version of Fortuitous does not guarantee the same packs.** You also need the same seed, content
+and context (ARCHITECTURE §5.1), and Fortuitous's version number says nothing about your content. Two games on
+`Fortuitous 1.0.0` with different content get different packs from the same seed. Save an id for your content
+with each seed, as [the determinism guarantee](DETERMINISM.md) explains.

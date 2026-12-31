@@ -4,8 +4,8 @@
 into a typed constant. You stop writing ids by hand, autocomplete lists your cards, and removing a
 card from the document breaks the build at every line that still mentions it.
 
-The value types on their own stop you passing a set id where a rarity belongs. They cannot stop you
-misspelling one: `new Rarity("mythc")` is a valid rarity. A generated constant can.
+The value types already stop you passing a set id where a rarity belongs, but they cannot catch a misspelling,
+because `new Rarity("mythc")` is a valid rarity. With generated constants, a misspelling does not compile.
 
 ## Setting it up
 
@@ -63,7 +63,7 @@ name. The display name is in the documentation comment, so it still shows in aut
 that adding a card could silently point an existing constant at a different one.
 
 These rules are part of the package's contract: changing how a name is made breaks every consumer's
-build, so it is a major version ([VERSIONING.md](VERSIONING.md)).
+build, so it needs a major version ([Versioning policy](VERSIONING.md)).
 
 ## What it reports
 
@@ -74,8 +74,7 @@ build, so it is a major version ([VERSIONING.md](VERSIONING.md)).
 | `FORT003` | Warning | A name has no constant, and why |
 | `FORT004` | Error | The marked class cannot hold constants |
 
-It reads names and judges nothing else. Whether the content is *good* is still the loader's question,
-answered when the document loads.
+It only reads names. The loader checks the rest of the content when the document loads.
 
 ## Unity
 

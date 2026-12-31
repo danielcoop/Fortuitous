@@ -6,7 +6,7 @@ that carries it. They are grouped by component (ARCHITECTURE §8.1), in the orde
 When a new concept needs a name, add it here first. If a word here starts to mean two things, treat that
 as a problem with the design.
 
-## Cards — `Fortuitous.Cards`
+## Cards: `Fortuitous.Cards`
 
 | Term | Meaning | Type |
 |---|---|---|
@@ -25,7 +25,7 @@ as a problem with the design.
 | **Validation error** | Content that is wrong. The catalogue refuses to build | `CatalogueValidationException` |
 | **Diagnostic** | Content that is suspicious but legal, such as two ids differing only in case. The catalogue builds and reports it | `CatalogueDiagnostic` |
 
-## Packs — `Fortuitous.Packs`
+## Packs: `Fortuitous.Packs`
 
 | Term | Meaning | Type |
 |---|---|---|
@@ -42,13 +42,13 @@ as a problem with the design.
 | **Pity rule** | Forces an upgrade after a run of misses, counted per **counter key** | `PityRule` |
 | **Counter key** | Names a pity counter in the player's storage. It is saved data, so its text must never change | `PityCounterKey` |
 
-## Collections — `Fortuitous.Collections`
+## Collections: `Fortuitous.Collections`
 
 | Term | Meaning | Type |
 |---|---|---|
 | **Collection** | What a player owns: a count per printing. It does not say which copies | `ICardCollection`, `OwnedCards` |
 
-## Opening — `Fortuitous.Opening`
+## Opening: `Fortuitous.Opening`
 
 | Term | Meaning | Type |
 |---|---|---|
@@ -63,7 +63,7 @@ as a problem with the design.
 | **Owned entry** | One printing the opening read as owned, and how many copies. Part of the replay record | `OwnedEntry` |
 | **Content id** | The caller's name for the content an opening ran against. Recorded on the result, never read by selection | `OpeningContext.WithContentId` |
 
-## Randomness — `Fortuitous.Randomness`
+## Randomness: `Fortuitous.Randomness`
 
 | Term | Meaning | Type |
 |---|---|---|
@@ -79,11 +79,11 @@ as a problem with the design.
 |---|---|
 | **Determinism contract** | Same seed + same content + same algorithm version + same context → same result, on every platform (ARCHITECTURE §5.1) |
 | **Document** | A JSON content file. A **document error** (`JsonContentException`) means the file is wrong and names the path; a **validation error** means the content is wrong |
-| **Generated constant** | A typed value made at compile time from a name in a document, such as `Content.Cards.Mewtwo` ([CONSTANTS.md](CONSTANTS.md)) |
+| **Generated constant** | A typed value made at compile time from a name in a document, such as `Content.Cards.Mewtwo` ([Typed constants](CONSTANTS.md)) |
 | **Golden file** | A checked-in expected outcome. If one stops matching, determinism broke. Do not just regenerate it |
 | **Side table** | Consumer data such as art, stats or flavour text, kept outside core and keyed by `CardId` |
 
-## Economy — `Fortuitous.Economy`
+## Economy: `Fortuitous.Economy`
 
 | Term | Meaning | Type |
 |---|---|---|
@@ -94,7 +94,7 @@ as a problem with the design.
 | **Bundle** | Several of one pack for one price | `BundlePrice` |
 | **Purse history** | What changed in a player's purse, and why. Off unless asked for | `PurseHistoryEntry` |
 
-## Numbered copies — `Fortuitous.Minting` and `Fortuitous.Storage`
+## Numbered copies: `Fortuitous.Minting` and `Fortuitous.Storage`
 
 | Term | Meaning | Type |
 |---|---|---|
