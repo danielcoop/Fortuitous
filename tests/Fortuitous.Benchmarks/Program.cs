@@ -1,7 +1,7 @@
 using BenchmarkDotNet.Running;
 using Fortuitous.Benchmarks;
 
-// dotnet run -c Release --project benchmarks/Fortuitous.Benchmarks
+// dotnet run -c Release --project tests/Fortuitous.Benchmarks
 //
 // Results are the input to ARCHITECTURE §10's standing question — whether a low-allocation
 // opening path is worth building — and are recorded in docs/BENCHMARKS.md with the machine they

@@ -439,10 +439,10 @@ What the target costs:
 
 **Optimise only what has been measured.** [BENCHMARKS.md](BENCHMARKS.md) has the numbers.
 
-- **There is no low-allocation opening path.** An unprotected eleven-slot opening takes about 640 ns and 1.6 KB, so recording provenance costs almost nothing. If one were ever added, it would have to give identical results.
+- **There is no low-allocation opening path.** An unprotected eleven-slot opening takes about 690 ns and 1.6 KB, so recording provenance costs almost nothing. If one were ever added, it would have to give identical results.
 - **A reshaped pool is built once per opening and shared by every slot that draws from it.** This cannot change a result, because the reshape depends only on the pool, the policy and the ownership read. `ReshapedPoolCacheTests` compares it with the uncached path.
 - **Pools without replacement are never cached.** They change after every draw, so a cached one would deal the same card twice.
-- **Duplicate protection still costs about 22 times an unprotected opening**, from building each reshaped pool once. Making that cheaper needs its own measurement first (ROADMAP M16).
+- **Duplicate protection still costs about 25 times an unprotected opening**, from building each reshaped pool once. Making that cheaper needs its own measurement first (ROADMAP M16).
 
 ---
 

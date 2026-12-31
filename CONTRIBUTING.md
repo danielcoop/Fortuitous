@@ -12,7 +12,7 @@ dotnet test
 dotnet test --filter "FullyQualifiedName~DeterminismTests"
 
 # Performance baseline. Never run in CI, because the machine is part of the measurement.
-dotnet run -c Release --project benchmarks/Fortuitous.Benchmarks -- --filter "*"
+dotnet run -c Release --project tests/Fortuitous.Benchmarks -- --filter "*"
 ```
 
 `dotnet build` is also the lint step. Warnings are errors, code style is enforced, every `<see cref>` must resolve, and a public member without documentation fails the build (CS1591).
@@ -172,7 +172,7 @@ Two things are easy to break by accident:
 
 ### Benchmarks
 
-`benchmarks/Fortuitous.Benchmarks` is a **baseline, not a gate**. CI builds it but does not run it, because results depend on the machine.
+`tests/Fortuitous.Benchmarks` is a **baseline, not a gate**. CI builds it but does not run it, because results depend on the machine.
 
 Run it after any change to `DuplicateProtection`, `CardPool` construction, or the selection loop. Then update [docs/BENCHMARKS.md](docs/BENCHMARKS.md), replacing the table and the machine details together.
 

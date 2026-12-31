@@ -65,7 +65,7 @@ result. Needs M13's content hash, and an agreed format for saving a replay recor
 
 ### M16 — Cheaper pool reshaping
 
-An opening with duplicate protection costs about 22 times one without, which is the cost of building
+An opening with duplicate protection costs about 25 times one without, which is the cost of building
 each reshaped pool once. Waiting on a measurement that shows it matters.
 
 ### M18 — `Fortuitous.Trading`
@@ -83,5 +83,5 @@ ever built.
 
 - **Turning duplicate protection off for one slot.** Protection describes the player, not the pack. It could
   be added later without breaking anyone, if a product needs it (ARCHITECTURE §4.2).
-- **A faster opening path with less detail.** An ordinary opening takes about 640 ns and 1.6 KB, so there is
+- **A faster opening path with less detail.** An ordinary opening takes about 690 ns and 1.6 KB, so there is
   nothing to gain ([BENCHMARKS.md](BENCHMARKS.md)).
