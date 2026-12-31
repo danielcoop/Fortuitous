@@ -21,9 +21,9 @@ So:
 
 | Change | Version | Why |
 |---|---|---|
-| `AlgorithmId` bump — the generator's sequence changes | **Major** | Every persisted seed replays differently |
-| `RandomSource.NextBounded` rejection behaviour changes | **Major** | Consumes a different number of raw draws, so it reshapes every sequence downstream — this is why it bumps `AlgorithmId` (ARCHITECTURE §5.2) |
-| Draw order changes — which draws are taken, or in what order | **Major** | Same effect as the above, reached by a different route (CONTRIBUTING §4) |
+| `AlgorithmId` changes, because the generator's sequence did | **Major** | Every persisted seed replays differently |
+| `RandomSource.NextBounded` rejection behaviour changes | **Major** | Consumes a different number of raw draws, so every later value shifts. It needs a new `AlgorithmId` too (ARCHITECTURE §5.2) |
+| Draw order changes: which draws are taken, or in what order | **Major** | Every later value shifts, as above (CONTRIBUTING §4) |
 | A shipped mechanic changes what a pool looks like at the selection roll | **Major** | Duplicate protection, pity, without-replacement. Same seed, different card |
 | A new **opt-in** pool or slot property, off by default | **Minor** | Turning it on changes results; leaving it off changes nothing, and every existing golden file stays byte-identical |
 | A public type or member added | **Minor** | Additive to the approved listing, and permanent once shipped |
@@ -34,9 +34,8 @@ So:
 | Performance work with byte-identical golden files | **Patch** | Same results, less work |
 | Documentation, tests, benchmarks | **Patch** | |
 
-**The changelog says it first.** When a release changes the algorithm, that fact is the opening line
-of the entry — not a bullet in the middle of it. A consumer skimming release notes must not be able
-to miss it.
+**The changelog says it first.** When a release changes the algorithm, that fact is the first line of
+the entry, where nobody skimming the release notes can miss it.
 
 ---
 
@@ -48,11 +47,10 @@ a version number.**
 
 - A line **removed or changed** → major. It breaks every consumer who used it.
 - A line **added** → minor, and permanent. An added member can never be withdrawn without a major,
-  so the listing's diff is also the last chance to decide the commitment is worth making.
-- **No diff** → the surface is unchanged, which says nothing about behaviour. The golden files are
-  what speak to behaviour, and they are read separately.
+  so this diff is your last chance to decide whether it is worth it.
+- **No diff** → the API is unchanged. Behaviour may still have changed; the golden files show that.
 
-Both files are regenerated deliberately, never automatically:
+Regenerate the API listing and the golden files only on purpose:
 
 ```
 FORTUITOUS_REGENERATE_PUBLIC_API=1 dotnet test    # then review the diff, commit, re-run clean

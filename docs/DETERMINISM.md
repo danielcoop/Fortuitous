@@ -15,9 +15,9 @@ A replay needs all four. The context is the one people miss.
 | Term | What it is | Who holds it |
 |---|---|---|
 | **Seed** | The `ulong` a `Xoshiro256StarStar` was constructed with | The caller. The engine receives an `IRandomSource`, never a seed, so it cannot report one |
-| **Content** | The `PackDefinition` — its slots, its pools, their entries and weights, in authoring order | The caller. Recorded on the result only if you name it with `OpeningContext.WithContentId` |
+| **Content** | The `PackDefinition`: its slots, its pools, and their entries and weights, in authoring order | The caller. Recorded on the result only if you name it with `OpeningContext.WithContentId` |
 | **Algorithm version** | `IRandomSource.AlgorithmId`, e.g. `xoshiro256**/1` | Reported on every result |
-| **Context** | The `OpeningContext`: collection, pity counters, duplicate-protection policy | Partly reported on every result — see §3 |
+| **Context** | The `OpeningContext`: collection, pity counters, duplicate-protection policy | Partly reported on every result (§3) |
 
 **A seed alone is not enough.** Duplicate protection
 reshapes a pool *before* the selection roll, which changes the pool's total weight and therefore
@@ -26,11 +26,11 @@ a different opening (ARCHITECTURE §5.1).
 
 ## 2. What "same result" covers
 
-Everything on `OpeningResult`, not merely the card ids:
+Everything on `OpeningResult`:
 
 - the cards, in slot order;
-- the provenance of each — source slot, pool actually drawn from, whether an upgrade fired and
-  whether a roll or a pity rule caused it, and what duplicate protection did;
+- where each came from: its slot, the pool it was drawn from, whether an upgrade fired and whether a
+  roll or a pity rule caused it, and what duplicate protection did;
 - the updated pity counters.
 
 `GoldenFileTests` pins exactly this, under a non-empty context, against checked-in files. A failure
@@ -43,22 +43,20 @@ deliberately no ready-made replay envelope (ARCHITECTURE §11.2).
 
 Persist, per opening:
 
-1. **The seed** — you have it; the result does not.
+1. **The seed.** You have it; the result does not.
 2. **An identifier for the pack definition**, in whatever form your content pipeline uses.
 3. **`result.ReplayRecord`**, which carries:
-   - `AlgorithmId` — so a replay can *refuse* rather than silently diverge once the PRNG moves on;
-   - `Ownership` — the `OwnedCards` per pool, in pool entry order. **Not the player's whole
-     collection**: the engine only ever asks about the cards in the pools it touched, so what
-     influenced the outcome is bounded by pack size rather than by how long the player has been
-     collecting. A replay needs a handful of ids, not a copy of the player's
-     collection;
-   - `PityCountersRead` — the counters *as they stood when the engine read them*. Not
-     `UpdatedPityCounters`, which is what they became and is what the *next* opening needs. An
-     opening that fired a pity guarantee cannot be reproduced without the counter that decided it.
-   - `ContentId` — the id you supplied with `OpeningContext.WithContentId`, or `null`. Core owns no
-     content and cannot identify it, so this is the one element you must provide for it to exist.
-     Without it, a content patch makes every persisted seed replay differently with no signal; with
-     it, a replay compares the id and refuses on a mismatch, as it does on `AlgorithmId`.
+   - `AlgorithmId`, so that a replay can *refuse* to run on a different generator;
+   - `Ownership`, the `OwnedCards` per pool, in pool entry order. This is **not the player's whole
+     collection**. The engine asks only about the cards in the pools it touched, so the record stays
+     small however long the player has been collecting;
+   - `PityCountersRead`, the counters *as they stood when the engine read them*. `UpdatedPityCounters`
+     is what they became, which the *next* opening needs. An opening that fired a pity guarantee cannot
+     be reproduced without the counter that decided it;
+   - `ContentId`, the id you supplied with `OpeningContext.WithContentId`, or `null`. Core cannot
+     identify your content, so you have to name it. Without an id, a content patch makes every saved
+     seed replay differently with no warning. With one, your replay can compare it and refuse on a
+     mismatch, as it can with `AlgorithmId`.
 
 ## 4. What breaks it
 
@@ -68,25 +66,25 @@ another machine.
 
 | Rule | Why |
 |---|---|
-| Integer arithmetic only in the selection path | JIT-level FMA contraction, vectorisation and `Math` intrinsics differ across platforms. A weight comparison near a boundary resolves differently on ARM than on x64 |
+| Integer arithmetic only in the selection path | Floating-point results differ across platforms, through FMA contraction, vectorisation and `Math` intrinsics. A comparison near a boundary can go one way on ARM and the other on x64 |
 | No unordered iteration feeding pools or content order | `Dictionary`/`HashSet` enumeration order is not a specified order. Dictionaries are for lookup; ordered arrays are what selection walks |
 | Ordinal string comparison only | Culture-sensitive comparison makes identity depend on the machine's locale |
-| Draw order is contractual: per slot, one upgrade roll per tier of the slot's upgrade chain that is *reached*, then the selection roll | Any change reshuffles every value downstream, so every persisted seed replays differently. A chained slot consumes a variable count — deterministic given the same inputs, which is what the contract asks — and a slot with a single upgrade rolls exactly once |
+| Draw order is contractual: per slot, one upgrade roll per tier of the slot's upgrade chain that is *reached*, then the selection roll | Any change reshuffles every value downstream, so every persisted seed replays differently. A chained slot takes a varying number of rolls, but always the same number for the same inputs. A slot with a single upgrade rolls exactly once |
 | `Xoshiro256StarStar`'s output and `RandomSource.NextBounded`'s rejection behaviour are public API | Rejection consumes a *variable* number of raw draws, so changing it shifts the whole sequence. Changing either requires bumping `AlgorithmId` |
 
 `SelectionPathAuditTests` enforces the first three against the core source on every build, and
 `DeterminismTests.Generator_is_pinned_to_the_reference_sequence` pins the PRNG against an
 independently computed reference.
 
-### On your side of the line
+### On your side
 
 Three things core can document and cannot prevent:
 
-- **One generator per opening; share seeds, never a generator.** A `Xoshiro256StarStar` holds
-  state that every draw advances, with no synchronisation. Two threads drawing from one corrupt it,
-  and even single-threaded sharing — the natural result of registering one as a DI singleton —
-  makes each opening depend on every opening before it, so none replays from its seed. Share a
-  `SeedSource` instead: it is thread-safe, and it hands out a fresh seed per opening.
+- **One generator per opening; share seeds, never a generator.** A `Xoshiro256StarStar` holds state that
+  every draw advances, with no locking. Two threads drawing from one corrupt it. Even on one thread, a
+  shared generator (such as one registered as a DI singleton) makes each opening depend on every opening
+  before it, so none replays from its seed. Share a `SeedSource` instead: it is thread-safe, and it
+  hands out a fresh seed per opening.
 
   ```csharp
   services.AddSingleton<SeedSource>();                                     // safe to share
@@ -96,27 +94,27 @@ Three things core can document and cannot prevent:
   ```
 
 - **`ICardCollection` implementations must be pure reads.** The engine calls `GetOwned` during an
-  opening. A collection that mutates under a running opening, or answers differently between two
-  calls within one, breaks replayability with no signal at all — and concurrent openings are
-  routine in ASP.NET Core, a stated integration target. If you want a hard guarantee, hand the
-  engine an immutable snapshot rather than a live repository.
-- **Card ids must be stable.** Core validates what it can see inside one catalogue; it cannot see
-  your previous release. Declared renames are what `previousIds` are for, and an alias colliding
-  with a live id fails the catalogue build — that is the one failure mode that otherwise corrupts
-  persisted collections silently (ARCHITECTURE §3.2, §3.4).
+  opening. If a
+  collection changes during an opening, or answers differently between two calls, that opening cannot
+  be replayed, and nothing reports it. This is easy to hit in ASP.NET Core, where
+  openings run at the same time. To be certain, hand the engine an immutable snapshot and not a live
+  repository.
+- **Card ids must be stable.** Core validates what it can see inside one catalogue; it cannot see your
+  previous release. Declare a rename with `previousIds`. If an old id is also the live id of another
+  card, the catalogue refuses to build, because that would silently corrupt saved collections
+  (ARCHITECTURE §3.2, §3.4).
 
 ## 5. Versioning policy
 
-`AlgorithmId` is the version, and it travels with persisted seeds rather than living in a document
-somewhere.
+`AlgorithmId` is the version, and it is saved alongside each seed.
 
-- Changing a generator's output **without** changing its id is the single mistake the property
-  exists to prevent. A replay would then produce different cards and report success.
+- Changing a generator's output **without** changing its id is the mistake the property exists to
+  prevent: a replay would produce different cards and report success.
 - Changing it **with** an id bump is safe and expected: an old record carries the old id, so a
   replay can compare and refuse.
-- **Test doubles report their own ids** — `scripted/1`, `always-lowest/1`, `always-highest/1`. A
-  result stamped this way did not come from a seed and cannot be replayed from one. That is a
-  feature: a golden file or an audit record carrying one is visibly a test artefact.
+- **Test doubles report their own ids**: `scripted/1`, `always-lowest/1` and `always-highest/1`. A
+  result with one of these did not come from a seed and cannot be replayed from one, so it is easy to
+  recognise as a test result.
 
 The golden files carry the algorithm id in their header, so an intended bump shows up as an
 intended diff, and an unintended output change shows up as an unintended one.
@@ -126,15 +124,13 @@ intended diff, and an unintended output change shows up as an unintended one.
 - **Reveal order.** Results are in slot order; core defines no reveal sequencing, because that is
   presentation (ARCHITECTURE §4.3).
 - **Stability across content edits.** Adding a card to a pool changes that pool's total weight and
-  therefore every draw against it. This is not a bug — the contract names content as one of its
-  terms — but it means a content release is a replay boundary unless you version your content.
-- **Anything about `System.Random`.** Fortuitous does not use it and neither should a caller who
-  wants to replay. Microsoft explicitly declines to guarantee that a *seeded* `Random` produces the
-  same sequence across .NET versions; the algorithm is implementation-defined. Seeded instances
-  have kept the legacy algorithm in practice, but that is observed behaviour, not a contract
-  (ARCHITECTURE §5.2).
-- **Cross-version stability of the JSON schema.** `schemaVersion` gates it, and an unknown version
-  is refused rather than guessed at.
+  therefore every draw against it. The contract includes content, so this is expected. Unless you keep
+  old versions of your content, a content release ends replay for the openings before it.
+- **Anything about `System.Random`.** Fortuitous does not use it and neither should a caller who wants
+  to replay. Microsoft explicitly declines to guarantee that a *seeded* `Random` produces the same
+  sequence across .NET versions; the algorithm is implementation-defined. Seeded instances have kept the
+  old algorithm so far, but Microsoft does not promise it (ARCHITECTURE §5.2).
+- **Cross-version stability of the JSON schema.** `schemaVersion` gates it, and an unknown version is refused.
 
 ## 7. Verifying it yourself
 
@@ -145,5 +141,4 @@ dotnet test --filter "FullyQualifiedName~SelectionPathAudit" # the source rules 
 ```
 
 CI runs the whole suite, golden files included, on linux-x64, linux-arm64, windows-x64 and
-macos-arm64, with `fail-fast` off so a disagreement shows *which* platforms disagreed. That matrix
-is the cross-platform half of the guarantee, and it is the only way to observe it.
+macos-arm64, with `fail-fast` off so that a failure shows *which* platforms disagreed.

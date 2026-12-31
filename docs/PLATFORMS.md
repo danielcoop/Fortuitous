@@ -17,16 +17,14 @@ Three things, all in `PlatformConsumptionTests` and `tests/Fortuitous.Consumer.N
 ### The API compiles in a `netstandard2.1` project
 
 `tests/Fortuitous.Consumer.NetStandard21` is a `netstandard2.1` library pinned to **`LangVersion
-8.0`** with `ImplicitUsings` and `Nullable` disabled, calling the whole public surface: building a
+8.0`** with `ImplicitUsings` and `Nullable` disabled. It uses the whole public API: building a
 catalogue, filtering pools on all four axes, opening a pack with a full context, loading and writing
 JSON, implementing `ICardCollection`, and asserting through `Fortuitous.Scenarios`.
 
-It asserts nothing at runtime. **It exists to fail to build.** The test suite targets `net10.0` and
-therefore cannot notice a public API that quietly requires something newer — a `record` in a
-signature, a generic-math constraint, an `init`-only setter a C# 8 caller cannot set. C# 8 is the
-version a `netstandard2.1` project gets when nothing overrides it, so that is the floor a consumer
-is entitled to. (The library itself needs `LangVersion` 9+ to *build*; that is a different
-question from what a caller needs.)
+It has no tests of its own: **if it compiles, it passes.** The test suite targets `net10.0`, so it would
+not notice an API that needs something newer, such as an `init`-only setter that a C# 8 caller cannot
+set. C# 8 is what a `netstandard2.1` project gets by default, so callers need nothing newer. (*Building*
+the library itself needs `LangVersion` 9 or higher.)
 
 The test project references it, so it is compiled on every `dotnet test`, and
 `The_netstandard21_consumer_is_built_alongside_the_tests` fails if that reference is removed.
@@ -36,10 +34,9 @@ The test project references it, so it is compiled on every `dotnet test`, and
 - Every runtime assembly except `Fortuitous.Storage` has the `TargetFrameworkAttribute`
   `.NETStandard,Version=v2.1`. A retarget to
   `net8.0` would look harmless in CI and exclude the primary audience.
-- None of them references anything outside `netstandard`, `System.Text.Json` (and its
-  transitive `System.Text.Encodings.Web`), and its own siblings. A dependency picked up by accident
-  is how a package stops being consumable without anybody changing its target framework: the
-  assembly still says `netstandard2.1`, and it fails to load on the device.
+- None of them references anything outside `netstandard`, `System.Text.Json` (and its transitive
+  `System.Text.Encodings.Web`), and its own siblings. With one more dependency, an assembly could still
+  say `netstandard2.1` and fail to load on the device.
 
 ### Serialization never falls back to reflection
 
@@ -61,10 +58,9 @@ Three tests check this:
 
 ## What CI cannot verify
 
-Neither engine runs in CI: Unity needs a licensed editor and Godot needs its export templates, and
-the failures that matter — IL2CPP stripping, AOT trimming — only appear in a **device build**, not
-in either editor. The checks
-below are manual.
+Neither engine runs in CI: Unity needs a licensed editor and Godot needs its export templates, and the
+failures that matter, from IL2CPP stripping and AOT trimming, appear only in a **device build**, not in
+either editor. The checks below are manual.
 
 ### Unity
 
@@ -85,34 +81,32 @@ that opens packs with this commit's DLLs.
 check that in a project of your own:
 
 1. Unity 2021.2+ (2022 LTS or newer recommended), any render pipeline.
-2. Drop `Fortuitous.dll`, `Fortuitous.Economy.dll`, `Fortuitous.Json.dll`, and `System.Text.Json.dll` with its transitive
-   dependencies into `Assets/Plugins/`. NuGetForUnity handles the dependency closure; by hand you
-   will need `System.Text.Encodings.Web` too.
+2. Drop `Fortuitous.dll`, `Fortuitous.Economy.dll`, `Fortuitous.Json.dll`, and `System.Text.Json.dll`
+   with its transitive dependencies into `Assets/Plugins/`. NuGetForUnity handles the dependency
+   closure; by hand you will need `System.Text.Encodings.Web` too.
 3. Player Settings → **Scripting Backend: IL2CPP**, **Managed Stripping Level: High**. Low stripping
-   hides exactly the failures worth finding.
-4. Build and run **on device** — not in the editor, which uses Mono and reflects freely.
+   hides the failures you are looking for.
+4. Build and run **on the device**. The editor uses Mono, where reflection always works.
 5. Exercise: load a content document, open a pack, read provenance off the result, and write the
-   catalogue back out. If serialization has regressed to reflection, the load throws here and
-   nowhere earlier.
+   catalogue back out. If serialization has fallen back to reflection, the load throws here.
 
 ### Godot — not verified
 
-**No Godot export is planned for `1.0.0`**, because Unity is the engine users are expected on. `netstandard2.1` and the source-generated serializer are exactly what Godot's .NET 8
-runtime and its AOT export need, so it should work. But nobody has run it, and this page will not
-claim more than that.
+**No Godot export is planned for `1.0.0`**, because Unity is the engine users are expected on.
+`netstandard2.1` and the source-generated serializer are exactly what Godot's .NET 8 runtime and its AOT
+export need, so it should work. But nobody has run it.
 
 ### When to run it
 
 Before tagging a release, and after any change to `Fortuitous.Json`'s serialization setup or to a
-project's target framework. Record the result — engine version, scripting backend, stripping level,
-device — so that someone else can repeat it.
+project's target framework. Record the engine version, scripting backend, stripping level and device
+with the result, so that someone else can repeat it.
 
 ## If you are integrating and something fails
 
 - **`JsonException` or a missing-metadata error on load, on device only.** The reflection fallback
-  described above, or a schema type without generated type info. Check the three tests above
-  against your build first — if they pass and the device fails, the problem is stripping
-  configuration on your side, not the loader.
+  described above, or a schema type without generated type info. Run the three tests above first. If
+  they pass and the device fails, the problem is your stripping configuration, not the loader.
 - **The assembly will not load at all.** Check the dependency closure: `System.Text.Json` needs
   `System.Text.Encodings.Web` alongside it, and Unity will not fetch it for you.
 - **A compile error mentioning a language feature.** File it. The public API is meant to be callable

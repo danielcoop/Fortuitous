@@ -26,16 +26,16 @@ Read [DETERMINISM.md](DETERMINISM.md) before you persist a seed anywhere.
 |---|---|
 | `Fortuitous` | Domain model, builders, pack engine, PRNG, collection abstraction |
 | `Fortuitous.Json` | Versioned content schema, source-generated converters, loader and writer. Also reads price lists |
-| `Fortuitous.Scenarios` | Scripted randomness and provenance assertions — reference it from your test project |
+| `Fortuitous.Scenarios` | Scripted randomness and provenance assertions, for your test project |
 | `Fortuitous.Economy` | Pack and bundle prices in your own currencies, and free packs on a timer ([ECONOMY.md](ECONOMY.md)) |
-| `Fortuitous.Storage` | Saves players, currency and numbered copies in your EF Core database — servers and desktop only ([STORAGE.md](STORAGE.md)) |
+| `Fortuitous.Storage` | Saves players, currency and numbered copies in your EF Core database. Servers and desktop only ([STORAGE.md](STORAGE.md)) |
 | `Fortuitous.Minting` | Numbers the copies of limited cards, #47 of 500, with no database ([MINTING.md](MINTING.md)) |
-| `Fortuitous.Generators` | Compile-time constants from a JSON content document — see [CONSTANTS.md](CONSTANTS.md) |
+| `Fortuitous.Generators` | Compile-time constants from a JSON content document ([CONSTANTS.md](CONSTANTS.md)) |
 
 Core is split into one namespace per component, so the `using` lines at the top of a file say which
 parts of the engine it touches:
 
-| Namespace | What you reach for it for |
+| Namespace | What it is for |
 |---|---|
 | `Fortuitous.Cards` | Cards, sets and the catalogue: `CatalogueBuilder`, `Catalogue`, `CardDefinition`, `CardId`, `Rarity` |
 | `Fortuitous.Packs` | Pack shapes: `PackDefinitionBuilder`, pools, filters, `Odds`, upgrades and pity rules |
@@ -55,11 +55,11 @@ before shipping to a device.
 ## 2. The five types you need
 
 ```
-Catalogue your cards and sets, validated at construction
-CardFilter selects printings — by set, rarity, variant, tag
-CardPool a weighted set of printings a slot can draw from
-PackDefinition an ordered list of slots, each with a pool and an optional upgrade
-OpeningContext the player: collection, pity counters, duplicate-protection policy
+Catalogue        your cards and sets, validated at construction
+CardFilter       selects printings, by set, rarity, variant or tag
+CardPool         a weighted set of printings a slot can draw from
+PackDefinition   an ordered list of slots, each with a pool and an optional upgrade
+OpeningContext   the player: collection, pity counters, duplicate-protection policy
 ```
 
 And one function: `PackOpener.Open(pack, context, random) → OpeningResult`.
@@ -71,9 +71,8 @@ parallel and verified on a server.
 
 ### Names are typed values, declared once
 
-Every authoring method takes a typed value — `CardId`, `SetId`, `Rarity`, `VariantDescriptor`, `Tag`,
-`PityCounterKey` — and there is no overload that takes a string. Declare each name you use more than
-once in one place:
+Every authoring method takes a typed value, such as `CardId`, `SetId`, `Rarity`, `VariantDescriptor`,
+`Tag` or `PityCounterKey`. None takes a string. Declare each name you use more than once in one place:
 
 ```csharp
 static class Tier
@@ -99,7 +98,7 @@ A card carries a **label**, not a pull probability. The pack decides how often t
 
 ```csharp
 var pack = builder
-    .AddSlots(7, "common", builder.Pool("commons", set.Rarity(Tier.Common)))
+    .AddSlots(7, "common",  builder.Pool("commons",  set.Rarity(Tier.Common)))
     .AddSlots(3, "uncommon", builder.Pool("uncommons", set.Rarity(Tier.Uncommon)))
     .AddSlot("rare", builder.Pool("rares", set.Rarity(Tier.Rare)),
         new SlotUpgrade(1, 7, mythics))
@@ -111,17 +110,17 @@ to it one time in seven. So:
 
 - Rebalancing your economy **never touches card data**. You edit the pack.
 - The same card can be common in a starter pack and rare in a premium one.
-- You can relabel a card's rarity for collation purposes without lying about the card — see §4.
+- You can give a card a different rarity label because your packs need it (§4).
 
 ### Products with more than two tiers
 
 Most modern products do not stop at one upgrade. The rare slot becomes a mythic, and a mythic
-sometimes becomes a secret — and the odds sheet writes the second number **relative to the first**:
+sometimes becomes a secret. The odds sheet writes the second number **relative to the first**:
 
 ```csharp
 // "1 in 8 rares is a mythic. 1 in 25 of those is a secret."
 var secret = new SlotUpgrade(1, 25, secrets, new PityRule(Pity.Secret, threshold: 200), null);
-var mythic = new SlotUpgrade(1, 8, mythics, new PityRule(Pity.Mythic, threshold: 30), secret);
+var mythic = new SlotUpgrade(1, 8,  mythics, new PityRule(Pity.Mythic, threshold: 30), secret);
 
 var pack = builder
     .AddSlots(10, "common", commons)
@@ -132,8 +131,7 @@ var pack = builder
 This works the way an odds sheet does:
 
 - **Each tier's odds are relative to the tier below.** `1 in 25` is one in twenty-five *mythics*,
-  not one in twenty-five packs. That is why upgrades nest rather than sitting in a flat list — a
-  list cannot say which of the two it means.
+  not one in twenty-five packs. Upgrades nest for this reason: a flat list could not say which of the two it means.
 - **Each tier has its own guarantee.** "Guaranteed mythic every 30, guaranteed secret every 200"
   is two `PityRule`s on one slot, which a single upgrade could not express.
 - **A guarantee counts attempts at its own tier.** The secret tier is only attempted when the
@@ -142,9 +140,8 @@ This works the way an odds sheet does:
 - **Provenance says how far it went.** `card.UpgradeTier` is 0, 1 or 2, and `card.UpgradeSource`
   tells you whether *that* tier came from the roll or from the guarantee.
 
-Two tiers of one slot may not share a pity counter key — the pack refuses to build — because one
-counter cannot record the misses of both. Two separate *slots* sharing a key is fine and
-deliberate.
+Two tiers of one slot may not share a pity counter key, because one counter cannot record the misses of
+both. The pack refuses to build. Two separate *slots* may share a key.
 
 ### Odds authoring, and why it is exact
 
@@ -157,10 +154,9 @@ var chase = builder.PoolBuilder("chase")
     .Build();
 ```
 
-`CardPoolBuilder` puts every authored share over a common denominator and converts to integer
-weights **exactly** — no rounding anywhere — and `CardPool.TryGetOdds` reads the authored form back
-out for display. A pool is authored in weights *or* odds, never a mixture, because a pool that was
-half one and half the other has no single meaning.
+`CardPoolBuilder` puts every authored share over a common denominator and converts to integer weights
+**exactly**, with no rounding. `CardPool.TryGetOdds` reads the odds back for display. A pool uses
+weights *or* odds, never both, because a mixture has no single meaning.
 
 ### Filters: four axes, ANDed
 
@@ -171,18 +167,17 @@ with AND.
 CardFilter.Any
     .FromSet(Sets.Emberfall)         // set axis
     .Rarity(Tier.Common)             // rarity axis
-    .WithoutVariant()                // variant axis — base printings only
+    .WithoutVariant()                // variant axis: base printings only
     .Tagged(Tags.Core)               // tag axis
 ```
 
-Calling a method twice widens its axis rather than narrowing the filter:
+Calling a method twice widens its axis:
 `Any.RarityAtLeast(Tier.Rare).Rarity(Tier.Promo)` reads as "rare-or-better **or** a promo".
 
-**Comparisons never match an unranked tier.** A rarity that is not on the catalogue's
-`RarityLadder` is unranked, and `RarityAtLeast` and `RarityBetween` exclude it. This is
-deliberately conservative — a promo can never leak into a slot that did not name it — and the cost
-is that a slot meaning "anything good" silently excludes side tiers. Name them with `Rarity(...)`
-when you want them.
+**Comparisons never match an unranked tier.** A rarity that is not on the catalogue's `RarityLadder` is
+unranked, and `RarityAtLeast` and `RarityBetween` exclude it. So a promo can never reach a slot that did
+not name it, but a slot meaning "anything good" silently leaves side tiers out. Name them with
+`Rarity(...)` when you want them.
 
 ### If your product has foils, use the variant axis
 
@@ -190,7 +185,7 @@ Foils make it easy to get a pool wrong without noticing. A generated foil is a *
 printing** that inherits its base card's rarity, so:
 
 ```csharp
-set.Rarity(Tier.Common)                    // every common — including every foil common
+set.Rarity(Tier.Common)                    // every common, including every foil common
 set.Rarity(Tier.Common).WithoutVariant()   // the 81 base commons, which is what you meant
 set.Variant(Variants.Foil)                 // the foil slot: any rarity, foil finish
 ```
@@ -208,7 +203,7 @@ rarity *as printed*. Your pack slots need rarity *as collated*, and they are not
 label.
 
 The worked example: Scryfall reports Magic's basic lands as **common**, which is true of the card.
-It is not true of the pack — basics come from a slot of their own and never from the common slots.
+It is not true of the pack, where basics come from a slot of their own and never from the common slots.
 Importing the printed rarity faithfully puts five basics into the common pool and skews every
 common draw in the product.
 
@@ -231,17 +226,16 @@ card in authoring order:
   "variants": [ { "variant": "foil", "idSuffix": "-foil" } ] }
 ```
 
-Generated variants inherit name, rarity, tags and abstract card. They never inherit `printRun` or `previousIds` —
-copying an alias onto several printings would make all of them claim one retired id, and the
-catalogue refuses to build.
+Generated variants inherit name, rarity, tags and abstract card. They never inherit `printRun` or
+`previousIds`. If several printings claimed one retired id, the catalogue would refuse to build.
 
 ### Ids must be stable, and core can only help so much
 
-Ids are yours. Core validates what it can see inside one catalogue — duplicates, malformed ids and **alias collisions** — and warns about ids differing only by case. It cannot see
-your previous release, so it cannot tell you that an id you reused used to mean something else in a
-player's saved collection.
+Ids are yours. Core checks what it can see inside one catalogue: duplicates, malformed ids and **alias
+collisions**. It warns about ids that differ only by case. It cannot see your previous release, so it
+cannot tell you that an id you reused used to mean something else in a player's saved collection.
 
-Declare renames rather than performing them:
+When you rename an id, declare the old one:
 
 ```csharp
 set.AddCard(new("emberfall-042"), "Ember Moth", Tier.Common,
@@ -270,14 +264,14 @@ public sealed class SaveFileCollection : ICardCollection
 }
 ```
 
-If this were `bool Owns(CardId)`, duplicate protection would call it once per candidate per slot —
-an N+1 against your database, executed inside the selection loop. It is asked outside that loop
-instead, and `RecordingCardCollection` in `Fortuitous.Scenarios` counts the calls so a regression is
-visible in a test rather than in production.
+If this were `bool Owns(CardId)`, duplicate protection would query your database once for every
+candidate in every slot. Instead the engine asks once per pool. `RecordingCardCollection` in
+`Fortuitous.Scenarios` counts the calls, so a test can check it.
 
-**Implementations must be pure reads.** A collection that mutates under a running opening, or
-answers differently between two calls within one opening, breaks replayability with no signal at
-all. Hand the engine an immutable snapshot if you want a hard guarantee.
+**Implementations must be pure reads.** If a
+collection changes during an opening, or answers differently between two calls, that opening cannot
+be replayed, and nothing reports it. Hand the
+engine an immutable snapshot to be certain.
 
 ### Share a seed source, never a generator
 
@@ -295,10 +289,10 @@ public OpeningResult Open(PackDefinition pack, OpeningContext context)
 }
 ```
 
-A shared generator does not fail loudly. Every pack still looks right; each one just depends on
-every pack opened through that generator before it, so none of them can be replayed from the seed
-you saved. Seeds from `SeedSource` come from the operating system's cryptographic generator, so a
-player who learns one seed cannot predict the next pack.
+Nothing warns you about a shared generator. Every pack still looks right, but each one depends on every
+pack opened before it, so none can be replayed from the seed you saved. Seeds from `SeedSource` come
+from the operating system's cryptographic generator, so a player who learns one seed cannot predict the
+next pack.
 
 ### Pity counters advance only if you save them
 
@@ -314,11 +308,11 @@ moves and the guarantee never arrives. To a player, that looks like bad luck.
 
 Two more things about pity:
 
-- **Thresholds count attempts, not packs.** An attempt is one slot resolving an upgrade that carries
-  the rule. A pack with two such slots sharing a counter key advances it twice, so "guaranteed at
-  12" is not "guaranteed every 12 packs" unless the pack has exactly one such slot. On a multi-tier
-  slot, a higher tier is only attempted when the tier below it fires, so its threshold counts those
-  — see [Products with more than two tiers](#products-with-more-than-two-tiers).
+- **Thresholds count attempts, not packs.** An attempt is one slot resolving an upgrade that carries the
+  rule. A pack with two such slots sharing a counter key advances it twice, so "guaranteed at 12" is not
+  "guaranteed every 12 packs" unless the pack has exactly one such slot. On a multi-tier slot, a higher
+  tier is attempted only when the tier below it fires, so its threshold counts those ([Products with
+  more than two tiers](#products-with-more-than-two-tiers)).
 - **A counter key is saved data.** Declare each `PityCounterKey` once and never change its text: a
   key your storage does not hold reads as zero misses forever. Validate them at load time:
 
@@ -355,10 +349,10 @@ foreach (var opened in result.Cards)      // slot order; core defines no reveal 
 {
     opened.Card;                // the CardDefinition
     opened.SlotIndex;           // which slot produced it
-    opened.PoolName;            // the pool actually drawn from — the upgrade pool if one fired
+    opened.PoolName;            // the pool it was drawn from: the upgrade pool if one fired
     opened.WasUpgraded;         // did this slot's upgrade fire at all
     opened.UpgradeTier;         // how far up the chain: 0 none, 1 the slot's own, 2 the next
-    opened.UpgradeSource;       // Roll, or Pity — luck, or bad-luck protection, at that tier
+    opened.UpgradeSource;       // Roll (luck) or Pity (bad-luck protection), at that tier
     opened.DuplicateProtection; // NotApplied, Applied, or Exhausted
 }
 ```
@@ -366,8 +360,8 @@ foreach (var opened in result.Cards)      // slot order; core defines no reveal 
 That is enough to drive a reveal sequence, an analytics event, and a "why did I get this?" screen
 without the library taking any position on presentation.
 
-For verification rather than presentation, use `result.ReplayRecord` — see
-[DETERMINISM.md §3](DETERMINISM.md#3-what-to-persist-in-order-to-replay) for what to persist.
+To verify an opening later, save `result.ReplayRecord`. [DETERMINISM.md
+§3](DETERMINISM.md#3-what-to-persist-in-order-to-replay) lists everything to save.
 
 ## 7. Testing your content
 
@@ -387,7 +381,7 @@ OpeningResultAssert.UpgradedToTier(result, slotIndex: 10, tier: 2);
 ```
 
 Both exhaustion and out-of-range scripted values throw, so a script that drifts out of step with
-your pack fails loudly rather than silently testing something else.
+your pack fails loudly.
 
 For a real product, consider what `examples/10-real-product-validation` does: open a few hundred
 thousand packs and compare the measured rates against the odds you published. It catches content
@@ -398,12 +392,12 @@ slot-level claim reports errors that do not exist.
 
 ## 8. Things that will surprise you
 
-Each of these is deliberate and recorded in [ARCHITECTURE.md](ARCHITECTURE.md) with its rationale.
+Each of these is deliberate, and [ARCHITECTURE.md](ARCHITECTURE.md) gives the reasons.
 
-**A pack can contain the same card twice — unless you ask it not to.** Slots are independent, so
-three common slots sharing a pool can all produce the same common; in a realistically sized set that
-is about a quarter of packs. Duplicate protection does not change it, because that protects against
-what the player already owned rather than against the pack in progress.
+**A pack can contain the same card twice, unless you ask it not to.** Slots are independent, so three
+common slots sharing a pool can all produce the same common; in a realistically sized set that is about
+a quarter of packs. Duplicate protection does not change it, because that looks at what the player
+already owned, not at the pack in progress.
 
 If you are modelling a physical product, you almost certainly want the pool property that turns this
 off:
@@ -415,10 +409,9 @@ var commons = builder.PoolBuilder("commons")
     .Build();
 ```
 
-It is **opt-in** because turning it on changes results for every seed drawing from that pool — it
-removes entries before the selection roll, which changes the bound handed to the generator. It costs
-no extra draws, and a pack with more slots reaching the pool than the pool has entries is refused
-when you build it rather than failing mid-opening.
+It is **opt-in** because turning it on changes results for every seed that draws from that pool. It
+takes no extra draws. A pack is refused when you build it if more of its slots can reach the pool than
+the pool has entries.
 
 **The same seed under a different collection is a different opening.** Duplicate protection reshapes
 the pool before the roll, which changes the bound handed to the generator. The context is part
@@ -443,11 +436,11 @@ many have been pulled. Numbering is a second step, which `Fortuitous.Minting` do
 **Core carries no consumer data.** No art, no stats, no flavour text, no game-specific fields. Those
 live in your own side tables keyed by `CardId`.
 
-**Writing content back out normalises it.** `JsonContent.Write` emits pools as explicit entries,
-because a built pool no longer knows whether a filter or a set of odds produced it. Round-tripping
-preserves **behaviour**, not authoring shape — the normalised document opens identically for every
-seed, and normalisation is idempotent, so the output still works as a baseline to diff against.
+**Writing content back out normalises it.** `JsonContent.Write` emits pools as explicit entries, because
+a built pool no longer knows whether a filter or a set of odds produced it. The written document opens
+**identically** for every seed, but may not look like the one you wrote. Writing it again gives the same
+bytes, so you can still compare versions.
 
-**Unknown JSON properties are rejected, not ignored.** A document containing `"rarties"` fails to
-load rather than defaulting every rarity silently. The cost is that a v1 loader cannot skip fields a
-later schema adds, which `schemaVersion` gating already implied.
+**Unknown JSON properties are rejected, not ignored.** A document containing `"rarties"` fails to load,
+instead of silently leaving every rarity unset. The cost is that an older loader cannot skip fields that
+a later schema adds.

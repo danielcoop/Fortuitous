@@ -7,10 +7,9 @@ releasing one, with the reason for each.
 
 ## 1. The tree must be committed before anything is packed
 
-`PublishRepositoryUrl` puts the repository
-URL *and the current commit SHA* into every package, and Source Link uses that SHA to send a
-debugger to the source. Packing a dirty tree produces a package whose nuspec claims a commit that
-does not contain the code inside it — so stepping into it lands on the wrong source, silently.
+`PublishRepositoryUrl` puts the repository URL *and the current commit SHA* into every package, and
+Source Link uses that SHA to send a debugger to the source. Packing a dirty tree produces a package that
+names a commit without the code inside it, so a debugger silently shows the wrong source.
 
 ```
 git status --short          # must be empty
@@ -35,12 +34,12 @@ pwsh ./scripts/Check-Coverage.ps1
 ```
 
 CI gates this, so a release built from a green commit has already passed it. Run it anyway before a
-release: the check also fails when an assembly is *absent* from the report, which is how a renamed
-package or a broken filter would otherwise ship as a silent green. See [COVERAGE.md](COVERAGE.md).
+release: it also fails when an assembly is *missing* from the report, which catches a renamed package or
+a broken filter. See [COVERAGE.md](COVERAGE.md).
 
 ## 3. Read the two diffs that decide the version number
 
-Neither of these is a test to fix. Each is a question to answer.
+If either diff shows a change, decide what it means before you touch the tests.
 
 ```
 git diff tests/Fortuitous.Tests/PublicApi/    # the breaking-change detector
@@ -57,8 +56,7 @@ git diff tests/Fortuitous.Tests/Golden/       # the determinism detector
 
 ## 4. Update the changelog before tagging, not after
 
-[CHANGELOG.md](../CHANGELOG.md) gets the version, the date, and — if the algorithm moved — that fact
-in its first line. Change `unreleased` to the release date.
+[CHANGELOG.md](../CHANGELOG.md) gets the version and the date. If the algorithm changed, say so in the first line. Change `unreleased` to the release date.
 
 ## 5. Rehearse
 
