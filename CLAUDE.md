@@ -19,7 +19,7 @@ Several things are **excluded with rationale** rather than merely missing — cr
 ```
 dotnet build
 dotnet test
-dotnet test --filter "FullyQualifiedName~Fortuitous.Tests.DeterminismTests"
+dotnet test --filter "FullyQualifiedName~DeterminismTests"
 
 # Both rewrite a checked-in expectation from current behaviour, and both then fail on
 # purpose — review the diff, commit, re-run without the variable.
