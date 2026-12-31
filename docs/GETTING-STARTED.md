@@ -157,8 +157,8 @@ pool uses weights *or* odds. It cannot use both, because a mixture has no single
 
 ### Filters
 
-A filter has four axes: set, rarity, variant and tag. A card has to match all of them. Each method on
-`CardFilter` adds an **alternative** within its own axis:
+A filter has four axes: set, rarity, variant and tag. A card has to match every axis you use. Each method
+on `CardFilter` adds an **alternative** within its own axis:
 
 ```csharp
 CardFilter.Any
@@ -247,7 +247,8 @@ counters for you. This section explains what it does, and how to do the same wit
 
 ### Owned cards
 
-It has one method, which the engine calls **once per pool per opening**:
+To tell the engine what the player owns, implement `ICardCollection`. It has one method, which the engine
+calls **once per pool per opening**:
 
 ```csharp
 public sealed class SaveFileCollection : ICardCollection
@@ -289,6 +290,8 @@ next pack.
 
 ### Pity counters
 
+Pass in the counters you saved last time, and save the updated ones after each opening:
+
 ```csharp
 var context = new OpeningContext(collection, savedCounters, DuplicateProtection.PreferNew(4));
 var result = PackOpener.Open(pack, context, new Xoshiro256StarStar(seed));
@@ -317,6 +320,8 @@ foreach (var key in pack.PityCounterKeys)
 ```
 
 ### Duplicate protection
+
+There are three settings:
 
 ```csharp
 DuplicateProtection.None            // off
@@ -373,8 +378,8 @@ var scripted = new ScriptedRandomSource(0, 3, 0, 7);
 OpeningResultAssert.UpgradedToTier(result, slotIndex: 10, tier: 2);
 ```
 
-If the script runs out of values, or a value is out of range, it throws. So if you change the pack and
-forget the script, the test fails.
+If the script runs out of values, or a value is out of range, it throws. That way, a script
+that no longer matches your pack fails the test.
 
 For a real product, you can also do what [example
 10](https://github.com/danielcoop/Fortuitous/tree/main/examples/10-real-product-validation) does: open a few
