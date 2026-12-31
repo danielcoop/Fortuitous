@@ -13,18 +13,14 @@ using Fortuitous.Scenarios;
 namespace Fortuitous.Consumer
 {
     /// <summary>
-    /// A game's integration layer, compiled the way Unity and Godot would compile it.
+    /// A game's use of the library, compiled as Unity and Godot would compile it.
     /// </summary>
     /// <remarks>
-    /// <b>This project exists to fail to build.</b> It asserts nothing at runtime; the assertion
-    /// is that every line below compiles under <c>netstandard2.1</c> at <c>LangVersion 8.0</c>,
-    /// which is the profile ARCHITECTURE §9 committed the library to and the reason core is not
-    /// <c>net10.0</c>. The test suite targets <c>net10.0</c> and therefore cannot notice a public
-    /// API that quietly requires something newer — a <c>record</c> in a signature, a generic-math
-    /// constraint, an <c>init</c>-only setter a C# 8 caller cannot set.
+    /// <b>If this project compiles, it passes.</b> It has no tests of its own. The test suite
+    /// targets <c>net10.0</c>, so it would not notice an API that needs something newer than
+    /// <c>netstandard2.1</c> and C# 8, such as an <c>init</c>-only setter (ARCHITECTURE §9).
     /// <para>
-    /// It touches every package a game can load, because a game that can consume the engine but not
-    /// the content loader is a game hand-writing its own loader (§8).
+    /// It uses every package that a game can load (§8).
     /// </para>
     /// </remarks>
     public sealed class GameIntegration
@@ -57,9 +53,8 @@ namespace Fortuitous.Consumer
             var foils = builder.Pool("foils", emberfall.Variant(Foil));
             var chase = builder.Pool("chase", emberfall.Tagged(Chase));
 
-            // Two tiers on one slot, each with its own guarantee: the rare slot becomes a chase
-            // 1 in 8, and a chase becomes a foil chase 1 in 5 of those. The five-argument
-            // constructor is the one a C# 8 caller has to be able to reach.
+            // Two tiers on one slot, each with its own guarantee. The rare slot becomes a chase
+            // card 1 in 8, and 1 in 5 of those becomes a foil chase card.
             var foilChase = new SlotUpgrade(1, 5, foils, new PityRule(Pity.FoilChase, 12), null);
 
             _booster = builder
@@ -77,7 +72,7 @@ namespace Fortuitous.Consumer
             internal static readonly Rarity Rare = new Rarity("rare");
         }
 
-        /// <summary>Persisted counter keys: rename the field freely, never the text.</summary>
+        /// <summary>Stored counter keys. The field can be renamed, but never the text.</summary>
         private static class Pity
         {
             internal static readonly PityCounterKey Chase = new PityCounterKey("chase");
@@ -89,9 +84,8 @@ namespace Fortuitous.Consumer
 
         /// <summary>Opens a pack from a persisted seed and the player's stored state.</summary>
         /// <remarks>
-        /// The full replay shape of §5.4: a seed, the counters as stored, and the collection.
-        /// Everything the caller must persist to reproduce this is either passed in here or
-        /// handed back on the result.
+        /// Everything needed to replay this opening is either passed in here or returned on the
+        /// result (§5.4).
         /// </remarks>
         public OpeningResult Open(ulong seed, ICardCollection collection, PityCounters counters)
         {
@@ -105,10 +99,12 @@ namespace Fortuitous.Consumer
         public static bool IsCurrentContent(OpeningReplayRecord record) =>
             string.Equals(record.ContentId, ContentVersion, StringComparison.Ordinal);
 
-        /// <summary>Opens a pack with a fresh seed from a shared <see cref="SeedSource"/>.</summary>
+        /// <summary>
+        /// Opens a pack with a fresh seed from a shared <see cref="SeedSource"/>.
+        /// </summary>
         /// <remarks>
-        /// The seed source is the thing a host shares across requests; the generator is built
-        /// per opening inside <see cref="Open"/>. The seed comes back so the caller can persist it.
+        /// Share the seed source between requests; <see cref="Open"/> builds a generator for each
+        /// opening. The seed is returned so that the caller can save it.
         /// </remarks>
         public OpeningResult OpenWithFreshSeed(SeedSource seeds, ICardCollection collection, PityCounters counters, out ulong seed)
         {
@@ -121,8 +117,8 @@ namespace Fortuitous.Consumer
 
         /// <summary>Loads content from a document, the way a game shipping JSON would.</summary>
         /// <remarks>
-        /// Exercises the source-generated serializer path under the AOT analyzers. A reflection
-        /// resolver would work in the Unity editor and fail on an IL2CPP device build (§9).
+        /// This has to use source-generated serialization. Reflection would work in the Unity
+        /// editor and fail in an IL2CPP build (§9).
         /// </remarks>
         public static LoadedContent LoadFromJson(string json) => JsonContent.Read(json);
 
@@ -130,8 +126,8 @@ namespace Fortuitous.Consumer
         public string WriteContent() => JsonContent.Write(_catalogue, new[] { _booster });
 
         /// <summary>
-        /// A game's own test helper, built on <c>Fortuitous.Scenarios</c> — which must therefore
-        /// be consumable from the same profile.
+        /// A game's own test helper, built on <c>Fortuitous.Scenarios</c>, which must work on the
+        /// same platforms.
         /// </summary>
         public OpeningResult OpenWithScript(params ulong[] draws)
         {
@@ -399,11 +395,10 @@ namespace Fortuitous.Consumer
         }
 
         /// <summary>
-        /// A collection over the game's own storage — the one interface a consumer implements.
+        /// A collection over the game's own storage.
         /// </summary>
         /// <remarks>
-        /// Bulk-shaped on purpose (§6): the engine asks once per pool per opening, so this method
-        /// is not an N+1 against the game's save file however large the pool is.
+        /// The engine calls this once per pool per opening, however large the pool is (§6).
         /// </remarks>
         public sealed class SaveFileCollection : ICardCollection
         {

@@ -7,8 +7,8 @@ namespace Fortuitous.Cards
     /// Code-first authoring for a <see cref="Catalogue"/> (ARCHITECTURE.md §2, §7.1).
     /// </summary>
     /// <remarks>
-    /// Authoring order is preserved throughout and is load-bearing: it determines pool ordering,
-    /// which the determinism contract depends on (§5.3).
+    /// Authoring order is preserved, because it decides pool order, which the determinism contract
+    /// depends on (§5.3).
     /// </remarks>
     public sealed class CatalogueBuilder
     {
@@ -52,7 +52,8 @@ namespace Fortuitous.Cards
         }
 
         /// <summary>Validates the content and produces an immutable catalogue.</summary>
-        /// <exception cref="CatalogueValidationException">Content violates a load-time invariant.</exception>
+        /// <exception cref="CatalogueValidationException">The content breaks a rule checked at load
+        /// time.</exception>
         public Catalogue Build() => new Catalogue(_sets, _rarityLadder);
     }
 }

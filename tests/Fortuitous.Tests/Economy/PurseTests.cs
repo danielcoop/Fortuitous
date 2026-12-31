@@ -216,7 +216,7 @@ public sealed class PurseTests
         Assert.Equal(2u, Prices.Quote(purse.PayForBundle(Prices, Booster, 10, Coins), Booster, Noon).FreePacks);
         Assert.Equal(900, Assert.Throws<InsufficientFundsException>(() => Purse.Empty.PayForBundle(Prices, Booster, 10, Coins)).Needed);
 
-        // Neither the wrong size nor the wrong currency is quietly charged as something else.
+        // Neither the wrong size nor the wrong currency is charged as something else.
         Assert.Throws<ArgumentException>(() => purse.PayForBundle(Prices, Booster, 9, Coins));
         Assert.Throws<ArgumentException>(() => purse.PayForBundle(Prices, Booster, 10, Gems));
         Assert.Throws<ArgumentNullException>(() => purse.PayForBundle(null!, Booster, 10, Coins));
@@ -280,7 +280,10 @@ public sealed class PurseTests
         Assert.Equal(2u, prices.Quote(purse.Pay(prices, Booster, Noon), Booster, Noon.AddHours(16)).FreePacks);
     }
 
-    /// <remarks>A game charges for this itself, so doing nothing quietly would take money for nothing.</remarks>
+    /// <remarks>
+    /// A game charges for this itself, so if nothing happened the player would have paid for
+    /// nothing.
+    /// </remarks>
     [Fact]
     public void A_wait_that_does_not_exist_cannot_be_shortened()
     {

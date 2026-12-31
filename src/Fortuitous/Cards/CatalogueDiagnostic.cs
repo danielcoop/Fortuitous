@@ -3,12 +3,13 @@ using System;
 namespace Fortuitous.Cards
 {
     /// <summary>
-    /// A non-fatal load-time suspicion. Errors throw; suspicions surface here (ARCHITECTURE.md §7.1).
+    /// Something that looks wrong but does not stop the content loading. Errors throw instead
+    /// (ARCHITECTURE.md §7.1).
     /// </summary>
     public sealed class CatalogueDiagnostic
     {
-        /// <summary>Records one suspicion.</summary>
-        /// <param name="code">A stable identifier for the kind of suspicion.</param>
+        /// <summary>Creates a diagnostic.</summary>
+        /// <param name="code">A stable identifier for the kind of problem.</param>
         /// <param name="message">The human-readable detail.</param>
         /// <exception cref="ArgumentNullException">Either argument is null.</exception>
         public CatalogueDiagnostic(string code, string message)
@@ -17,7 +18,9 @@ namespace Fortuitous.Cards
             Message = message ?? throw new ArgumentNullException(nameof(message));
         }
 
-        /// <summary>A stable identifier for the kind of suspicion, e.g. <c>CaseOnlyIdCollision</c>.</summary>
+        /// <summary>
+        /// A stable identifier for the kind of problem, e.g. <c>CaseOnlyIdCollision</c>.
+        /// </summary>
         public string Code { get; }
 
         /// <summary>The detail, naming what was found and where.</summary>

@@ -92,8 +92,8 @@ public sealed class PurseStorageTests : IDisposable
     }
 
     /// <remarks>
-    /// The reason the purse shares the player's version. SQLite has one connection here, so it takes
-    /// them one at a time.
+    /// The purse shares the player's version, so two requests cannot spend the same money. SQLite
+    /// has one connection here, so it takes them one at a time.
     /// </remarks>
     [Fact]
     public async Task Many_requests_at_once_open_only_what_the_player_can_afford()

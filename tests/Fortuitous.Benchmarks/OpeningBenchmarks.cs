@@ -13,10 +13,10 @@ namespace Fortuitous.Benchmarks;
 /// <b>What is being asked:</b>
 /// <list type="number">
 /// <item>What an ordinary opening costs, in time and bytes, with no context at all.</item>
-/// <item>What the context costs on top — pity counters and duplicate protection.</item>
+/// <item>What pity counters and duplicate protection add.</item>
 /// <item>That slots sharing a protected pool share its cost, because it is reshaped once.</item>
-/// <item>What a pool without replacement costs. It changes after every draw, so it cannot be
-/// reused between slots.</item>
+/// <item>What a pool without replacement costs. It changes after every draw, so it cannot be reused
+/// between slots.</item>
 /// <item>What a booster like a physical product's costs, opened the way a game should.</item>
 /// </list>
 /// <para>
@@ -65,12 +65,14 @@ public class OpeningBenchmarks
         _seeds = new SeedSource();
     }
 
-    /// <summary>The floor: eleven slots, no collection, no counters, no protection.</summary>
+    /// <summary>
+    /// The cheapest case: eleven slots, no collection, no counters, no protection.
+    /// </summary>
     [Benchmark(Baseline = true)]
     public OpeningResult Open_with_no_context() =>
         PackOpener.Open(_standardBooster, _empty, _random);
 
-    /// <summary>Counters but no collection — the cost of pity alone, which consumes no draws.</summary>
+    /// <summary>Counters but no collection, which shows the cost of pity alone.</summary>
     [Benchmark]
     public OpeningResult Open_with_pity_counters() =>
         PackOpener.Open(_standardBooster, _pityOnly, _random);

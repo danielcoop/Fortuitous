@@ -6,7 +6,7 @@ using Fortuitous.Scenarios;
 namespace Fortuitous.Tests.Opening;
 
 /// <summary>
-/// Criterion (a): a pack can be authored and opened.
+/// A pack can be authored and opened.
 /// </summary>
 public class PackOpeningTests
 {
@@ -29,7 +29,7 @@ public class PackOpeningTests
 
         var result = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(seed: 7));
 
-        // Core defines no reveal ordering: results come back in authoring order (ARCHITECTURE §4.3).
+        // Results come back in authoring order (ARCHITECTURE §4.3).
         Assert.Equal(new[] { "common", "common", "common", "uncommon", "rare" },
             result.Cards.Select(c => c.SlotName));
         Assert.Equal(new[] { 0, 1, 2, 3, 4 }, result.Cards.Select(c => c.SlotIndex));
@@ -62,8 +62,8 @@ public class PackOpeningTests
         var catalogue = TestContent.Catalogue();
         var pack = TestContent.Booster(catalogue);
 
-        // Opening is pure (ARCHITECTURE §4.2): reusing a pack definition must not accumulate
-        // state that perturbs a later opening from the same seed.
+        // Opening is pure (ARCHITECTURE §4.2): using a pack again must not change what a later
+        // opening gives for the same seed.
         var first = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(seed: 3));
 
         for (var i = 0; i < 5; i++)

@@ -1,7 +1,7 @@
 namespace Fortuitous.Opening
 {
     /// <summary>
-    /// The shapes duplicate protection can take (ARCHITECTURE.md §4.2).
+    /// The kinds of duplicate protection (ARCHITECTURE.md §4.2).
     /// </summary>
     public enum DuplicateProtectionMode
     {
@@ -11,7 +11,9 @@ namespace Fortuitous.Opening
         /// <summary>Owned printings are removed from the pool while anything new remains.</summary>
         ExcludeOwned = 1,
 
-        /// <summary>Unowned printings are weighted up, leaving duplicates possible.</summary>
+        /// <summary>
+        /// Unowned printings are given more weight, and duplicates are still possible.
+        /// </summary>
         PreferNew = 2,
     }
 }

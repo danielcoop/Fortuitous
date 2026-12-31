@@ -5,8 +5,8 @@ using Fortuitous.Packs;
 namespace Fortuitous.Tests.Packs;
 
 /// <summary>
-/// <c>1 in N</c> authoring sugar over integer pool weights (ARCHITECTURE §4.4): the conversion
-/// is exact, and the authored form survives the round trip.
+/// Authoring a pool in <c>1 in N</c> odds (ARCHITECTURE §4.4): the conversion to integer weights is
+/// exact, and the odds can be read back.
 /// </summary>
 public class OddsAuthoringTests
 {
@@ -32,7 +32,7 @@ public class OddsAuthoringTests
         var catalogue = TestContent.Catalogue();
         var builder = new PackDefinitionBuilder(catalogue, "Odds");
 
-        // "1 in 8 is the mythic, the rest are rares" — the shape a printed odds sheet takes.
+        // "1 in 8 is the mythic, the rest are rares", as a printed odds sheet has it.
         var pool = builder.PoolBuilder("chase")
             .Add("mewtwo", Odds.OneIn(8))
             .Rest(CardFilter.Any.FromSet(TestContent.SetId).Rarity("rare"))
@@ -52,8 +52,8 @@ public class OddsAuthoringTests
         var catalogue = TestContent.Catalogue();
         var builder = new PackDefinitionBuilder(catalogue, "Odds");
 
-        // Denominators with no shared factors: 1/3 + 1/5 + rest. Rounding anywhere would leave
-        // the totals off by a fraction of a weight.
+        // Denominators with no shared factors: 1/3 + 1/5 + the rest. Any rounding would leave the
+        // total wrong.
         var pool = builder.PoolBuilder("mixed")
             .Add("charizard", Odds.OneIn(3))
             .Add("blastoise", Odds.OneIn(5))
@@ -68,7 +68,7 @@ public class OddsAuthoringTests
         Assert.Equal(Odds.OneIn(5), second);
         Assert.Equal(Odds.Ratio(7, 15), remainder);
 
-        // 5/15 + 3/15 + 7/15: the weights total exactly, with nothing lost.
+        // 5/15 + 3/15 + 7/15: the weights add up exactly.
         Assert.Equal(15UL, pool.TotalWeight);
     }
 
@@ -139,8 +139,8 @@ public class OddsAuthoringTests
         var catalogue = TestContent.Catalogue();
         var builder = new PackDefinitionBuilder(catalogue, "Odds");
 
-        // Both lines pass the same filter, exactly as an odds sheet reads: "1 in 4 is
-        // Charizard, the rest are rares".
+        // Both lines use the same filter, as an odds sheet reads: "1 in 4 is Charizard, the rest
+        // are rares".
         var pool = builder.PoolBuilder("rares")
             .Add("charizard", Odds.OneIn(4))
             .Rest(CardFilter.Any.FromSet(TestContent.SetId).Rarity("rare"))

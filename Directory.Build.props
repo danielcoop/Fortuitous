@@ -1,8 +1,9 @@
 <Project>
 
   <PropertyGroup>
-    <!-- TargetFramework is set per-project: core and Scenarios target netstandard2.1
-         for Unity/Godot reach (ARCHITECTURE.md §9); test projects target current .NET. -->
+    <!-- Each project sets its own TargetFramework. The packages a game loads target
+         netstandard2.1 for Unity and Godot (ARCHITECTURE.md §9), and the test projects target
+         current .NET. -->
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
@@ -13,15 +14,14 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
 
-  <!-- Version. See docs/VERSIONING.md for what a number is allowed to mean here — in particular
-       that a change to Xoshiro256StarStar.AlgorithmId is a major version whatever SemVer would
-       permit, because it breaks no compilation and invalidates every persisted seed.
+  <!-- docs/VERSIONING.md says what each version number may mean. A change to
+       Xoshiro256StarStar.AlgorithmId is always a major version: everything still compiles, but
+       every saved seed is invalidated.
 
-       1.0.0-rc.4 is a prerelease: NuGet hides it from default listings and `dotnet add package`
-       will not take it unless a prerelease is explicitly asked for. That is the intent. The surface is frozen and the
-       engine is finished, and a Unity IL2CPP player build has passed (2026-12-14,
-       docs/PLATFORMS.md), but nothing outside this repository has consumed it, so the first published number should
-       be one that says "please try this" rather than one that says "depend on this". -->
+       1.0.0-rc.4 is a prerelease, so NuGet leaves it out of default listings and `dotnet add
+       package` installs it only when asked for a prerelease. The API is frozen and a Unity
+       IL2CPP player build has passed (2026-12-14, docs/PLATFORMS.md), but nothing outside this
+       repository has used the library yet. -->
   <PropertyGroup>
     <VersionPrefix>1.0.0</VersionPrefix>
     <VersionSuffix>rc.4</VersionSuffix>
@@ -46,28 +46,18 @@
 
   <!-- Source Link and deterministic builds.
 
-       A library whose entire proposition is "same inputs, same output" should not ship a build
-       nobody can reproduce. Source Link ships in the .NET SDK since 8.0, so no package reference
-       is needed: PublishRepositoryUrl puts the repository into the package, and
-       EmbedUntrackedSources covers generated files that are not in git — for this repository that
-       is the System.Text.Json source-generated context, which is exactly the code somebody
-       debugging an AOT problem would want to step into.
+       Source Link is part of the .NET SDK, so it needs no package reference.
+       PublishRepositoryUrl puts the repository's address into the package.
+       EmbedUntrackedSources includes generated files that are not in git, such as the
+       System.Text.Json context, so that a debugger can step into them.
 
-       ContinuousIntegrationBuild normalises source paths to repository-relative ones, which is
-       what makes two builds of one commit byte-identical. It is off locally on purpose: it would
-       break stepping into local source during ordinary development. The release checklist in
-       docs/RELEASING.md sets it explicitly, and CI sets it through GITHUB_ACTIONS.
+       ContinuousIntegrationBuild makes source paths relative to the repository, so that two
+       builds of one commit are byte-identical. It is off locally, because it stops a debugger
+       stepping into local source. CI turns it on through GITHUB_ACTIONS.
 
-       It applies to src/ only, and that scoping is load-bearing rather than tidiness. The
-       normalisation rewrites every embedded source path to a synthetic root — a file compiled
-       from tests/Fortuitous.Tests/Golden/GoldenFile.cs reports itself as
-       /_/tests/Fortuitous.Tests/Golden/GoldenFile.cs — so any test locating a checked-in file
-       from [CallerFilePath] looks for it somewhere that does not exist. That is what broke
-       twenty-one tests on CI and none locally: the golden files, the approved API listings, the
-       selection-path audit and the README examples all read the working tree, and all of them
-       stopped running in the one place nobody watches. Tests are never packed, so they gain
-       nothing from a normalised path and lose stack traces and debugger stepping. See
-       tests/Fortuitous.Tests/RepositoryPath.cs, which no longer depends on this either way. -->
+       Keep it to src/ only. It rewrites every embedded path to start with /_/, so a test that
+       finds a checked-in file through [CallerFilePath] fails, and only on CI. Tests use
+       tests/Fortuitous.Tests/RepositoryPath.cs instead. -->
   <PropertyGroup>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>

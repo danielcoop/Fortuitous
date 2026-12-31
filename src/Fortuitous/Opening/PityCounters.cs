@@ -8,13 +8,11 @@ namespace Fortuitous.Opening
     /// How many consecutive times each pity-protected upgrade has missed (ARCHITECTURE.md §4.2).
     /// </summary>
     /// <remarks>
-    /// This is caller-owned state passed in and handed back, never state the engine keeps.
-    /// <see cref="PackOpener.Open"/> reads the counters it needs and returns the updated set on
-    /// <see cref="OpeningResult.UpdatedPityCounters"/>; persisting those and supplying them to
-    /// the next opening is the caller's job, and is what makes an opening replayable from
-    /// <c>(pack, context, seed)</c> alone.
+    /// You keep these, not the engine. <see cref="PackOpener.Open"/> reads the counters it needs
+    /// and returns the updated set on <see cref="OpeningResult.UpdatedPityCounters"/>. Save those
+    /// and pass them to the next opening.
     /// <para>
-    /// Immutable, so one instance can safely seed many parallel openings.
+    /// Immutable, so one instance can be shared by parallel openings.
     /// </para>
     /// </remarks>
     public sealed class PityCounters
@@ -29,12 +27,12 @@ namespace Fortuitous.Opening
             _keys = new PityCounterKey[misses.Count];
             misses.Keys.CopyTo(_keys, 0);
 
-            // Sorted by the key's own ordinal ordering, so the exposed key order is stable for display and persistence.
-            // Nothing in selection reads this ordering.
+            // Sorted ordinally, so that the keys always come out in the same order. Selection does
+            // not use this order.
             Array.Sort(_keys);
         }
 
-        /// <summary>No misses recorded against any counter — a player starting fresh.</summary>
+        /// <summary>No misses on any counter, as for a new player.</summary>
         public static PityCounters None { get; } = new PityCounters(new Dictionary<PityCounterKey, uint>());
 
         /// <summary>Counters restored from storage.</summary>
@@ -100,7 +98,7 @@ namespace Fortuitous.Opening
                 return unchanged;
             }
 
-            // Drop zeroed counters so a reset counter does not persist as noise.
+            // A counter that was reset is dropped, because a missing key already means zero.
             var kept = new Dictionary<PityCounterKey, uint>(misses.Count);
 
             foreach (var entry in misses)

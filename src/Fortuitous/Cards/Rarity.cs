@@ -3,14 +3,13 @@ using System;
 namespace Fortuitous.Cards
 {
     /// <summary>
-    /// A rarity label. Open and user-defined, never a fixed enum (ARCHITECTURE.md §2.5).
+    /// A rarity label. You define your own; there is no fixed list (ARCHITECTURE.md §2.5).
     /// </summary>
     /// <remarks>
-    /// A rarity is a <b>label</b>, not a probability. Pull probability lives in pack slots, so
-    /// the same card can be common in one product and rare in another, and rebalancing pack
-    /// maths never touches card data.
-    /// <para>Ordering is not a property of the label — it comes from the catalogue's
-    /// <see cref="RarityLadder"/>.</para>
+    /// A rarity is a <b>label</b>, not a probability. How often a card is pulled is set by pack
+    /// slots, so the same card can be common in one product and rare in another, and changing the
+    /// odds never touches card data.
+    /// <para>The order of rarities comes from the catalogue's <see cref="RarityLadder"/>.</para>
     /// </remarks>
     public readonly struct Rarity : IEquatable<Rarity>, IComparable<Rarity>
     {
@@ -33,7 +32,9 @@ namespace Fortuitous.Cards
         /// <summary>False for a default-constructed value, which is never valid content.</summary>
         public bool HasValue => _value is not null;
 
-        /// <summary>Ordinal equality — never culture-sensitive (ARCHITECTURE.md §3.1, §5.3).</summary>
+        /// <summary>
+        /// Ordinal equality, never culture-sensitive (ARCHITECTURE.md §3.1, §5.3).
+        /// </summary>
         /// <param name="other">The value to compare against.</param>
         /// <returns>True when both hold the same text.</returns>
         public bool Equals(Rarity other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
@@ -45,15 +46,12 @@ namespace Fortuitous.Cards
         public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Value);
 
         /// <summary>
-        /// Ordinal comparison of the label text. This is <b>not</b> rarity ordering — use
+        /// Ordinal comparison of the label text. This is <b>not</b> rarity order: use
         /// <see cref="RarityLadder"/> for that.
         /// </summary>
-        /// <summary>Ordinal ordering, which is what keeps content order stable across locales.</summary>
         /// <param name="other">The value to compare against.</param>
-        /// <returns>
-        /// A negative number, zero, or a positive number, as
-        /// <see cref="string.CompareOrdinal(string, string)"/> would return.
-        /// </returns>
+        /// <returns> A negative number, zero, or a positive number, as
+        /// <see cref="string.CompareOrdinal(string, string)"/> would return. </returns>
         public int CompareTo(Rarity other) => string.CompareOrdinal(Value, other.Value);
 
         /// <summary>Returns <see cref="Value"/> unchanged.</summary>

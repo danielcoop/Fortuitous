@@ -3,13 +3,11 @@ using System.Text.RegularExpressions;
 namespace Fortuitous.Tests.Guards;
 
 /// <summary>
-/// Guards the mechanism the file-reading tests depend on (<see cref="RepositoryPath"/>).
+/// Checks how the tests find files in the repository (<see cref="RepositoryPath"/>).
 /// </summary>
 /// <remarks>
-/// The golden files, the approved API listings, the selection-path audit and the README example
-/// tests are the four guards this repository leans on hardest, and all four work by reading the
-/// working tree. If locating the working tree is wrong, all four stop guarding at once — which
-/// is exactly what happened on CI, and only on CI.
+/// The golden files, the approved API listings, the source audits and the README tests all read the
+/// working tree. If finding it went wrong, all of them would stop working at once.
 /// </remarks>
 public class RepositoryPathTests
 {
@@ -30,27 +28,20 @@ public class RepositoryPathTests
     {
         var path = RepositoryPath.Of(segments);
 
-        // These paths are written out rather than derived, so a directory that moves has to be
-        // updated here. That is the trade deliberately taken: an explicit path fails loudly on
-        // the day of the move, where a derived one would keep pointing somewhere plausible.
+        // These paths are written out, so moving a directory fails here until the path is updated.
         Assert.True(System.IO.Directory.Exists(path), $"No directory at '{path}'.");
     }
 
     /// <summary>
-    /// The regression guard for the CI failure this class exists because of.
+    /// No test finds a file through <c>[CallerFilePath]</c>.
     /// </summary>
     /// <remarks>
-    /// <c>[CallerFilePath]</c> is the obvious way to find a checked-in file next to a test, and
-    /// it is wrong here: a deterministic build rewrites the path to a synthetic root
-    /// (<c>/_/tests/...</c>), so the file is looked for somewhere that does not exist. It fails
-    /// only where <c>ContinuousIntegrationBuild</c> is set — which is CI and the release
-    /// checklist, and never a developer machine.
+    /// A deterministic build rewrites that path to start with <c>/_/</c>, so the file is not found.
+    /// It fails only where <c>ContinuousIntegrationBuild</c> is set, which is never the case on a
+    /// developer's machine.
     /// <para>
-    /// <c>Directory.Build.props</c> now scopes that property to <c>src/</c>, so the trap is
-    /// disarmed as well as avoided. This check is the belt to that pair of braces: a command
-    /// line passing the property explicitly still overrides the project, and the next person to
-    /// reach for the obvious API deserves to be told in a test rather than in a CI log a week
-    /// later.
+    /// <c>Directory.Build.props</c> sets that property for <c>src/</c> only, but the command line
+    /// can still set it for every project.
     /// </para>
     /// </remarks>
     [Fact]
@@ -61,8 +52,7 @@ public class RepositoryPathTests
 
         foreach (var file in TestSourceFiles())
         {
-            // Stripped first, because this file discusses the attribute at length and the whole
-            // point of the audit next door is that prose must not trip a check.
+            // Comments are removed first, because this file's own comments name the attribute.
             if (attribute.IsMatch(SelectionPathAuditTests.StripCommentsAndLiterals(File.ReadAllText(file))))
             {
                 offenders.Add($"  {Path.GetRelativePath(RepositoryPath.Root, file)}");
@@ -80,8 +70,7 @@ public class RepositoryPathTests
     [Fact]
     public void The_scan_actually_reads_the_suite()
     {
-        // Guards the guard: a path change that silently found zero files would turn the check
-        // above into a test that always passes.
+        // Makes sure that the check above had files to read.
         Assert.True(TestSourceFiles().Count > 20, "Expected to scan the whole test project.");
     }
 

@@ -7,8 +7,8 @@ using Fortuitous.Scenarios;
 namespace Fortuitous.Tests.Opening;
 
 /// <summary>
-/// Criteria (d) and (e): a rare-slot upgrade is deterministically testable without seed-hunting,
-/// and provenance correctly identifies the source slot and the upgrade.
+/// A test can force a rare slot's upgrade without searching for a seed, and each card reports the
+/// slot it came from and whether it was upgraded.
 /// </summary>
 public class UpgradeAndProvenanceTests
 {
@@ -17,8 +17,7 @@ public class UpgradeAndProvenanceTests
     {
         var pack = TestContent.Booster(TestContent.Catalogue());
 
-        // AlwaysLowest makes every bounded draw return 0, so the 1-in-8 upgrade always fires.
-        // The test states the outcome it wants; it does not search for a seed that produces it.
+        // AlwaysLowest makes every draw return 0, so the 1-in-8 upgrade always fires.
         var result = PackOpener.Open(pack, OpeningContext.Empty, RandomSources.AlwaysLowest);
 
         OpeningResultAssert.Upgraded(result, slotIndex: 4);
@@ -31,8 +30,8 @@ public class UpgradeAndProvenanceTests
     {
         var pack = TestContent.Booster(TestContent.Catalogue());
 
-        // AlwaysHighest returns bound-1, which is 7 for the 1-in-8 roll: above the numerator,
-        // so the upgrade never fires.
+        // AlwaysHighest returns the bound minus one, which is 7 for the 1-in-8 roll, so the upgrade
+        // never fires.
         var result = PackOpener.Open(pack, OpeningContext.Empty, RandomSources.AlwaysHighest);
 
         OpeningResultAssert.NotUpgraded(result, slotIndex: 4);
@@ -47,8 +46,8 @@ public class UpgradeAndProvenanceTests
     {
         var pack = TestContent.Booster(TestContent.Catalogue());
 
-        // Draw order is part of the contract: three common selections, one uncommon selection,
-        // then the rare slot's upgrade roll followed by its selection roll.
+        // The draw order: three common selections, one uncommon selection, then the rare slot's
+        // upgrade roll and its selection roll.
         var random = new ScriptedRandomSource(0, 0, 0, 0, upgradeRoll, 0);
         var result = PackOpener.Open(pack, OpeningContext.Empty, random);
 
@@ -76,7 +75,7 @@ public class UpgradeAndProvenanceTests
 
         var result = PackOpener.Open(pack, OpeningContext.Empty, RandomSources.AlwaysLowest);
 
-        // The slot keeps its own name; the pool is the one actually drawn from.
+        // The slot keeps its own name; the pool is the one the card was drawn from.
         OpeningResultAssert.Provenance(result, slotIndex: 4, slotName: "rare", poolName: "mythic");
         Assert.True(result.Cards[4].WasUpgraded);
     }
@@ -101,7 +100,8 @@ public class UpgradeAndProvenanceTests
     {
         var pack = TestContent.Booster(TestContent.Catalogue());
 
-        // Two values where the engine needs six. A silent zero-fill would test the wrong thing.
+        // The engine needs six values and gets two. Filling in zeroes would silently test the wrong
+        // thing.
         var random = new ScriptedRandomSource(0, 0);
 
         var error = Assert.Throws<InvalidOperationException>(

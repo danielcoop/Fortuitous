@@ -4,10 +4,8 @@ namespace Fortuitous.Packs
     /// Exact integer helpers for odds conversion.
     /// </summary>
     /// <remarks>
-    /// Everything here is integer-only and overflow-checked by returning <c>false</c> rather
-    /// than wrapping. Odds authoring feeds pool weights, and pool weights are walked by the
-    /// selection path, so a floating-point shortcut here would break the determinism contract
-    /// (ARCHITECTURE.md §5.3).
+    /// Integers only, and an overflow returns <c>false</c>. These results become pool weights, so
+    /// floating point here would break the determinism contract (ARCHITECTURE.md §5.3).
     /// </remarks>
     internal static class IntegerMath
     {

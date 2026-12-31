@@ -8,17 +8,11 @@ using Fortuitous.Randomness;
 namespace Fortuitous.Tests.PublicApi;
 
 /// <summary>
-/// Pins the public surface of every shipped assembly against a checked-in listing.
+/// Compares the public API of every shipped assembly with a checked-in listing.
 /// </summary>
 /// <remarks>
-/// ROADMAP M6 opens with "everything shipped is a permanent commitment". A review performed once
-/// is a fact about the day it happened — the same argument
-/// <see cref="Guards.SelectionPathAuditTests"/> makes about the determinism audit — so the
-/// review is a file, and widening the surface means editing that file on purpose.
-/// <para>
-/// This is the shape ARCHITECTURE §7.2 already names for content stability: a checked-in
-/// baseline, diffed in CI. Roslyn's public-API analyzers do the same job for the same reason.
-/// </para>
+/// Everything public is a permanent commitment, so widening the API means editing that file on
+/// purpose (ARCHITECTURE §7.2).
 /// </remarks>
 public class PublicApiTests
 {
@@ -33,9 +27,8 @@ public class PublicApiTests
         "Fortuitous.Scenarios",
         "Fortuitous.Storage",
 
-        // Loaded by the compiler rather than referenced, so this is the small half of what the
-        // package promises. The other half is what it writes into a consumer's project: the
-        // attribute and the generated classes, pinned by ContentConstantsGeneratorTests.
+        // This covers only a small part of what the package promises, because the compiler loads
+        // it. ContentConstantsGeneratorTests pins what it writes into a consumer's project.
         "FortuitousGenerators",
     };
 
@@ -51,8 +44,8 @@ public class PublicApiTests
         {
             File.WriteAllText(path, actual, new UTF8Encoding(false));
 
-            // Fails on purpose, for the reason GoldenFile.Verify does: a regeneration that
-            // reported success would let a CI job with the variable set approve any change.
+            // Fails on purpose, as GoldenFile.Verify does. If it passed, a CI job with the variable
+            // set would approve any change.
             Assert.Fail(
                 $"Approved API listing for '{assemblyName}' was regenerated. " +
                 $"Review the diff, commit it, then re-run without {RegenerateVariable}.");
@@ -78,13 +71,11 @@ public class PublicApiTests
     }
 
     /// <summary>
-    /// The engine only ever asks for a bounded draw, so that is all the interface asks for.
+    /// <see cref="IRandomSource"/> asks only for a bounded draw, which is all that the engine uses.
     /// </summary>
     /// <remarks>
-    /// M6's API review removed <c>Next()</c> from <see cref="IRandomSource"/>. An interface
-    /// member that an implementation may legitimately refuse — <c>ScriptedRandomSource</c> threw
-    /// on it — is a member waiting to be called by something that had no reason to suspect it
-    /// would fail.
+    /// It has no <c>Next()</c>, because a source such as <c>ScriptedRandomSource</c> has no raw
+    /// bits to return.
     /// </remarks>
     [Fact]
     public void Random_source_interface_asks_only_for_a_bounded_draw()
@@ -98,7 +89,7 @@ public class PublicApiTests
     }
 
     /// <summary>
-    /// Results describe an opening that happened; there is no public way to assert one did.
+    /// Results can only come from a real opening: they have no public constructor.
     /// </summary>
     [Theory]
     [InlineData(typeof(OpeningResult))]
@@ -117,8 +108,8 @@ public class PublicApiTests
         var added = actualLines.Except(expectedLines, StringComparer.Ordinal).ToList();
         var text = new StringBuilder();
 
-        // Set difference rather than first-line difference: an API listing is sorted, so one
-        // added member shifts everything after it and a positional diff would report the shift.
+        // Lists what was added and removed. The listing is sorted, so comparing it line by line
+        // would report every line after an added one.
         foreach (var line in removed.Where(l => l.Length > 0).Take(20))
         {
             text.Append("  removed: ").Append(line.Trim()).Append('\n');

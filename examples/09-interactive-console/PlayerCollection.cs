@@ -5,25 +5,17 @@ using Fortuitous.Opening;
 namespace Fortuitous.Examples.InteractiveConsole;
 
 /// <summary>
-/// The player's collection, held in memory for the lifetime of the process.
+/// The player's collection, held in memory while the program runs.
 /// </summary>
 /// <remarks>
-/// Fortuitous owns no storage: it generates pack contents and stops there. What a player owns
-/// is the consumer's concern, which is why this type lives in the example rather than in the
-/// library. A real product would back this with a database.
+/// Core has no storage, so what a player owns is up to the consumer. A real product would keep it
+/// in a database, as example 13 does.
 /// <para>
-/// A singleton because this is a sample. Nothing in Fortuitous requires or encourages one —
-/// the library never reaches for ambient state.
+/// Ownership is a count per printing.
 /// </para>
 /// <para>
-/// Cards here are fungible, so ownership is a count per printing — which is the whole of what
-/// v1 models. Individually identifiable instances are deferred to post-v1 (ARCHITECTURE §2.4).
-/// </para>
-/// <para>
-/// It implements <see cref="ICardCollection"/>, which is the whole of what Fortuitous asks of a
-/// consumer's storage. The interface is bulk-shaped: the engine asks about a pool's cards in
-/// one call rather than one card at a time, so duplicate protection never turns into an N+1
-/// against a real database.
+/// <see cref="ICardCollection"/> is all that the engine needs from a consumer's storage. It asks
+/// about all of a pool's cards in one call, so a real database gets one query per pool.
 /// </para>
 /// </remarks>
 internal sealed class PlayerCollection : ICardCollection
@@ -58,8 +50,8 @@ internal sealed class PlayerCollection : ICardCollection
     internal int PacksOpened { get; private set; }
 
     /// <summary>
-    /// Pity counters as of the last opening. Fortuitous keeps no state between openings: each
-    /// result reports the updated counters, and storing them is the consumer's job.
+    /// Pity counters after the last opening. Fortuitous keeps nothing between openings: each result
+    /// returns the updated counters, and storing them is the consumer's job.
     /// </summary>
     internal PityCounters PityCounters { get; private set; } = PityCounters.None;
 

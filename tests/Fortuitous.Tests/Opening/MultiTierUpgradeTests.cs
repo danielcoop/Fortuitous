@@ -7,21 +7,11 @@ using Fortuitous.Scenarios;
 namespace Fortuitous.Tests.Opening;
 
 /// <summary>
-/// Upgrade chains: a slot several tiers deep, each tier with its own odds and its own guarantee
-/// (ROADMAP M11).
+/// Upgrade chains: a slot with several tiers, each with its own odds and its own guarantee.
 /// </summary>
 /// <remarks>
-/// The shape v1 could not express. A single <c>SlotUpgrade</c> gives a slot one two-way branch,
-/// so an ordinary <c>rare -&gt; mythic -&gt; secret</c> product had to flatten into one weighted
-/// pool — which costs the product its analytics (every card reports the same pool) and makes
-/// "guaranteed mythic every 30, guaranteed secret every 200" inexpressible, because only one
-/// tier could carry a pity rule.
-/// <para>
-/// Two properties matter more than the rest and are tested first: a tier is <b>reached</b> only
-/// when the tier below it fires, and a slot with a single upgrade consumes exactly the draws it
-/// always did. The second is what makes this additive rather than a seed-invalidating change,
-/// and the golden files pinned before chains existed are the wider proof of it.
-/// </para>
+/// A tier is <b>reached</b> only when the tier below it fires. A slot with a single upgrade takes
+/// one upgrade roll, so chains did not change any existing seed.
 /// </remarks>
 public class MultiTierUpgradeTests
 {
@@ -33,8 +23,8 @@ public class MultiTierUpgradeTests
     {
         var pack = TieredPack();
 
-        // Draw order: the first tier's roll, then a second tier roll only if it fired, then the
-        // selection roll. A 3 misses the 1-in-4 first tier, so two draws is the whole slot.
+        // Draw order: the first tier's roll, then the second tier's only if the first fired, then
+        // the selection roll. A 3 misses the 1-in-4 first tier, so the slot takes two draws.
         var missed = new ScriptedRandomSource(3, 0);
         var result = PackOpener.Open(pack, OpeningContext.Empty, missed);
 
@@ -50,29 +40,26 @@ public class MultiTierUpgradeTests
         PackOpener.Open(TieredPack(), OpeningContext.Empty, stoppedAtTheFirst);
         Assert.Equal(3, stoppedAtTheFirst.Consumed);
 
-        // Reaching the second: the same count, because the chain ends there.
+        // Reaching the second: the same number of draws, because the chain ends there.
         var reachedTheSecond = new ScriptedRandomSource(0, 0, 1);
         PackOpener.Open(TieredPack(), OpeningContext.Empty, reachedTheSecond);
         Assert.Equal(3, reachedTheSecond.Consumed);
     }
 
     /// <summary>
-    /// The constraint that made this shippable after the API freeze, stated as a test.
+    /// A slot with one upgrade takes one upgrade roll and one selection roll.
     /// </summary>
     /// <remarks>
-    /// A slot with one upgrade must consume exactly the draws it consumed before chains
-    /// existed, or every seed a consumer persisted would replay to different cards — the M5.1
-    /// precedent, unchanged. The six golden files pinned before this feature are byte-identical
-    /// across it, which is the same claim over whole pack outcomes; this one localises it to the
-    /// draw count so a failure says which property broke.
+    /// If it took any more, every seed that people have saved would replay to different cards. The
+    /// golden files check the same thing over whole packs.
     /// </remarks>
     [Fact]
     public void A_slot_with_a_single_upgrade_consumes_exactly_the_draws_it_always_did()
     {
         var pack = TestContent.Booster(TestContent.Catalogue());
 
-        // Three common selections, one uncommon selection, then the rare slot's upgrade roll
-        // and its selection roll. Six, as it was in M1.
+        // Three common selections, one uncommon selection, then the rare slot's upgrade roll and
+        // selection roll: six in all.
         var random = new ScriptedRandomSource(0, 0, 0, 0, 0, 0);
         var result = PackOpener.Open(pack, OpeningContext.Empty, random);
 
@@ -101,12 +88,11 @@ public class MultiTierUpgradeTests
     }
 
     /// <summary>
-    /// What the pool name alone could not answer (ARCHITECTURE §4.3).
+    /// <c>UpgradeTier</c> says how far up the chain a card came from (ARCHITECTURE §4.3).
     /// </summary>
     /// <remarks>
-    /// Each tier is its own pool, so <c>PoolName</c> already distinguishes them — but only to
-    /// somebody who knows the product's pool names. A product asking "how often does the chain
-    /// go all the way" is asking a structural question, and this is the structural answer.
+    /// <c>PoolName</c> differs between tiers too, but only helps someone who knows the product's
+    /// pool names.
     /// </remarks>
     [Fact]
     public void The_tier_is_reported_structurally_rather_than_only_by_pool_name()
@@ -121,9 +107,8 @@ public class MultiTierUpgradeTests
     [Fact]
     public void Each_tier_advances_its_own_counter()
     {
-        // The first tier fires, so its counter resets; the second is reached and misses, so its
-        // counter advances. One slot resolution moving two counters in opposite directions is
-        // the thing a single upgrade could not do at all.
+        // The first tier fires, so its counter resets. The second is reached and misses, so its
+        // counter advances. One slot moves both counters.
         var result = PackOpener.Open(
             TieredPack(),
             new OpeningContext(CardCollections.Empty, PityCounters.From((Key(MythicCounter), 2u))),
@@ -145,7 +130,7 @@ public class MultiTierUpgradeTests
             new PityRule(Key(SecretCounter), threshold: 3),
             null);
 
-        // No guarantee on the first tier, so a run of misses really is a run of misses.
+        // The first tier has no guarantee, so every attempt here misses.
         var pack = builder
             .AddSlot(
                 "rare",
@@ -161,20 +146,17 @@ public class MultiTierUpgradeTests
             counters = PackOpener.Open(pack, context, new ScriptedRandomSource(3, 0)).UpdatedPityCounters;
         }
 
-        // Ten packs, no attempt at the second tier, so its guarantee has not moved a step
-        // closer. A guarantee at three means three attempts at that tier — not three packs,
-        // which is the same "attempts, not packs" rule §4.2 already states.
+        // In ten packs the second tier was never attempted, so its counter did not move. A
+        // guarantee at three means three attempts at that tier, not three packs (§4.2).
         Assert.Equal(0u, counters.MissesFor(Key(SecretCounter)));
     }
 
     /// <summary>
-    /// A guarantee below reaches the tier above: pity fires the lower tier, and the chain
-    /// carries on from there.
+    /// When pity fires a lower tier, the tier above is attempted.
     /// </summary>
     /// <remarks>
-    /// "Reached" means the tier below fired, not that it fired <i>on its roll</i> — otherwise a
-    /// player whose bad-luck protection finally paid out would be denied the tier above it, and
-    /// the guarantee would quietly be worth less than the same result arrived at by luck.
+    /// Otherwise a player whose bad-luck protection paid out would have no chance at the tier
+    /// above, unlike one who got there by luck.
     /// </remarks>
     [Fact]
     public void A_guarantee_on_a_lower_tier_still_reaches_the_tier_above_it()
@@ -182,9 +164,8 @@ public class MultiTierUpgradeTests
         var pack = TieredPack();
         var counters = PityCounters.From((Key(MythicCounter), 3u));
 
-        // The fourth consecutive miss against a threshold of four: the first tier is forced,
-        // and the second is therefore attempted — a third draw this slot would not otherwise
-        // have taken.
+        // This is the fourth attempt in a row against a threshold of four. The first tier is
+        // forced, so the second is attempted, which takes a third draw.
         var random = new ScriptedRandomSource(3, 2, 0);
         var result = PackOpener.Open(pack, new OpeningContext(CardCollections.Empty, counters), random);
 
@@ -199,9 +180,8 @@ public class MultiTierUpgradeTests
     [Fact]
     public void Bad_luck_protection_on_a_higher_tier_forces_it_without_taking_an_extra_draw()
     {
-        // Two misses stand against the second tier, whose threshold is three. The first tier
-        // fires, the second tier's roll misses, and pity overrides the roll it has already
-        // consumed — the rule that kept the draw order intact through M2, applied a tier up.
+        // The second tier has missed twice, and its threshold is three. The first tier fires, the
+        // second tier's roll misses, and pity overrides that roll.
         var random = new ScriptedRandomSource(0, 2, 1);
 
         var result = PackOpener.Open(
@@ -220,19 +200,16 @@ public class MultiTierUpgradeTests
     {
         var pack = TieredPack();
 
-        // "Guaranteed mythic every 4, guaranteed secret every 3" — the sentence a single
-        // SlotUpgrade could not say, because PityRule hangs off the upgrade.
+        // "Guaranteed mythic every 4, guaranteed secret every 3", on one slot.
         Assert.Equal(new[] { Key(MythicCounter), Key(SecretCounter) }, pack.PityCounterKeys);
     }
 
     /// <summary>
-    /// A consumer validating counter keys against storage must be handed all of them.
+    /// <c>PityCounterKeys</c> lists the keys of every tier in a chain.
     /// </summary>
     /// <remarks>
-    /// <c>PityCounterKeys</c> exists because a key that does not match what was persisted reads
-    /// as zero misses forever, and a guarantee that never arrives is indistinguishable from bad
-    /// luck (§4.2). A chain-blind implementation would return half the keys and the check would
-    /// pass while the deeper guarantee silently never fired.
+    /// Consumers check these keys against their storage. A missing one would read as zero misses
+    /// forever, so its guarantee would never arrive (§4.2).
     /// </remarks>
     [Fact]
     public void Counter_keys_are_collected_from_every_tier_across_every_slot()
@@ -271,8 +248,7 @@ public class MultiTierUpgradeTests
     [Fact]
     public void Separate_slots_may_still_share_one_counter()
     {
-        // Deliberate and documented (§4.2): several slots can advance one guarantee. Only two
-        // tiers of the same chain are refused, and the check must not confuse the two cases.
+        // Several slots may share one guarantee (§4.2). Only two tiers of the same chain may not.
         var catalogue = Catalogue();
         var builder = new PackDefinitionBuilder(catalogue, "Shared");
         var rares = builder.Pool("rare", CardFilter.Any.Rarity("rare"));
@@ -309,12 +285,11 @@ public class MultiTierUpgradeTests
     }
 
     /// <summary>
-    /// Composition needed no new thinking, and this is the test that says so.
+    /// A pool reached through a chain is reshaped like any other.
     /// </summary>
     /// <remarks>
-    /// Whichever pool the chain lands on feeds the existing reshaping path unchanged — removal,
-    /// then duplicate protection, then the single selection roll. The chain decides <i>which</i>
-    /// pool; it does not participate in what happens to that pool afterwards.
+    /// The chain decides <i>which</i> pool is used. Removal, then duplicate protection, then the
+    /// selection roll follow as usual.
     /// </remarks>
     [Fact]
     public void The_pool_a_chain_lands_on_feeds_duplicate_protection_unchanged()
@@ -379,9 +354,8 @@ public class MultiTierUpgradeTests
     /// Two commons, two rares, one mythic, and two off-ladder secrets.
     /// </summary>
     /// <remarks>
-    /// A secret tier sits off the rarity ladder in real products — it is a marketing tier rather
-    /// than a rank — so it is reachable only by naming it, which is what §2.5 says an unranked
-    /// tier is for.
+    /// The secret tier is off the rarity ladder, as in real products, so it can only be reached by
+    /// naming it (§2.5).
     /// </remarks>
     private static Catalogue Catalogue()
     {
@@ -399,7 +373,8 @@ public class MultiTierUpgradeTests
     }
 
     /// <summary>
-    /// One slot: rare, 1 in 4 into mythics, 1 in 3 again into secrets, a guarantee on each.
+    /// One slot: a rare, upgrading 1 in 4 to a mythic and then 1 in 3 to a secret, with a guarantee
+    /// on each.
     /// </summary>
     private static PackDefinition TieredPack()
     {

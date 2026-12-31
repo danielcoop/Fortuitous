@@ -6,14 +6,12 @@ namespace Fortuitous.Examples.RealProduct;
 /// Prints the comparison between simulated rates and published odds.
 /// </summary>
 /// <remarks>
-/// Three verdicts, not two. A row is <c>ok</c> when the simulation lands inside tolerance of a
-/// published number, <c>OFF</c> when it does not, and <c>info</c> when there is no published
-/// number to compare against — which is a different thing from passing and should never be
-/// allowed to look like it.
+/// A row is <c>ok</c> when the simulation is within tolerance of a published number and <c>OFF</c>
+/// when it is not. It is <c>info</c> when there is no published number to compare with, which is
+/// not the same as passing.
 /// <para>
-/// Floating point is used freely here. This is measurement and presentation, downstream of every
-/// draw; the determinism rules govern the selection path, not the arithmetic used to describe
-/// what came out of it.
+/// Floating point is fine here, because it only measures cards that have already been drawn. The
+/// determinism rules cover selection.
 /// </para>
 /// </remarks>
 internal static class Report
@@ -75,9 +73,9 @@ internal static class Report
         Console.WriteLine("Where nothing is published — reported, not judged");
         Console.WriteLine(new string('-', 78));
 
-        // Not a divergence: "1 traditional foil" names the wildcard slot, and the foil basic
-        // land is a separate published figure already checked above. Reported so the total is
-        // not mistaken for the slot.
+        // This is not a mismatch. "1 traditional foil" is about the wildcard slot, and the foil
+        // basic land has its own published figure, checked above. The total is shown so that nobody
+        // mistakes it for the slot.
         Info(
             "Foil printings per pack",
             $"{run.TotalFoils / (double)run.Packs:F4}",
@@ -102,9 +100,8 @@ internal static class Report
         Console.WriteLine("  not the engine.");
         Console.WriteLine();
 
-        // Running the comparison backwards: the published average is a constraint, so it pins
-        // down the number Wizards did not print. Worth stating, because it turns an untestable
-        // row into a testable one for anyone modelling this product for real.
+        // Works backwards from the published average to the number that Wizards did not publish,
+        // for anyone who models this product.
         var uniformRareRate = UniformWildcardRareRate;
         var impliedRareRate = (PublishedOdds.AverageRaresPerPack - 1.0) / 2.0;
 

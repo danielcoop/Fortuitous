@@ -81,8 +81,8 @@ public class LimitedPrintRunTests
     }
 
     /// <remarks>
-    /// The case that matters to a real product. If the limited card alone survived, finishing the
-    /// ordinary cards would turn every later pack into a guaranteed one-of-500.
+    /// If only the limited card stayed in the pool, a player who had finished the ordinary cards
+    /// would get it in every pack.
     /// </remarks>
     [Fact]
     public void Finishing_the_collection_does_not_hand_out_the_limited_card_every_time()

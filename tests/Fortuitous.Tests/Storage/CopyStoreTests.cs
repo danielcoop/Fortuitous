@@ -39,9 +39,8 @@ public sealed class CopyStoreTests : IDisposable
     }
 
     /// <remarks>
-    /// The reason this class exists. Every request saves its player and takes a number, all at once,
-    /// for far fewer copies than there are players. SQLite has a single connection here, so it takes
-    /// them one at a time.
+    /// Every request saves its player and takes a number, all at once, for far fewer copies than
+    /// there are players. SQLite has a single connection here, so it takes them one at a time.
     /// </remarks>
     [Theory]
     [InlineData(NumberOrder.Ascending)]

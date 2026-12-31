@@ -8,32 +8,25 @@ using Fortuitous.Scenarios;
 namespace Fortuitous.Tests.Opening;
 
 /// <summary>
-/// The reshaped-pool cache of ROADMAP M7 (ARCHITECTURE §10).
+/// Duplicate protection reshapes each pool once per opening and reuses the result (ARCHITECTURE
+/// §10).
 /// </summary>
 /// <remarks>
-/// Duplicate protection used to rebuild an identical reshaped pool once per protected slot, from
-/// an ownership snapshot it had already taken — measured in M6 at roughly 38% of the time and
-/// 36% of the allocation of a protected opening. The fix builds it once per pool per opening.
-/// <para>
-/// <b>A performance change in the selection path is a determinism risk</b>, so what these tests
-/// pin is that nothing observable moved. The golden files already assert it across whole packs
-/// under a protected, non-empty context; these assert the two properties a golden file cannot
-/// isolate — that a shared pool draws exactly as unshared copies of it do, and that
-/// without-replacement pools are excluded from the cache entirely.
-/// </para>
+/// <b>These tests check that the cache cannot change which cards are drawn.</b> The golden files do
+/// that over whole packs. These check two things on their own: that a shared pool draws the same
+/// cards as separate copies of it, and that a pool without replacement is never cached.
 /// </remarks>
 public class ReshapedPoolCacheTests
 {
     private const string SetId = "base";
 
     /// <summary>
-    /// The differential test: cached and uncached reshaping produce the same cards.
+    /// Cached and uncached reshaping give the same cards.
     /// </summary>
     /// <remarks>
-    /// The cache is keyed by pool <i>identity</i>, so a pack whose slots each hold their own
-    /// equal-but-distinct pool object misses it on every slot and therefore runs exactly the
-    /// pre-M7 code path. Opening both packs under the same seed compares the new behaviour
-    /// against the old one directly, rather than against a recollection of it.
+    /// The cache finds a pool by <i>identity</i>. A pack whose slots each have their own copy of
+    /// the pool never uses it, so comparing the two packs for the same seed compares cached with
+    /// uncached.
     /// </remarks>
     [Theory]
     [MemberData(nameof(Policies))]
@@ -55,17 +48,15 @@ public class ReshapedPoolCacheTests
     }
 
     /// <summary>
-    /// The one place M5.1 and M7 interact, and the bug the cache could have introduced.
+    /// A pool without replacement is never cached.
     /// </summary>
     /// <remarks>
-    /// A without-replacement pool changes after every draw, so its reshaped form is per draw
-    /// rather than per opening. Serving slot two the pool slot one drew from would put the card
-    /// slot one took back on the table — a correctness bug wearing a performance change's
-    /// clothes.
+    /// It changes after every draw. A cached copy would still hold the card that an earlier slot
+    /// took.
     /// <para>
-    /// <see cref="RandomSources.AlwaysLowest"/> makes that visible rather than probable: every
-    /// roll takes the first remaining entry, so a correct opening walks the unowned commons in
-    /// authoring order and a stale one repeats the first of them four times.
+    /// With <see cref="RandomSources.AlwaysLowest"/>, every roll takes the first card left. A
+    /// correct opening goes through the unowned commons in authoring order, and one that used a
+    /// cached pool would give the first of them four times.
     /// </para>
     /// </remarks>
     [Fact]
@@ -83,7 +74,7 @@ public class ReshapedPoolCacheTests
         Assert.Equal(new[] { "base-c3", "base-c4", "base-c5", "base-c6" }, CommonSlotIds(result));
     }
 
-    /// <summary>The same property over seeds rather than at one forced extreme.</summary>
+    /// <summary>The same, over many seeds.</summary>
     [Fact]
     public void A_protected_without_replacement_pool_still_never_repeats_a_card()
     {
@@ -103,13 +94,12 @@ public class ReshapedPoolCacheTests
     }
 
     /// <summary>
-    /// The outcome is cached with the pool it describes, so every slot sharing a pool reports
-    /// the same verdict — which is what a per-slot rebuild reported too.
+    /// The outcome is cached with its pool, so every slot that shares the pool reports the same
+    /// one.
     /// </summary>
     /// <remarks>
-    /// Both directions matter. <c>Exhausted</c> is a property of the pool and the collection,
-    /// never of the slot, so seven slots cannot disagree about it; and a pool still holding
-    /// something unowned reports <c>Applied</c> on every one of them.
+    /// <c>Exhausted</c> depends only on the pool and the collection, so slots cannot disagree about
+    /// it. A pool that still holds something unowned reports <c>Applied</c> for every slot.
     /// </remarks>
     [Fact]
     public void Every_slot_sharing_a_pool_reports_the_same_protection_outcome()
@@ -136,13 +126,8 @@ public class ReshapedPoolCacheTests
     }
 
     /// <summary>
-    /// Caching the reshaped pool did not change how often the collection is questioned.
+    /// The collection is asked once for each pool the opening drew from (§6).
     /// </summary>
-    /// <remarks>
-    /// The ownership snapshot was already cached per pool before M7 — the redundancy was the
-    /// rebuilding done <i>from</i> it — so this number must be exactly what it was: one bulk
-    /// call per pool the opening actually drew from (§6).
-    /// </remarks>
     [Fact]
     public void The_collection_is_still_asked_once_per_pool()
     {
@@ -153,17 +138,14 @@ public class ReshapedPoolCacheTests
 
         PackOpener.Open(pack, context, RandomSources.AlwaysLowest);
 
-        // Two pools — commons, drawn from seven times, and rares once.
+        // Two pools: commons, drawn from seven times, and rares, once.
         Assert.Equal(2, collection.Calls);
         Assert.Equal(new[] { 6, 2 }, collection.BatchSizes);
     }
 
-    /// <summary>An unprotected opening never builds a reshaped pool, so nothing is cached.</summary>
-    /// <remarks>
-    /// Guards the entry condition rather than the cache: it lives behind the same
-    /// <c>Mode != None</c> check the reshaping did, so a pack opened without a policy must draw
-    /// from its authored pools exactly as it always has.
-    /// </remarks>
+    /// <summary>
+    /// An opening with no protection draws from the authored pools and caches nothing.
+    /// </summary>
     [Fact]
     public void An_unprotected_opening_is_untouched()
     {
@@ -180,7 +162,7 @@ public class ReshapedPoolCacheTests
         }
     }
 
-    /// <summary>Both policies reshape, so both have to survive being cached.</summary>
+    /// <summary>Both policies reshape the pool, so both are tested.</summary>
     public static TheoryData<DuplicateProtection> Policies() =>
         new TheoryData<DuplicateProtection>
         {
@@ -218,7 +200,7 @@ public class ReshapedPoolCacheTests
                 .AddCard("base-r2", "Kiln Warden", "rare"))
             .Build();
 
-    /// <summary>Every common slot draws from one pool object — the cache path.</summary>
+    /// <summary>Every common slot draws from one pool object, so the cache is used.</summary>
     private static PackDefinition SharedPoolBooster(Catalogue catalogue, int commonSlots)
     {
         var builder = new PackDefinitionBuilder(catalogue, "Booster");
@@ -230,12 +212,11 @@ public class ReshapedPoolCacheTests
     }
 
     /// <summary>
-    /// The same pack, except every common slot holds its own equal pool object.
+    /// The same pack, except that every common slot has its own copy of the pool.
     /// </summary>
     /// <remarks>
-    /// Identical content, identical name, identical weights — and therefore identical draws. The
-    /// only difference is reference identity, which is what the cache keys on, so this pack
-    /// reshapes once per slot exactly as the code did before M7.
+    /// The content, names and weights are identical, so the draws are too. The cache looks at
+    /// identity, so this pack reshapes once per slot.
     /// </remarks>
     private static PackDefinition UnsharedPoolBooster(Catalogue catalogue, int commonSlots)
     {

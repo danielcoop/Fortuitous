@@ -7,32 +7,19 @@ using Fortuitous.Randomness;
 namespace Fortuitous.Opening
 {
     /// <summary>
-    /// What an opening actually read, so it can be produced again (ARCHITECTURE.md §5.4).
+    /// What an opening read, so that it can be run again (ARCHITECTURE.md §5.4).
     /// </summary>
     /// <remarks>
-    /// Provenance (<see cref="OpenedCard"/>) answers <i>why this card</i>. This answers a
-    /// different question — <i>what would I need in order to run this opening again</i> — and
-    /// the two are deliberately separate: one is for players and analytics, the other is for
-    /// verification.
+    /// <see cref="OpenedCard"/> says why a player got a card. This says what you need to run the
+    /// opening again and verify it.
     /// <para>
-    /// <b>Why a snapshot rather than a collection.</b> Replaying an opening naively means
-    /// reproducing the player's entire collection as it stood, which is unbounded and, for a
-    /// mature player, absurd to persist per opening. But the engine only ever asks about the
-    /// cards in the pools it touched, so what actually influenced the outcome is small and
-    /// bounded by pack size. Recording it turns replay from "snapshot the player" into "store a
-    /// handful of ids".
+    /// <b>It is small.</b> It holds only what the player owned of the pools the opening drew from,
+    /// so its size depends on the pack and not on the whole collection.
     /// </para>
     /// <para>
-    /// <b>What is not here, and why.</b> The seed is absent: the engine is handed an
-    /// <see cref="IRandomSource"/>, never a seed, so it cannot report one and does not guess. A
-    /// caller who wants to replay must persist the seed alongside this record. There is also no
-    /// sealed "replay envelope" bundling pack id, seed and result together — that would require
-    /// core to have opinions about how packs and players are identified in the consumer's
-    /// system, which is persistence policy, and core owns none (§11.2).
-    /// </para>
-    /// <para>
-    /// Returning this data is not the same as storing it. What a consumer keeps, where, and for
-    /// how long remains entirely theirs.
+    /// <b>The seed is not here.</b> The engine is given an <see cref="IRandomSource"/> and never
+    /// sees a seed, so you must save the seed alongside this record. You must also save which pack
+    /// was opened and for whom, because core does not know how your system identifies them (§11.2).
     /// </para>
     /// </remarks>
     public sealed class OpeningReplayRecord
@@ -61,8 +48,8 @@ namespace Fortuitous.Opening
         /// The algorithm and version of the source that produced this opening.
         /// </summary>
         /// <remarks>
-        /// A replay run against a different algorithm id should refuse rather than proceed: the
-        /// cards it produces would be a different opening wearing the same seed.
+        /// A replay should refuse to run on a different algorithm id, because the same seed would
+        /// give different cards.
         /// </remarks>
         public string AlgorithmId { get; }
 
@@ -71,27 +58,25 @@ namespace Fortuitous.Opening
         /// <see cref="OpeningContext.WithContentId"/>; <see langword="null"/> if none was.
         /// </summary>
         /// <remarks>
-        /// The content term of §5.1, recorded. A replay run against content with a different id
-        /// should refuse rather than proceed, as it would on a different
-        /// <see cref="AlgorithmId"/>. A null id records nothing, so it can never prove a match.
+        /// A replay should refuse to run against content with a different id, as it should on a
+        /// different <see cref="AlgorithmId"/>. A null id cannot prove a match (§5.1).
         /// </remarks>
         public string? ContentId { get; }
 
         /// <summary>
-        /// The ownership the opening read, one entry per pool it drew from, in the order the
-        /// pools were first questioned. Empty when no duplicate-protection policy was in force,
-        /// because then the collection was never read at all.
+        /// What the player owned of each pool the opening drew from, in the order the pools were
+        /// first asked about. Empty when no duplicate-protection policy was in force, because the
+        /// collection was never read.
         /// </summary>
         public IReadOnlyList<PoolOwnership> Ownership => _ownership;
 
         /// <summary>
-        /// The pity counters as they stood when this opening read them — the inputs, not the
-        /// outputs. <see cref="OpeningResult.UpdatedPityCounters"/> holds what they became.
+        /// The pity counters as they stood when this opening read them.
+        /// <see cref="OpeningResult.UpdatedPityCounters"/> holds what they became.
         /// </summary>
         /// <remarks>
-        /// Only the keys this pack advances appear, so the record stays small. A key absent here
-        /// stood at zero, which is what <see cref="PityCounters.MissesFor"/> reports for it
-        /// anyway. <see cref="PackDefinition.PityCounterKeys"/> names which keys a pack reads.
+        /// Only the keys this pack advances appear. A key that is missing here stood at zero.
+        /// <see cref="PackDefinition.PityCounterKeys"/> names which keys a pack reads.
         /// </remarks>
         public PityCounters PityCountersRead { get; }
 
@@ -121,12 +106,12 @@ namespace Fortuitous.Opening
             }
         }
 
-        /// <summary>The authored pool that was questioned.</summary>
+        /// <summary>The authored pool that was asked about.</summary>
         public string PoolName { get; }
 
         /// <summary>
-        /// The owned printings, in the pool's own entry order. Printings the player did not own
-        /// are omitted; the pool itself is the record of what was asked about.
+        /// The owned printings, in the pool's own entry order. Printings the player did not own are
+        /// omitted.
         /// </summary>
         public IReadOnlyList<OwnedEntry> Owned => _owned;
 
@@ -147,7 +132,9 @@ namespace Fortuitous.Opening
         /// <summary>The printing held.</summary>
         public CardId Card { get; }
 
-        /// <summary>How many copies. Always greater than zero — unowned printings are omitted.</summary>
+        /// <summary>
+        /// How many copies. Always greater than zero, because unowned printings are omitted.
+        /// </summary>
         public int Count { get; }
 
         /// <summary>Equality by printing and count.</summary>

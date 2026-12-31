@@ -8,9 +8,9 @@ namespace Fortuitous.Packs
     /// holds (ARCHITECTURE.md §4.2).
     /// </summary>
     /// <remarks>
-    /// <b>Persisted, so treat it like a card id.</b> Changing the text of a key resets every
-    /// player's progress towards the guarantee without any error, because a missing counter is
-    /// also what a new player looks like. Declare each key once and never rename its text.
+    /// <b>It is stored, so treat it like a card id.</b> Changing the text of a key resets every
+    /// player's progress towards the guarantee. There is no error, because a new player has no
+    /// counter either. Declare each key once and never rename its text.
     /// </remarks>
     public readonly struct PityCounterKey : IEquatable<PityCounterKey>, IComparable<PityCounterKey>
     {
@@ -34,7 +34,9 @@ namespace Fortuitous.Packs
         /// <summary>False for a default-constructed value, which is never valid content.</summary>
         public bool HasValue => _value is not null;
 
-        /// <summary>Ordinal equality — never culture-sensitive (ARCHITECTURE.md §3.1, §5.3).</summary>
+        /// <summary>
+        /// Ordinal equality, never culture-sensitive (ARCHITECTURE.md §3.1, §5.3).
+        /// </summary>
         /// <param name="other">The value to compare against.</param>
         /// <returns>True when both hold the same text.</returns>
         public bool Equals(PityCounterKey other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
@@ -45,12 +47,10 @@ namespace Fortuitous.Packs
         /// <inheritdoc />
         public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Value);
 
-        /// <summary>Ordinal ordering, which is what keeps content order stable across locales.</summary>
+        /// <summary>Ordinal ordering, which keeps content order stable across locales.</summary>
         /// <param name="other">The value to compare against.</param>
-        /// <returns>
-        /// A negative number, zero, or a positive number, as
-        /// <see cref="string.CompareOrdinal(string, string)"/> would return.
-        /// </returns>
+        /// <returns> A negative number, zero, or a positive number, as
+        /// <see cref="string.CompareOrdinal(string, string)"/> would return. </returns>
         public int CompareTo(PityCounterKey other) => string.CompareOrdinal(Value, other.Value);
 
         /// <summary>Returns <see cref="Value"/> unchanged.</summary>

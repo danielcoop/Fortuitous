@@ -9,8 +9,8 @@ namespace Fortuitous.Examples.BlazorPackOpening.Game;
 /// </summary>
 public sealed class GameContent
 {
-    // Text rather than SetId because the browser is what holds them: they are the page's tab
-    // names and its CSS classes, and become a SetId where the content is built.
+    // Text and not SetId, because the browser uses these as tab names and CSS classes. They become
+    // a SetId where the content is built.
     internal const string Gloomwood = "gloomwood";
     internal const string Skyreach = "skyreach";
 
@@ -43,9 +43,8 @@ public sealed class GameContent
     public IReadOnlyDictionary<string, PackDefinition> Packs { get; }
 
     /// <summary>
-    /// A presentation rank for a rarity. Rarity is a label, not a probability — the catalogue's
-    /// ladder says how the ranked tiers order, and "secret" is deliberately off the ladder, so
-    /// the example decides for itself that a secret is the most dramatic thing to reveal.
+    /// How dramatic a rarity is to reveal. The catalogue's ladder orders the ranked tiers. "secret"
+    /// is off the ladder, so the example puts it at the top itself.
     /// </summary>
     public int PresentationRank(Rarity rarity)
     {
@@ -77,7 +76,7 @@ public sealed class GameContent
                 .AddCard(new("fungal-bellringer"), "Fungal Bellringer", Tiers.Rare)
                 .AddCard(new("morrowgaze"), "Morrowgaze, Owl Queen", Tiers.Mythic,
                     abstractCard: new("morrowgaze"))
-                // A variant is its own printing, linked to the same abstract card — not a flag.
+                // A variant is its own printing, linked to the same abstract card.
                 .AddCard(new("morrowgaze-foil"), "Morrowgaze, Owl Queen", Tiers.Mythic,
                     variant: Variants.Foil, abstractCard: new("morrowgaze"))
                 .AddCard(new("morrowgaze-moonbound"), "Morrowgaze, Moonbound", Tiers.Secret,
@@ -105,9 +104,9 @@ public sealed class GameContent
 
     /// <summary>
     /// Two boosters of different shapes. Gloomwood: three commons, an uncommon and a rare slot.
-    /// Skyreach: two commons and two uncommons — neither repeating within a pack — and a rare
-    /// slot. Each rare slot upgrades to mythic and then to the secret tier, with a guarantee on
-    /// each tier.
+    /// Skyreach: two commons and two uncommons, with no repeats within a pack, and a rare slot.
+    /// Each rare slot upgrades to mythic and then to the secret tier, with a guarantee on each
+    /// tier.
     /// </summary>
     private static IReadOnlyDictionary<string, PackDefinition> BuildPacks(Catalogue catalogue)
     {
@@ -127,9 +126,9 @@ public sealed class GameContent
         var builder = new PackDefinitionBuilder(catalogue, name);
         var set = CardFilter.Any.FromSet(new SetId(id));
 
-        // Without replacement: a print sheet cannot deal the same card twice into one pack.
-        // It reshapes the pool before the single selection roll rather than rejecting and
-        // redrawing, so it costs no extra random draws.
+        // Without replacement, because a print sheet cannot deal the same card twice into one pack.
+        // The cards already drawn are removed before the single selection roll, so it takes no
+        // extra draws.
         var commonPool = builder.PoolBuilder($"{id}:common")
             .AddAll(set.Rarity(Tiers.Common))
             .WithoutReplacement()
@@ -143,8 +142,8 @@ public sealed class GameContent
         var rares = builder.Pool($"{id}:rare", set.Rarity(Tiers.Rare));
         var secrets = builder.Pool($"{id}:secret", set.Rarity(Tiers.Secret));
 
-        // Authored as odds, the way a printed odds sheet reads: the foil is 1 in N of this pool
-        // and the regular printing takes the rest. Conversion to integer weights is exact.
+        // Authored as odds, as on a printed odds sheet: the foil is 1 in N of this pool and the
+        // regular printing takes the rest. The conversion to integer weights is exact.
         var mythics = builder.PoolBuilder($"{id}:mythic")
             .Add(foil, Odds.OneIn(foilOdds))
             .Rest(set.Rarity(Tiers.Mythic))

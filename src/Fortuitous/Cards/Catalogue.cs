@@ -4,14 +4,14 @@ using System.Collections.Generic;
 namespace Fortuitous.Cards
 {
     /// <summary>
-    /// A validated, immutable body of content: sets, printings, and the rarity ladder.
+    /// Validated, immutable content: sets, printings, and the rarity ladder.
     /// </summary>
     /// <remarks>
-    /// Construction performs the load-time validation of ARCHITECTURE.md §7.1 — errors throw,
-    /// suspicions surface on <see cref="Diagnostics"/>.
+    /// Content is validated when the catalogue is built (ARCHITECTURE.md §7.1). Errors throw, and
+    /// anything merely suspicious appears on <see cref="Diagnostics"/>.
     /// <para>
-    /// Lookup resolves retired ids through aliases silently (§3.4). This is a cold path: pack
-    /// opening never resolves ids, because pools hold direct references resolved once here.
+    /// Lookup follows aliases for retired ids silently (§3.4). Opening a pack never looks up an id,
+    /// because pools hold direct references to cards.
     /// </para>
     /// </remarks>
     public sealed class Catalogue
@@ -38,8 +38,8 @@ namespace Fortuitous.Cards
             var cards = new List<CardDefinition>();
             var seenSets = new Dictionary<SetId, SetDefinition>();
 
-            // Iterate sets and cards in authoring order. Never enumerate a dictionary here:
-            // unordered iteration leaking into content order would break determinism (§5.3).
+            // Iterate sets and cards in authoring order. Never enumerate a dictionary here: its
+            // order would reach content order and break determinism (§5.3).
             for (var i = 0; i < _sets.Length; i++)
             {
                 var set = _sets[i];
@@ -82,9 +82,8 @@ namespace Fortuitous.Cards
                 _byId.Add(card.Id, card);
             }
 
-            // Alias validation. This is load-time id-reuse detection (§3.4): an alias colliding
-            // with a live id is the silent failure that would otherwise leave persisted
-            // collections holding the wrong card.
+            // Detects a reused id (§3.4). An alias that collides with a live id would silently
+            // leave stored collections holding the wrong card.
             for (var i = 0; i < _cards.Length; i++)
             {
                 var card = _cards[i];
@@ -125,11 +124,13 @@ namespace Fortuitous.Cards
         /// </summary>
         public RarityLadder RarityLadder { get; }
 
-        /// <summary>Non-fatal load-time suspicions (ARCHITECTURE.md §7.1).</summary>
+        /// <summary>
+        /// Things that look wrong but do not stop the content loading (ARCHITECTURE.md §7.1).
+        /// </summary>
         public IReadOnlyList<CatalogueDiagnostic> Diagnostics => _diagnostics;
 
         /// <summary>
-        /// Looks up a printing, resolving retired ids through aliases silently.
+        /// Looks up a printing. A retired id silently finds the card that replaced it.
         /// </summary>
         public bool TryGetCard(CardId id, out CardDefinition card)
         {
@@ -142,16 +143,17 @@ namespace Fortuitous.Cards
         }
 
         /// <summary>
-        /// Returns a printing that is expected to exist, resolving retired ids through aliases
-        /// silently.
+        /// Returns a printing that is expected to exist. A retired id silently finds the card that
+        /// replaced it.
         /// </summary>
         /// <remarks>
-        /// For content the caller names in code, where an absent id is a mistake rather than a
-        /// case to handle. Use <see cref="TryGetCard"/> for ids that arrive from storage.
+        /// For ids you write in code, where a missing one is a mistake. Use
+        /// <see cref="TryGetCard"/> for ids that come from storage.
         /// </remarks>
         /// <param name="id">The printing's id, live or retired.</param>
         /// <returns>The printing.</returns>
-        /// <exception cref="KeyNotFoundException">No printing has, or ever had, this id.</exception>
+        /// <exception cref="KeyNotFoundException">No printing has, or ever had, this
+        /// id.</exception>
         public CardDefinition GetCard(CardId id) =>
             TryGetCard(id, out var card)
                 ? card
@@ -173,8 +175,8 @@ namespace Fortuitous.Cards
                 : throw new KeyNotFoundException($"The catalogue has no set '{id}'.");
 
         /// <summary>
-        /// Looks up a printing and reports whether the id was a retired alias, so migration
-        /// tooling can move stored data forward.
+        /// Looks up a printing and reports whether the id was a retired alias, so that you can move
+        /// stored data to the new id.
         /// </summary>
         public CardResolution Resolve(CardId id)
         {
@@ -195,8 +197,8 @@ namespace Fortuitous.Cards
         {
             var diagnostics = new List<CatalogueDiagnostic>();
 
-            // Ids differing only by case are a genuine footgun given ordinal comparison plus a
-            // global namespace: they are distinct cards that look identical to a human reader.
+            // Comparison is ordinal, so ids that differ only by case are different cards that look
+            // identical to a person.
             var byLowered = new Dictionary<string, CardDefinition>(StringComparer.Ordinal);
 
             for (var i = 0; i < cards.Length; i++)
@@ -224,27 +226,17 @@ namespace Fortuitous.Cards
         }
 
         /// <summary>
-        /// The same case-collision footgun, applied to abstract card ids (ARCHITECTURE.md §2.3).
+        /// Reports abstract card ids that differ only by case (ARCHITECTURE.md §2.3).
         /// </summary>
         /// <remarks>
-        /// <b>A diagnostic and not an error, and no alias machinery — deliberately.</b>
-        /// Aliases exist to protect <see cref="CardId"/> because a card id is the key
-        /// a consumer's collection is stored under, so reuse silently changes what a player owns.
-        /// An abstract card id is never such a key: core carries it, round-trips it, and never
-        /// consults it — there is no resolution, no filter axis, and no index over it. Reuse
-        /// therefore merges two grouping labels in a consumer's own UI, which is visible and
-        /// fixable in content, rather than corrupting a stored count.
+        /// This is a diagnostic and not an error, because no collection is stored under an abstract
+        /// card id. Reusing one merges two groups in a consumer's own UI, where it can be seen and
+        /// fixed. <c>charizard</c> and <c>Charizard</c> are still worth reporting: the author
+        /// almost certainly meant one group, and nothing about the content looks wrong.
         /// <para>
-        /// What survives that reasoning is the one hazard that is identical in kind: ordinal
-        /// comparison over a human-written string means <c>charizard</c> and <c>Charizard</c> are
-        /// two families where the author meant one, and nothing about the content looks wrong.
-        /// That is worth reporting for the same reason the card-id version is.
-        /// </para>
-        /// <para>
-        /// <b>An abstract id equal to a card id is deliberately not reported.</b> Naming the
-        /// family after its base printing is a normal convention, so a diagnostic there would
-        /// fire on correct content — and a diagnostic that fires on correct content is one people
-        /// learn to ignore.
+        /// An abstract id equal to a card id is not reported. Naming a group after its base
+        /// printing is normal, and people learn to ignore a diagnostic that fires on correct
+        /// content.
         /// </para>
         /// </remarks>
         private static void CollectAbstractCardDiagnostics(
@@ -254,8 +246,8 @@ namespace Fortuitous.Cards
             var byLowered = new Dictionary<string, AbstractCardId>(StringComparer.Ordinal);
             var reported = new Dictionary<string, bool>(StringComparer.Ordinal);
 
-            // Walks cards in authoring order, so the diagnostics come out in a stable order
-            // whatever the dictionaries do (§5.3 rule 2).
+            // Walks cards in authoring order, so that the diagnostics always come out in the same
+            // order (§5.3 rule 2).
             for (var i = 0; i < cards.Length; i++)
             {
                 var abstractCard = cards[i].AbstractCard;
@@ -274,9 +266,8 @@ namespace Fortuitous.Cards
                     continue;
                 }
 
-                // Variants inherit their base card's abstract id, so one family legitimately
-                // spans many printings. Only a difference in spelling is a suspicion, and only
-                // the first sighting of each pair is worth reporting.
+                // Variants inherit their base card's abstract id, so many printings can share one.
+                // Only a different spelling is suspicious, and each pair is reported once.
                 if (other.Value == value || reported.ContainsKey(lowered))
                 {
                     continue;
@@ -292,30 +283,24 @@ namespace Fortuitous.Cards
         }
 
         /// <summary>
-        /// Reports rarities that no ladder tier matches (ARCHITECTURE.md §2.5, §7.1).
+        /// Reports rarities that are not on the ladder (ARCHITECTURE.md §2.5, §7.1).
         /// </summary>
         /// <remarks>
-        /// <b>A diagnostic and not an error, because an unranked tier is legitimate content.</b>
-        /// Promos and basic lands sit off the ladder on purpose, and §2.5 makes them unreachable
-        /// by a comparison filter precisely so they cannot leak into a slot that did not name
-        /// them. Rejecting them would break the feature.
+        /// This is a diagnostic and not an error, because promos and basic lands are left off the
+        /// ladder on purpose (§2.5).
         /// <para>
-        /// <b>What this catches is the typo that looks exactly like one.</b> A card authored
-        /// <c>"comon"</c> is accepted as an unranked tier, silently never satisfies
-        /// a "common or better" filter, and is simply never drawn — no exception, no empty
-        /// pool, because the real commons are still there. That failure is invisible in the
-        /// content and invisible at runtime, which is the definition of a load-time suspicion.
+        /// It catches a typo that looks the same. A card authored as <c>"comon"</c> is accepted as
+        /// an unranked tier, never matches a "common or better" filter, and is never drawn. Nothing
+        /// throws and no pool is empty, because the real commons are still there.
         /// </para>
         /// <para>
-        /// <b>Reported once per distinct tier, with a count, rather than once per card.</b> Fifty
-        /// basic lands would otherwise produce fifty diagnostics and teach the reader to ignore
-        /// the list. One line per tier makes the count itself the signal: a side tier carries
-        /// dozens of printings, a typo carries one.
+        /// Each tier is reported once with a count, because fifty basic lands would otherwise give
+        /// fifty diagnostics. The count is also a clue: a side tier has dozens of printings, and a
+        /// typo usually has one.
         /// </para>
         /// <para>
-        /// A tier differing from a ladder entry <i>only by case</i> is named as such, because
-        /// that one is never deliberate — the same argument the card-id and abstract-card
-        /// collision diagnostics make.
+        /// A tier that differs from a ladder entry <i>only by case</i> gets its own message,
+        /// because that is never deliberate.
         /// </para>
         /// </remarks>
         private static void CollectRarityDiagnostics(
@@ -327,8 +312,8 @@ namespace Fortuitous.Cards
 
             if (ranked.Count == 0)
             {
-                // An empty ladder means every tier is unranked by design (RarityLadder.Empty).
-                // Reporting all of them would be reporting the configuration back to its author.
+                // With an empty ladder every tier is unranked by design (RarityLadder.Empty), so
+                // there is nothing to report.
                 return;
             }
 
@@ -344,8 +329,7 @@ namespace Fortuitous.Cards
                 }
             }
 
-            // First-appearance order, so the diagnostics are ordered by content rather than by
-            // whatever the dictionaries do (§5.3 rule 2).
+            // Order of first appearance, so that the diagnostics follow the content (§5.3 rule 2).
             var order = new List<Rarity>();
             var counts = new Dictionary<Rarity, int>();
             var firstCard = new Dictionary<Rarity, CardId>();

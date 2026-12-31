@@ -79,9 +79,9 @@ namespace PackOpening
         }
 
         /// <summary>
-        /// A fixed set of painting threads, one per core but the main thread's. Not the .NET thread
-        /// pool: under IL2CPP that pool starts with a handful of threads and grows slowly, so a
-        /// parallel loop on it ran nearly serially and ten card faces took twenty seconds.
+        /// A fixed set of painting threads, one per core but the main thread's. This does not use
+        /// the .NET thread pool. Under IL2CPP that pool starts with a handful of threads and grows
+        /// slowly, so painting ten card faces on it took twenty seconds.
         /// </summary>
         private static class Workers
         {
@@ -212,9 +212,9 @@ namespace PackOpening
             y = cy + dx * s + dy * c;
         }
 
-        // Fixed arities, never `params`: Union runs for every layer at every pixel, and a params
-        // array is an allocation each time. Under IL2CPP every allocation takes the collector's
-        // global lock, which serialised the painting threads and made ten faces take 20 seconds.
+        // Never use `params` here. Union runs for every layer at every pixel, and a params array is
+        // an allocation each time. Under IL2CPP every allocation takes the collector's global lock,
+        // so the painting threads would wait for each other.
         private static float Union(float a, float b) => Mathf.Min(a, b);
 
         private static float Union(float a, float b, float c) => Mathf.Min(Mathf.Min(a, b), c);

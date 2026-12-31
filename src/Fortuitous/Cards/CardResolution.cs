@@ -2,13 +2,12 @@
 namespace Fortuitous.Cards
 {
     /// <summary>
-    /// The outcome of an explicit id resolution, reporting whether a retired id was redirected
-    /// (ARCHITECTURE.md §3.4).
+    /// The result of <see cref="Catalogue.Resolve"/>, which says whether a retired id was
+    /// redirected (ARCHITECTURE.md §3.4).
     /// </summary>
     /// <remarks>
-    /// Ordinary lookups resolve aliases silently so persisted collections survive renames with
-    /// no consumer work. This type exists so migration tooling can move stored data forward —
-    /// nobody else pays for it on the common path.
+    /// Ordinary lookups follow aliases silently, so stored collections survive a rename. Use this
+    /// when you want to move stored data to the new ids.
     /// </remarks>
     public readonly struct CardResolution
     {

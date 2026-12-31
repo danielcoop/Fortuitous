@@ -7,7 +7,7 @@ using Fortuitous.Scenarios;
 namespace Fortuitous.Tests.Packs;
 
 /// <summary>
-/// Criterion (c): weighted selection works.
+/// Weighted selection follows the weights.
 /// </summary>
 public class WeightedSelectionTests
 {
@@ -29,8 +29,8 @@ public class WeightedSelectionTests
     [Fact]
     public void Cumulative_weight_boundaries_select_the_expected_entry()
     {
-        // Weights 3 and 1 give cumulative boundaries [0,3) -> heavy, [3,4) -> light.
-        // Scripting the roll directly pins the boundary rather than inferring it statistically.
+        // Weights 3 and 1 give the boundaries [0,3) -> heavy and [3,4) -> light. Scripting the roll
+        // checks them exactly.
         var catalogue = WeightedCatalogue();
         var pack = SingleSlot(catalogue, heavyWeight: 3, lightWeight: 1);
 
@@ -55,8 +55,8 @@ public class WeightedSelectionTests
 
         Assert.Equal(4000, heavy + light);
 
-        // Expected 90/10. A generous band: this asserts the weights are honoured, not that the
-        // generator passes a statistical quality suite.
+        // Expects 90/10. The range is wide, because this checks the weights and not the quality of
+        // the generator.
         Assert.InRange(heavy, 3400, 3800);
         Assert.InRange(light, 200, 600);
     }
@@ -82,8 +82,7 @@ public class WeightedSelectionTests
         var catalogue = WeightedCatalogue();
         var builder = new PackDefinitionBuilder(catalogue, "Weighted");
 
-        // A zero-weight entry can never be drawn; silently keeping it would misrepresent the
-        // authored odds, so it is rejected rather than ignored.
+        // An entry with zero weight could never be drawn, so it is rejected.
         Assert.Throws<ArgumentOutOfRangeException>(() => builder.Pool("pool", ("heavy", 0u)));
     }
 

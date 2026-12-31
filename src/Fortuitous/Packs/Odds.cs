@@ -3,17 +3,15 @@ using System;
 namespace Fortuitous.Packs
 {
     /// <summary>
-    /// A designer-facing share of a pool, written as <c>1 in N</c> (ARCHITECTURE.md §4.4).
+    /// A share of a pool, written as <c>1 in N</c> (ARCHITECTURE.md §4.4).
     /// </summary>
     /// <remarks>
-    /// The model stores <b>integer weights</b>; odds are authoring sugar over them. Conversion
-    /// is exact — <see cref="CardPoolBuilder"/> puts every authored share over a common
-    /// denominator, so a card written as <c>1 in 8</c> really is drawn one time in eight — and
-    /// it round-trips: <see cref="CardPool.TryGetOdds(int, out Odds)"/> recovers the authored
-    /// form from the stored weights for display.
+    /// <see cref="CardPoolBuilder"/> converts odds to <b>integer weights</b> exactly, so a card
+    /// written as <c>1 in 8</c> is drawn one time in eight.
+    /// <see cref="CardPool.TryGetOdds(int, out Odds)"/> reads the odds back for display.
     /// <para>
-    /// Held as an exact reduced ratio rather than a probability. A <c>double</c> here would put
-    /// floating point one step away from the selection path, which §5.3 forbids.
+    /// Held as an exact reduced ratio, because floating point is not allowed anywhere near
+    /// selection (§5.3).
     /// </para>
     /// </remarks>
     public readonly struct Odds : IEquatable<Odds>
@@ -31,7 +29,7 @@ namespace Fortuitous.Packs
         public static Odds OneIn(uint n) => Ratio(1, n);
 
         /// <summary>
-        /// An exact ratio, for shares that are not unit fractions — <c>3 in 8</c>.
+        /// An exact ratio, for shares such as <c>3 in 8</c>.
         /// </summary>
         public static Odds Ratio(uint numerator, uint denominator)
         {
@@ -61,10 +59,13 @@ namespace Fortuitous.Packs
         /// <summary>False for a default-constructed value.</summary>
         public bool HasValue => _denominator != 0;
 
-        /// <summary>How many of the draw space this share takes. Reduced against the denominator.</summary>
+        /// <summary>The first number in "3 in 8", after reducing the ratio.</summary>
         public uint Numerator => _numerator;
 
-        /// <summary>The draw space. Reduced, so <c>2 in 16</c> reads back as <c>1 in 8</c>.</summary>
+        /// <summary>
+        /// The second number in "3 in 8". The ratio is reduced, so <c>2 in 16</c> reads back as
+        /// <c>1 in 8</c>.
+        /// </summary>
         public uint Denominator => _denominator;
 
         /// <summary>

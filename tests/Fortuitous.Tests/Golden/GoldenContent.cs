@@ -7,18 +7,15 @@ namespace Fortuitous.Tests.Golden;
 /// Frozen content for the golden files. **Do not edit.**
 /// </summary>
 /// <remarks>
-/// Every golden file is a function of this content, so changing a card, a rarity, an authoring
-/// order, or a pool weight here invalidates all of them at once. That is correct — the content
-/// really did change — but it is only useful if it never happens by accident.
+/// Every golden file depends on this content, so changing a card, a rarity, the authoring order or
+/// a pool weight here invalidates all of them at once.
 /// <para>
-/// This is deliberately separate from <see cref="TestContent"/>. Sharing it would mean that
-/// adding one card to make an unrelated test readable rewrites every pinned outcome in the
-/// repository, and the resulting diff would be so routine that nobody would read it. A golden
-/// file that is regenerated on reflex protects nothing.
+/// It is separate from <see cref="TestContent"/>, so that adding a card for an unrelated test does
+/// not rewrite every pinned outcome. Nobody would read a diff that routine.
 /// </para>
 /// <para>
-/// Two sets, because set scoping is invisible against one. An off-ladder <c>promo</c> tier,
-/// because a comparison filter that started matching it would otherwise be silent.
+/// There are two sets, so that a mistake in set scoping shows, and an off-ladder <c>promo</c> tier,
+/// so that a comparison filter that starts to match it shows too.
 /// </para>
 /// </remarks>
 public static class GoldenContent
@@ -71,12 +68,11 @@ public static class GoldenContent
     }
 
     /// <summary>
-    /// The same booster with its common pool drawing without replacement (M5.1).
+    /// The same booster with its common pool drawing without replacement.
     /// </summary>
     /// <remarks>
-    /// Deliberately identical to <see cref="Booster"/> in every other respect, so the golden
-    /// file it produces differs from <c>booster-fresh</c> in exactly one variable. The three
-    /// common slots share the pool, which is the arrangement the property exists for.
+    /// It is identical to <see cref="Booster"/> in every other way, so its golden file differs from
+    /// <c>booster-fresh</c> for this reason only. The three common slots share the pool.
     /// </remarks>
     internal static PackDefinition BoosterWithoutReplacement(Catalogue catalogue)
     {
@@ -99,18 +95,12 @@ public static class GoldenContent
     }
 
     /// <summary>
-    /// The same booster with a three-deep rare slot: rare, upgrading into mythics, upgrading
-    /// again into the off-ladder promo tier — each tier carrying its own pity rule.
+    /// The same booster with a three-tier rare slot: a rare, which can upgrade to a mythic, which
+    /// can upgrade to an off-ladder promo. Each upgrade has its own pity rule.
     /// </summary>
     /// <remarks>
-    /// The shape of an ordinary modern product, and the one v1 could not express: two
-    /// guarantees on one slot, and provenance that can tell a mythic pull from a secret one.
-    /// <para>
-    /// Built from the frozen catalogue without adding a card to it — the promo tier is already
-    /// there, off the ladder, reachable only by naming it. Odds are shortened from a product's
-    /// (1 in 4, then 1 in 3, rather than 1 in 8 then 1 in 25) so that twenty packs actually
-    /// exercise every route through the chain instead of pinning twenty misses.
-    /// </para>
+    /// The odds are shorter than a real product's (1 in 4, then 1 in 3), so that twenty packs take
+    /// every route through the chain.
     /// </remarks>
     internal static PackDefinition TieredBooster(Catalogue catalogue)
     {
@@ -168,8 +158,8 @@ public static class GoldenContent
     }
 
     /// <summary>
-    /// A one-slot pack over the odds-authored chase pool, so the integer weights produced by the
-    /// lowest-common-denominator conversion are pinned directly rather than through a booster.
+    /// A one-slot pack over the odds-authored chase pool, so that the integer weights converted
+    /// from the odds are pinned directly.
     /// </summary>
     internal static PackDefinition ChasePack(Catalogue catalogue)
     {
@@ -178,7 +168,7 @@ public static class GoldenContent
         return builder.AddSlot("chase", Chase(catalogue)).Build();
     }
 
-    /// <summary>"1 in 4 of this slot is the mythic, the rest are rares" — Alpha only.</summary>
+    /// <summary>"1 in 4 of this slot is the mythic, the rest are rares", from Alpha only.</summary>
     internal static CardPool Chase(Catalogue catalogue)
     {
         return new CardPoolBuilder(catalogue, "alpha:chase")

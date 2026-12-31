@@ -6,13 +6,12 @@ namespace Fortuitous.Generators
     /// Collects every name a content document declares, by kind.
     /// </summary>
     /// <remarks>
-    /// Reads names and validates nothing. Whether the document is good content is the loader's
-    /// question, and answering it here too would be a second copy of the rules; a missing field is
-    /// simply a name that is not there.
+    /// Reads names and validates nothing, because the loader does that. A missing field gives no
+    /// name.
     /// <para>
     /// One loader rule is unavoidably repeated: a generated variant's id is its base id plus
-    /// <c>idSuffix</c>, or <c>-variant</c> when none is given. The test suite holds the two
-    /// together by checking generated constants against the loaded catalogue.
+    /// <c>idSuffix</c>, or <c>-variant</c> when none is given. <c>GeneratedConstantsTests</c>
+    /// checks that the two agree.
     /// </para>
     /// </remarks>
     internal sealed class ContentNames

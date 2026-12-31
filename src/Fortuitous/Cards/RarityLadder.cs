@@ -4,15 +4,14 @@ using System.Collections.Generic;
 namespace Fortuitous.Cards
 {
     /// <summary>
-    /// The catalogue's declared rarity ordering (ARCHITECTURE.md §2.5).
+    /// The catalogue's declared rarity order (ARCHITECTURE.md §2.5).
     /// </summary>
     /// <remarks>
-    /// The main ladder is a total order; side tiers sit off it entirely. Rarities on the ladder
-    /// are <b>ranked</b> and participate in comparisons; any other rarity is <b>unranked</b> and
-    /// never satisfies a comparison filter — a slot wanting promos must name them explicitly.
+    /// Rarities on the ladder are <b>ranked</b> and can be compared. Any other rarity is
+    /// <b>unranked</b> and never satisfies a comparison filter, so a slot that wants promos must
+    /// name them.
     /// <para>
-    /// The progression lives in one reviewable place, so inserting a tier is a single edit
-    /// rather than a renumbering.
+    /// The whole order is declared in one place, so adding a tier is a single edit.
     /// </para>
     /// </remarks>
     public sealed class RarityLadder
@@ -58,9 +57,9 @@ namespace Fortuitous.Cards
 
         /// <summary>Whether a tier appears on the ladder at all.</summary>
         /// <remarks>
-        /// An unranked tier is legitimate content — a promo, a basic land — and is deliberately
-        /// unreachable by <see cref="IsAtLeast"/>, so it can never leak into a comparison filter
-        /// that did not name it (ARCHITECTURE.md §2.5).
+        /// An unranked tier, such as a promo or a basic land, is valid content.
+        /// <see cref="IsAtLeast"/> never matches one, so it cannot reach a slot that did not name
+        /// it (ARCHITECTURE.md §2.5).
         /// </remarks>
         /// <param name="rarity">The tier to check.</param>
         /// <returns>True when the tier has a ladder position.</returns>
@@ -71,8 +70,8 @@ namespace Fortuitous.Cards
 
         /// <summary>
         /// True when <paramref name="rarity"/> sits at or above <paramref name="minimum"/> on the
-        /// ladder. Always false when either rarity is unranked — an unranked tier can never leak
-        /// into a slot that did not name it.
+        /// ladder. Always false when either rarity is unranked, so an unranked tier cannot reach a
+        /// slot that did not name it.
         /// </summary>
         public bool IsAtLeast(Rarity rarity, Rarity minimum)
         {

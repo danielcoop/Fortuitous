@@ -21,9 +21,8 @@ public class ReplayRecordTests
 
         var result = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(seed: 1));
 
-        // Without this, §5.1's promise that the algorithm version travels with persisted seeds
-        // is true of nothing: a replay against a changed generator would produce different cards
-        // rather than refusing.
+        // Without this, a replay on a changed generator would give different cards and not refuse
+        // (§5.1).
         Assert.Equal("xoshiro256**/1", result.ReplayRecord!.AlgorithmId);
     }
 
@@ -34,8 +33,8 @@ public class ReplayRecordTests
 
         var result = PackOpener.Open(pack, OpeningContext.Empty, new ScriptedRandomSource(0, 0, 0, 0, 7, 0));
 
-        // The id says what made it. An opening stamped 'scripted/1' did not come from a seed and
-        // cannot be replayed from one, and that should be obvious from the record alone.
+        // 'scripted/1' shows that the opening did not come from a seed and cannot be replayed from
+        // one.
         Assert.Equal("scripted/1", result.ReplayRecord!.AlgorithmId);
     }
 
@@ -61,7 +60,7 @@ public class ReplayRecordTests
 
         var result = PackOpener.Open(pack, new OpeningContext(collection), RandomSources.AlwaysLowest);
 
-        // The record reports what was read, and with no duplicate protection nothing was.
+        // With no duplicate protection, the collection was never read.
         Assert.Empty(result.ReplayRecord!.Ownership);
         Assert.Equal(0, collection.Calls);
     }
@@ -85,8 +84,8 @@ public class ReplayRecordTests
         Assert.Equal(new[] { "bulbasaur" }, commons.Owned.Select(o => o.Card.Value));
         Assert.Equal(2, commons.Owned[0].Count);
 
-        // Only what the pool contains: charizard is owned but is not a common, so it is absent
-        // from the commons snapshot and present in the rare one.
+        // Each snapshot holds only cards from its own pool. Charizard is owned but is not a common,
+        // so it appears only in the rare one.
         Assert.Equal(new[] { "charizard" }, record.Ownership[2].Owned.Select(o => o.Card.Value));
     }
 
@@ -105,8 +104,8 @@ public class ReplayRecordTests
 
         var recorded = record.Ownership.Sum(o => o.Owned.Count);
 
-        // This is what makes replay storable at all: the record is the size of the pools the
-        // pack touched, not the size of the player.
+        // The record depends on the pools that the pack touched, and not on the size of the
+        // collection.
         Assert.Equal(7, recorded);
         Assert.True(recorded < catalogue.Cards.Count + 1);
     }
@@ -117,7 +116,7 @@ public class ReplayRecordTests
         var catalogue = TestContent.Catalogue();
         var pack = TestContent.Booster(catalogue);
 
-        // Named in an order deliberately unlike the pool's.
+        // Named in a different order from the pool's.
         var context = new OpeningContext(
             CardCollections.Owning(Id("squirtle"), Id("bulbasaur")),
             duplicateProtection: DuplicateProtection.ExcludeOwned);
@@ -136,7 +135,8 @@ public class ReplayRecordTests
 
         var result = PackOpener.Open(pack, context, RandomSources.AlwaysHighest);
 
-        // Inputs on the record, outputs on the result. Replaying needs the former.
+        // The counters before the opening are on the record, and those after it are on the result.
+        // A replay needs the first.
         Assert.Equal(2u, result.ReplayRecord!.PityCountersRead.MissesFor(Key(CounterKey)));
         Assert.Equal(3u, result.UpdatedPityCounters.MissesFor(Key(CounterKey)));
     }
@@ -148,8 +148,8 @@ public class ReplayRecordTests
 
         var result = PackOpener.Open(pack, OpeningContext.Empty, RandomSources.AlwaysHighest);
 
-        // Absent and zero mean the same thing to MissesFor, so recording zeroes would only make
-        // the record bigger. PackDefinition.PityCounterKeys is what names the keys a pack reads.
+        // A missing key means zero, so zeroes are not recorded. PackDefinition.PityCounterKeys
+        // names the keys a pack reads.
         Assert.Empty(result.ReplayRecord!.PityCountersRead.Keys);
         Assert.Equal(0u, result.ReplayRecord.PityCountersRead.MissesFor(Key(CounterKey)));
     }
@@ -159,9 +159,8 @@ public class ReplayRecordTests
     {
         var pack = ProtectedBooster();
 
-        // The point of exposing these: a consumer can check at load time that the keys a pack
-        // expects are the keys their storage holds. A typo reads as zero misses forever, and a
-        // guarantee that never arrives is indistinguishable from bad luck.
+        // A consumer can check at load time that the pack's keys are the ones in their storage. A
+        // typo would read as zero misses forever.
         Assert.Equal(new[] { Key(CounterKey) }, pack.PityCounterKeys);
     }
 
@@ -202,8 +201,7 @@ public class ReplayRecordTests
             .AddSlot("rare", rares, new SlotUpgrade(1, 8, mythics, new PityRule(Key("aaa-second-slot"), threshold: 5)))
             .Build();
 
-        // Slot order, not sorted order: it is the order an author reading the pack expects, and
-        // nothing selects on it.
+        // Slot order, which is what an author reading the pack expects.
         Assert.Equal(new[] { Key("zzz-first-slot"), Key("aaa-second-slot") }, pack.PityCounterKeys);
     }
 
@@ -212,7 +210,7 @@ public class ReplayRecordTests
     {
         var pack = ProtectedBooster();
 
-        // The validation the exposure exists to enable, as a consumer would write it.
+        // The check as a consumer would write it.
         var stored = PityCounters.From((Key("mythics"), 4u));
         var unknown = pack.PityCounterKeys.Where(k => !stored.Keys.Contains(k)).ToArray();
 

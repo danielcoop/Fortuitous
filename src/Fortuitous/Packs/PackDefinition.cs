@@ -48,18 +48,14 @@ namespace Fortuitous.Packs
         public IReadOnlyList<PackSlot> Slots => _slots;
 
         /// <summary>
-        /// The distinct pity counter keys this pack advances, in slot order — and within a slot,
-        /// up its upgrade chain (ARCHITECTURE.md §4.2).
+        /// The distinct pity counter keys this pack advances, in slot order, and within a slot from
+        /// the lowest upgrade tier up (ARCHITECTURE.md §4.2).
         /// </summary>
         /// <remarks>
-        /// Exposed so a consumer can check, at load time, that the keys a pack expects are the
-        /// keys their storage holds. A key that does not match reads as zero misses forever, and
-        /// a guarantee that never arrives is indistinguishable from bad luck.
+        /// Use it to check at load time that your storage holds the keys the pack expects. A key
+        /// that does not match always reads as zero misses, so the guarantee never arrives.
         /// <para>
-        /// Core cannot validate this itself: an absent counter is legitimate — it is what a new
-        /// player looks like — so the engine can never treat a missing key as an error. What it
-        /// can do is make the mismatch <i>checkable</i>, which is the posture §3.2 already takes
-        /// toward id stability.
+        /// Core cannot check this for you, because a new player has no counters either.
         /// </para>
         /// </remarks>
         public IReadOnlyList<PityCounterKey> PityCounterKeys => _pityCounterKeys;
@@ -69,45 +65,35 @@ namespace Fortuitous.Packs
         public override string ToString() => $"{Name} ({_slots.Length} slots)";
 
         /// <summary>
-        /// Refuses a pack that could exhaust a without-replacement pool.
+        /// Refuses a pack that could run out of cards in a pool without replacement.
         /// </summary>
         /// <remarks>
-        /// A pool that draws without replacement loses an entry per draw, so a pack with more
-        /// slots than the pool has entries would eventually have nothing to draw. ARCHITECTURE
-        /// §4.1 promises the mechanic "cannot fail", and this is what makes that literally true
-        /// at runtime rather than approximately true.
+        /// Such a pool loses an entry per draw, so with more slots than entries it would have
+        /// nothing left to draw. ARCHITECTURE §4.1 promises that this cannot happen during an
+        /// opening.
         /// <para>
-        /// <b>Why this is a build-time error and not a runtime degradation.</b> Duplicate
-        /// protection has an analogous situation — a player who owns everything a slot could
-        /// offer — and handles it at runtime by reporting
-        /// <see cref="Fortuitous.Opening.DuplicateProtectionOutcome.Exhausted"/> and drawing anyway. That precedent
-        /// deliberately does not transfer. Protection depends on the <i>player's collection</i>,
-        /// which core cannot see until an opening happens; exhausting a without-replacement pool
-        /// depends only on <i>content</i>, which is fully known here. A fact knowable at build
-        /// time is reported at build time (§7.1), and doing so costs no public API — a runtime
-        /// fallback would need a new provenance value, which is permanent once shipped.
+        /// <b>It is an error at build time</b>, because it depends only on the content, which is
+        /// fully known here (§7.1). A player who owns everything a slot could offer is different:
+        /// that depends on the collection, so it is handled during the opening and reported as
+        /// <see cref="Fortuitous.Opening.DuplicateProtectionOutcome.Exhausted"/>.
         /// </para>
         /// <para>
-        /// The count is an <b>upper bound</b>: an upgrade pool is only drawn from when the
-        /// upgrade fires, so counting every slot that <i>could</i> reach the pool is
-        /// conservative. Conservative is the right direction — it refuses a pack that might
-        /// exhaust rather than one that certainly will. Upgrade chains make it looser still,
-        /// since only one tier of a chain can supply a given draw, and that is the same
-        /// direction of error.
+        /// The count is an <b>upper bound</b>. It includes every slot and upgrade tier that
+        /// <i>could</i> reach the pool, although only one tier of a chain supplies a given draw. It
+        /// may therefore refuse a pack that would rarely run out.
         /// </para>
         /// </remarks>
         private static void ValidateWithoutReplacementPools(string name, PackSlot[] slots)
         {
-            // Lookup only, never enumerated: the message below walks `slots` in order instead,
-            // so nothing here can leak dictionary order into anything (§5.3 rule 2).
+            // Only looked up, never enumerated. The message below follows `slots` in order (§5.3
+            // rule 2).
             var draws = new Dictionary<CardPool, int>();
 
             for (var i = 0; i < slots.Length; i++)
             {
                 Count(draws, slots[i].Pool);
 
-                // Every tier of the chain, not just the first: a tier deeper in is still a pool
-                // this slot can draw from, so the upper bound has to include it.
+                // Every tier of the chain counts, because the slot can draw from any of them.
                 for (var tier = slots[i].Upgrade; tier is not null; tier = tier.Upgrade)
                 {
                     Count(draws, tier.Pool);
@@ -153,8 +139,8 @@ namespace Fortuitous.Packs
         }
 
         /// <summary>
-        /// Distinct counter keys in slot order. Slot order, not sorted order, because it is the
-        /// order an author reading the pack would expect — and because nothing selects on it.
+        /// Distinct counter keys in slot order, which is the order an author reading the pack would
+        /// expect.
         /// </summary>
         private static PityCounterKey[] CollectPityCounterKeys(PackSlot[] slots)
         {
@@ -162,11 +148,7 @@ namespace Fortuitous.Packs
 
             for (var i = 0; i < slots.Length; i++)
             {
-                // Every tier of the chain carries its own rule and its own counter, so this
-                // walks the chain rather than reading the first tier. Multi-tier upgrades are
-                // the reason the plural in this method's name became load-bearing: a slot can
-                // now advance two counters, and a consumer validating their storage against
-                // this list would otherwise be handed only half of what the pack expects.
+                // Every tier of the chain can have its own counter, so this walks the whole chain.
                 for (var tier = slots[i].Upgrade; tier is not null; tier = tier.Upgrade)
                 {
                     var pity = tier.Pity;

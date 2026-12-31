@@ -7,35 +7,29 @@ using Fortuitous.Packs;
 namespace Fortuitous.Opening
 {
     /// <summary>
-    /// How an opening should treat cards the player already owns (ARCHITECTURE.md §4.2).
+    /// How an opening treats cards the player already owns (ARCHITECTURE.md §4.2).
     /// </summary>
     /// <remarks>
-    /// A <b>context-reading policy</b>, not a pack property: whether a product softens duplicates
-    /// is a decision about the player, and the same pack can be opened with and without it.
-    /// It applies to every slot, and to the upgrade pool when an upgrade fires.
+    /// This is a policy on the <b>opening</b>, not on the pack, so the same pack can be opened with
+    /// and without it. It applies to every slot, and to the upgrade pool when an upgrade fires.
     /// <para>
-    /// <b>It reshapes the pool, it does not retry the draw.</b> The candidate weights are
-    /// adjusted once, before the selection roll, and exactly one selection roll is still
-    /// consumed. Rejection sampling — drawing again until the card is new — would skew the
-    /// authored weights in ways the author never wrote down, which is the same objection §4.1
-    /// raises against cross-slot constraints.
+    /// <b>It reshapes the pool and never redraws.</b> The weights are adjusted once, before the
+    /// selection roll, and one selection roll is still taken. Drawing again until the card is new
+    /// would skew the authored weights in ways the author never wrote down.
     /// </para>
     /// <para>
-    /// It can never fail. When every candidate is already owned there is nothing to prefer, so
-    /// the original pool is drawn from and the result is marked
-    /// <see cref="DuplicateProtectionOutcome.Exhausted"/> — a duplicate that the provenance can
-    /// explain, rather than an exception.
+    /// It cannot fail. When the player already owns every candidate, the original pool is used and
+    /// the result is marked <see cref="DuplicateProtectionOutcome.Exhausted"/>.
     /// </para>
     /// <para>
     /// <b>A limited printing is never a duplicate</b> (§2.4): owning #47 does not make #48 a
-    /// repeat, so an owned one is treated as new for as long as the pool holds something new. Once
-    /// everything in the pool is owned it is exhausted like any other. Without that, a player who
-    /// had finished the ordinary cards would be handed the limited one in every pack.
+    /// repeat, so an owned one counts as new for as long as the pool holds something new. Once
+    /// everything in the pool is owned it is exhausted like any other. Without that rule, a player
+    /// who had finished the ordinary cards would get the limited one in every pack.
     /// </para>
     /// <para>
-    /// Reweighting changes a pool's total weight, and therefore the bound handed to the random
-    /// source. That is expected: the context is an input to the pure function, so the same seed
-    /// under a different collection is a different opening.
+    /// Changing the weights changes the pool's total, and so the bound given to the random source.
+    /// The same seed with a different collection is therefore a different opening.
     /// </para>
     /// </remarks>
     public sealed class DuplicateProtection
@@ -51,15 +45,15 @@ namespace Fortuitous.Opening
             new DuplicateProtection(DuplicateProtectionMode.None, 0);
 
         /// <summary>
-        /// Owned printings are removed from the pool entirely, so a slot yields something new
-        /// whenever anything new remains. The strongest form, and the most visible to players.
+        /// Owned printings are removed from the pool, so a slot gives something new for as long as
+        /// anything new remains.
         /// </summary>
         public static DuplicateProtection ExcludeOwned { get; } =
             new DuplicateProtection(DuplicateProtectionMode.ExcludeOwned, 0);
 
         /// <summary>
-        /// Unowned printings are made <paramref name="factor"/> times as likely as owned ones —
-        /// a nudge rather than a guarantee, which keeps duplicates possible and the chase intact.
+        /// Unowned printings are made <paramref name="factor"/> times as likely as owned ones.
+        /// Duplicates are still possible.
         /// </summary>
         public static DuplicateProtection PreferNew(uint factor)
         {
@@ -92,8 +86,7 @@ namespace Fortuitous.Opening
         }
 
         /// <summary>
-        /// Produces the pool this draw should actually use. Walks the source pool's entries in
-        /// authoring order, so the reshaped pool is ordered exactly as the original was (§5.3).
+        /// Returns the pool this draw should use. It keeps the original pool's entry order (§5.3).
         /// </summary>
         internal CardPool Apply(CardPool pool, OwnedCards owned, out DuplicateProtectionOutcome outcome)
         {
@@ -130,7 +123,7 @@ namespace Fortuitous.Opening
 
             if (duplicateCount == 0)
             {
-                // Nothing to protect against; the authored pool already is the answer.
+                // Nothing here is a duplicate, so the authored pool is already right.
                 outcome = DuplicateProtectionOutcome.NotApplied;
                 return pool;
             }
@@ -143,8 +136,8 @@ namespace Fortuitous.Opening
         }
 
         /// <summary>
-        /// Whether another copy would only repeat what the player has. Keyed on limited rather than
-        /// on tracked: where there is no number, a second copy really is just another copy.
+        /// Whether another copy would only repeat what the player has. Only a limited printing is
+        /// exempt: a second copy of an unlimited one is just another copy.
         /// </summary>
         private static bool IsDuplicate(CardDefinition card, OwnedCards owned) =>
             owned.Owns(card.Id) && !(card.PrintRun is { IsLimited: true });

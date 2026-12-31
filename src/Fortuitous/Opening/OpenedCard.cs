@@ -4,25 +4,24 @@ using Fortuitous.Cards;
 namespace Fortuitous.Opening
 {
     /// <summary>
-    /// One card from an opening, together with how it was obtained (ARCHITECTURE.md §4.3).
+    /// One card from an opening, and how it was obtained (ARCHITECTURE.md §4.3).
     /// </summary>
     /// <remarks>
-    /// Provenance serves reveal sequencing, analytics, audit, and "why did I get this?"
-    /// debugging — without core owning any presentation. Core defines no reveal ordering.
+    /// Use it to stage a reveal, for analytics, or to answer "why did I get this?". Core has no
+    /// opinion on the order cards are revealed in.
     /// <para>
-    /// Every mechanic that can change what a slot produces reports itself here: the upgrade
-    /// (and whether a roll or a pity rule caused it) and duplicate protection. A card that
-    /// arrives with no marks was an ordinary weighted draw from the slot's own pool.
+    /// Every mechanic that can change what a slot gives is reported here: the upgrade, whether a
+    /// roll or a pity rule caused it, and duplicate protection. A card with none of these was an
+    /// ordinary weighted draw from the slot's own pool.
     /// </para>
     /// </remarks>
     public sealed class OpenedCard
     {
         /// <remarks>
-        /// <b>Internal.</b> Provenance describes what an opening actually did, so a hand-built
-        /// one would be a claim about an opening that never happened. Tests that need a result
-        /// with a known shape produce a real one through <c>Fortuitous.Scenarios</c>'s scripted
-        /// sources, which is cheaper than fabricating this and cannot drift from the engine.
-        /// Widening this later is additive; narrowing it would not be (ARCHITECTURE.md §11.1).
+        /// <b>Internal</b>, because a hand-built one would describe an opening that never happened.
+        /// A test that needs a particular result can produce a real one with the scripted sources
+        /// in <c>Fortuitous.Scenarios</c>. This could be made public later, but not withdrawn once
+        /// it was (ARCHITECTURE.md §11.1).
         /// </remarks>
         internal OpenedCard(
             CardDefinition card,
@@ -51,7 +50,9 @@ namespace Fortuitous.Opening
         /// <summary>The name of the slot that produced this card.</summary>
         public string SlotName { get; }
 
-        /// <summary>The pool actually drawn from — the upgrade pool when an upgrade fired.</summary>
+        /// <summary>
+        /// The pool the card was drawn from, which is the upgrade pool when an upgrade fired.
+        /// </summary>
         public string PoolName { get; }
 
         /// <summary>True when this slot's upgrade rule fired, however it fired.</summary>
@@ -59,11 +60,9 @@ namespace Fortuitous.Opening
 
         /// <summary>Whether the upgrade came from the roll or from bad-luck protection.</summary>
         /// <remarks>
-        /// It describes the <b>tier named by <see cref="UpgradeTier"/></b> — the one that
-        /// actually produced this card. In a chain, a lower tier may have fired on its roll and
-        /// the one above it on pity, or the reverse; what a player is asking when they ask this
-        /// question is why they got <i>this</i> card, and the answer is what the last tier did.
-        /// The lower tiers fired by definition, or the chain would not have reached this one.
+        /// It describes the tier in <see cref="UpgradeTier"/>, which is the one that produced this
+        /// card. The lower tiers of a chain also fired, and may have done so for a different
+        /// reason.
         /// </remarks>
         public UpgradeSource UpgradeSource { get; }
 
@@ -72,13 +71,10 @@ namespace Fortuitous.Opening
         /// own upgrade, 2 for the tier nested in that, and so on (ARCHITECTURE.md §4.3).
         /// </summary>
         /// <remarks>
-        /// <see cref="PoolName"/> already distinguishes the tiers, since each is its own pool,
-        /// but only by name — a product reading provenance for analytics would have to know its
-        /// own pool names to tell a mythic pull from a secret one. This says it structurally.
+        /// Use it to tell a mythic pull from a secret one without knowing the pool names.
         /// <para>
-        /// A slot with a single upgrade reports 1 when it fires and 0 when it does not, which is
-        /// exactly <see cref="WasUpgraded"/>; the value only carries new information for a slot
-        /// authored with more than one tier.
+        /// For a slot with a single upgrade it is 1 when the upgrade fires and 0 when it does not,
+        /// the same as <see cref="WasUpgraded"/>.
         /// </para>
         /// </remarks>
         public int UpgradeTier { get; }
@@ -92,8 +88,7 @@ namespace Fortuitous.Opening
         /// </returns>
         public override string ToString()
         {
-            // The tier is named only past the first, so a single-upgrade slot reads exactly as
-            // it always has and the extra word appears only where it says something.
+            // The tier is named only from the second one up, where it adds something.
             var tier = UpgradeTier > 1 ? $" to tier {UpgradeTier}" : string.Empty;
 
             var origin = UpgradeSource switch

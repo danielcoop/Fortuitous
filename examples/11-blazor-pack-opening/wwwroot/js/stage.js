@@ -1,11 +1,10 @@
-// The pack-opening stage. One three.js scene: a foil pack floating under a spotlight that you
-// tear open with a swipe, a rarity-scaled reveal for each card, and a grid of the whole pack at
-// the end that you can orbit around. Blazor drives it through the exported functions; it calls back into .NET only to
-// ask for an opening and to report what has been revealed.
+// The pack-opening stage. One three.js scene: a foil pack floating under a spotlight that you tear
+// open with a swipe, a rarity-scaled reveal for each card, and a grid of the whole pack at the end
+// that you can orbit around. Blazor drives it through the exported functions; it calls back into
+// .NET only to ask for an opening and to report what has been revealed.
 //
-// What is in the pack is decided on the server by Fortuitous before the first card moves. All
-// of this is presentation — the reveal order, the drama, the tease — which is exactly the part
-// the library deliberately has no opinion about.
+// What is in the pack is decided on the server by Fortuitous before the first card moves.
+// Everything here is presentation, which the library leaves to the game.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -171,8 +170,8 @@ class Stage {
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
 
-        // The home view: far enough back that a row of cards fits at any aspect. Everything up to
-        // the grid is anchored to this view; the grid is where the camera is let off the leash.
+        // The home view: far enough back that a row of cards fits at any aspect. Everything before
+        // the grid is placed relative to this view. In the grid, the player can move the camera.
         const halfV = THREE.MathUtils.degToRad(this.camera.fov / 2);
         const needWidth = 17;
         this.homeDist = clamp(needWidth / 2 / (Math.tan(halfV) * this.camera.aspect), 13, 34);
@@ -1019,8 +1018,8 @@ class Stage {
 
 // ---------------------------------------------------------------------------------------------
 
-// A foil pack is a pillow, not a slab: full-bodied in the middle where the cards sit, pressed
-// flat into the crimped seals at the ends, and rounded off at the side seams.
+// A foil pack is pillow-shaped: thick in the middle where the cards are, flat at the crimped seals
+// at the ends, and rounded at the side seams.
 const PACK_DEPTH = 0.46;   // thickest point, at the middle
 const PACK_PINCH = 0.95;   // distance over which an end flattens into its seal
 const PACK_SEAM = 0.4;     // distance over which a side rounds into its seam

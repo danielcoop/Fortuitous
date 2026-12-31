@@ -4,10 +4,10 @@ using Fortuitous.Packs;
 using Fortuitous.Randomness;
 
 // ---------------------------------------------------------------------------------------------
-// 03 — Filters and pools
+// 03: Filters and pools
 //
-// Covers: every CardFilter axis, all three ways to author a pool, exact `1 in N` odds, reading
-// the authored odds back out, and drawing without replacement.
+// Covers: every CardFilter axis, all three ways to author a pool, exact `1 in N` odds, reading the
+// authored odds back out, and drawing without replacement.
 //
 // Names used more than once - sets, tiers, counter keys - are declared once, at the bottom of this
 // file. Every authoring method takes a typed value, so a set id cannot land where a rarity belongs.
@@ -56,16 +56,15 @@ Console.WriteLine("  A generated foil inherits its base card's rarity, so \"comm
 Console.WriteLine("  ember-001f as well. WithoutVariant() is what a base-printing pool needs.");
 Console.WriteLine();
 
-// Matches answers the same question about a single card — useful when validating content
-// rather than building a pool.
+// Matches answers the same question about a single card, which helps when validating content.
 var mothFoil = catalogue.GetCard(new CardId("ember-001f"));
 Console.WriteLine($"  Matches(ember-001f, commons-without-foils) = " +
                   $"{emberfall.Rarity(Tiers.Common).WithoutVariant().Matches(mothFoil, catalogue.RarityLadder)}");
 Console.WriteLine();
 
-// A type stops a set id being passed as a rarity. It cannot stop a rarity being misspelt, and a
-// misspelt alternative is the quiet kind of wrong: the others still match, and the pool is simply
-// missing a tier. So building a pool checks every name in its filter against the catalogue.
+// A type stops a set id being passed as a rarity, but it cannot stop a rarity being misspelt. The
+// other names in the filter would still match, and the pool would be missing a tier. So building a
+// pool checks every name in its filter against the catalogue.
 try
 {
     new CardPoolBuilder(catalogue, "chase").AddAll(emberfall.Rarity(Tiers.Rare, new Rarity("mythc")));
@@ -104,8 +103,8 @@ Describe("odds, with a remainder", chase);
 
 Section("Odds convert to integer weights EXACTLY, and read back out");
 
-// No floating point anywhere: shares go over a common denominator and stay integers. That is
-// what lets a pool report the odds it was authored with rather than an approximation of them.
+// There is no floating point: shares go over a common denominator and stay integers. That is why a
+// pool can report exactly the odds it was authored with.
 for (var i = 0; i < chase.Entries.Count; i++)
 {
     PoolEntry entry = chase.Entries[i];
@@ -137,10 +136,10 @@ Console.WriteLine($"  total weight {seasonal.TotalWeight}, first entry weight {s
 
 Section("Drawing without replacement: what a physical booster does");
 
-// Slots are independent, so three common slots over one pool can legitimately deal the same
-// card three times. A real booster cannot: commons come off a print sheet. This is an opt-in
-// POOL property, not a cross-slot rule — it reshapes the pool before the single selection roll,
-// so it takes no extra draws and skews no authored weight.
+// Slots are independent, so three common slots over one pool can deal the same card three times. A
+// real booster cannot, because commons come off a print sheet. This setting on the POOL prevents
+// it. It removes the cards already drawn before the single selection roll, so it takes no extra
+// draws.
 var repeatable = builder.Pool("commons-repeatable", emberfall.Rarity(Tiers.Common).WithoutVariant());
 
 var distinct = builder.PoolBuilder("commons-distinct")

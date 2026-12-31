@@ -30,7 +30,7 @@ Shader "Fortuitous/Foil"
                 float metal = t.a;
                 float3 n = normalize(i.normalWS) * (front ? 1 : -1);
 
-                // Gentle, smooth wrinkles: a few long sine ridges, never noise.
+                // Gentle, smooth wrinkles, made from a few long sine ridges.
                 float2 w = float2(
                     sin(i.uv.y * 23 + sin(i.uv.x * 7) * 1.5) + 0.5 * sin(i.uv.y * 51 + i.uv.x * 13),
                     sin(i.uv.x * 19 + sin(i.uv.y * 5) * 1.2));

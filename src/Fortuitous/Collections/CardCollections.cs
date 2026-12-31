@@ -5,12 +5,12 @@ using Fortuitous.Cards;
 namespace Fortuitous.Collections
 {
     /// <summary>
-    /// Ready-made <see cref="ICardCollection"/> implementations for callers who do not have
-    /// storage to read from yet.
+    /// Ready-made <see cref="ICardCollection"/> implementations, for when there is no storage to
+    /// read from.
     /// </summary>
     /// <remarks>
-    /// A real product implements <see cref="ICardCollection"/> over its own database. These
-    /// exist so a new player, a test, or a sample does not have to.
+    /// A real product implements <see cref="ICardCollection"/> over its own database. Use these for
+    /// a new player, a test or a sample.
     /// </remarks>
     public static class CardCollections
     {

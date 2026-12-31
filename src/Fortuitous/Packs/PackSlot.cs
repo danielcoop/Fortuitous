@@ -6,9 +6,8 @@ namespace Fortuitous.Packs
     /// One position in a pack. Slots are independent of one another (ARCHITECTURE.md §4.1).
     /// </summary>
     /// <remarks>
-    /// Cross-slot constraints ("no duplicates in a pack", "never two mythics") are deliberately
-    /// excluded: they turn generation into constraint satisfaction, which can fail and retry,
-    /// and whose rejection sampling skews the weights the author declared.
+    /// Rules between slots, such as "never two mythics", are deliberately left out. They can fail,
+    /// and retrying skews the authored weights.
     /// </remarks>
     public sealed class PackSlot
     {
@@ -30,11 +29,11 @@ namespace Fortuitous.Packs
         /// <summary>The pool drawn from when no upgrade fires.</summary>
         public CardPool Pool { get; }
 
-        /// <summary>The optional upgrade/replacement rule — the first tier of its chain.</summary>
+        /// <summary>The optional upgrade rule, which is the first tier of its chain.</summary>
         /// <remarks>
         /// An upgrade may carry an upgrade of its own (<see cref="SlotUpgrade.Upgrade"/>), so a
-        /// slot can be several tiers deep. This property is the tier attempted first; the ones
-        /// above it are reached only when it fires.
+        /// slot can have several tiers. This one is attempted first, and the ones above it only
+        /// when it fires.
         /// </remarks>
         public SlotUpgrade? Upgrade { get; }
 

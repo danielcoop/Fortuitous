@@ -42,13 +42,13 @@ namespace PackOpening
     }
 
     /// <summary>
-    /// The example's art and text, in a side table keyed by card id — the same text as example 11.
+    /// The example's art and text, in a table keyed by card id. The text is the same as in example
+    /// 11.
     /// </summary>
     /// <remarks>
-    /// Core carries no consumer data: no art, stats or flavour on <c>CardDefinition</c>, by design.
-    /// What a card looks like lives here, in the game, and the library never sees it. Keyed by
-    /// design: a foil printing looks up its abstract card, while the secret-art printing has a
-    /// scene of its own.
+    /// There is no art, stats or flavour text on <c>CardDefinition</c>, so a game keeps its own. A
+    /// foil printing uses the entry of its abstract card, while the secret-art printing has a scene
+    /// of its own.
     /// </remarks>
     public static class CardDesigns
     {

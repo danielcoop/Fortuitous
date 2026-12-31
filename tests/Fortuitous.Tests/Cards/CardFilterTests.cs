@@ -6,8 +6,8 @@ using Fortuitous.Randomness;
 namespace Fortuitous.Tests.Cards;
 
 /// <summary>
-/// Set scoping and rarity-ladder filtering (ARCHITECTURE §2.5, §4.1). Both are invisible
-/// against single-set content, which is why this file uses a two-set catalogue.
+/// Set scoping and rarity-ladder filtering (ARCHITECTURE §2.5, §4.1). The catalogue has two sets,
+/// because a mistake in set scoping would not show with one.
 /// </summary>
 public class CardFilterTests
 {
@@ -18,8 +18,7 @@ public class CardFilterTests
 
         var matched = CardFilter.Any.Rarity("rare").SelectFrom(catalogue);
 
-        // The failure mode set scoping exists to prevent: a pack drawing from a set it has
-        // nothing to do with.
+        // Without set scoping, a pack would draw from a set it has nothing to do with.
         Assert.Equal(new[] { "charizard", "blastoise", "feraligatr" }, Ids(matched));
     }
 
@@ -71,8 +70,8 @@ public class CardFilterTests
     {
         var catalogue = TestContent.TwoSetCatalogue();
 
-        // "promo" is off the ladder, so "common or better" — the widest comparison there is —
-        // still excludes it. A promo can only enter a pool that names it.
+        // "promo" is off the ladder, so even "common or better" excludes it. A promo can only enter
+        // a pool that names it.
         var matched = CardFilter.Any.FromSet(TestContent.SetId).RarityAtLeast("common").SelectFrom(catalogue);
 
         Assert.DoesNotContain("base-promo", Ids(matched));
@@ -93,7 +92,7 @@ public class CardFilterTests
     {
         var catalogue = TestContent.TwoSetCatalogue();
 
-        // The documented shape of "anything good, and promos too".
+        // "Anything good, and promos too", as the documentation writes it.
         var matched = CardFilter.Any
             .FromSet(TestContent.SetId)
             .RarityAtLeast("rare")
@@ -136,7 +135,7 @@ public class CardFilterTests
 
         var matched = CardFilter.Any.SelectFrom(catalogue);
 
-        // Pool order is load-bearing for determinism, so a filter must never reorder content.
+        // The determinism contract depends on pool order, so a filter must never reorder content.
         Assert.Equal(Ids(catalogue.Cards), Ids(matched));
     }
 
@@ -155,8 +154,8 @@ public class CardFilterTests
     [Fact]
     public void A_pool_from_a_filter_that_matches_nothing_fails_loudly()
     {
-        // Every name here is one the catalogue knows; it is the combination that is empty. A name
-        // it does not know is reported differently, and is UnknownNameTests' subject.
+        // The catalogue knows every name here, but no card matches them all. UnknownNameTests
+        // covers names it does not know.
         var catalogue = new CatalogueBuilder()
             .WithRarityLadder("common", "mythic")
             .AddSet("small", "Small", set => set.AddCard("one", "One", "common"))
@@ -199,7 +198,7 @@ public class CardFilterTests
     // --- Variant and tag axes (REAL-PRODUCT-VALIDATION) -----------------------
 
     /// <summary>
-    /// The measurement that put these axes in M6: rarity alone reaches every foil too.
+    /// A filter by rarity alone matches every foil too.
     /// </summary>
     [Fact]
     public void Rarity_alone_matches_the_foils_as_well()
@@ -235,7 +234,7 @@ public class CardFilterTests
 
         var matched = CardFilter.Any.FromSet(TestContent.SetId).Variant("foil").SelectFrom(catalogue);
 
-        // A foil slot of any rarity — the shape of the real product's foil slot.
+        // A foil slot of any rarity, as in the real product.
         Assert.Equal(new[] { "bulbasaur-foil", "charmander-foil", "pikachu-foil" }, Ids(matched));
     }
 
@@ -287,9 +286,8 @@ public class CardFilterTests
 
         var either = CardFilter.Any.Tagged("spring", "winter").SelectFrom(catalogue);
 
-        // "land" and "spring" both appear on plains-spring, but naming both still means
-        // *either* — every method on CardFilter adds an alternative within its axis, and tags
-        // are no exception. An AND-ing form would be a new design decision.
+        // "land" and "spring" both appear on plains-spring, but naming both still means *either*,
+        // because every method on CardFilter adds an alternative within its axis.
         var bothNamed = CardFilter.Any.Tagged("land").Tagged("winter").SelectFrom(catalogue);
 
         Assert.Equal(new[] { "plains-spring", "plains-winter", "forest-spring" }, Ids(either));

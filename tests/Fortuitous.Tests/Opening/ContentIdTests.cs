@@ -5,8 +5,8 @@ using Fortuitous.Randomness;
 namespace Fortuitous.Tests.Opening;
 
 /// <summary>
-/// The content term of the determinism contract (ARCHITECTURE §5.1), recorded: a caller-supplied
-/// id carried from <see cref="OpeningContext"/> onto <see cref="OpeningReplayRecord"/>.
+/// The content id that a caller supplies (ARCHITECTURE §5.1), copied from
+/// <see cref="OpeningContext"/> onto <see cref="OpeningReplayRecord"/>.
 /// </summary>
 public class ContentIdTests
 {
@@ -34,8 +34,8 @@ public class ContentIdTests
     [Fact]
     public void The_id_is_recorded_but_never_read_by_selection()
     {
-        // The id names the content; it is not content. Under the same content, the same seed must
-        // give the same cards whatever the id says, or the id would itself become a fifth term.
+        // The id only names the content. With the same content, the same seed must give the same
+        // cards whatever the id says.
         var pack = TestContent.Booster(TestContent.Catalogue());
 
         var without = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(Seed));
@@ -69,7 +69,7 @@ public class ContentIdTests
     [InlineData("   ")]
     public void A_blank_id_is_refused(string? contentId)
     {
-        // A blank id would record a match that proves nothing. Omit the call instead.
+        // A blank id could never prove a match, so it is refused.
         Assert.Throws<ArgumentException>(() => OpeningContext.Empty.WithContentId(contentId!));
     }
 

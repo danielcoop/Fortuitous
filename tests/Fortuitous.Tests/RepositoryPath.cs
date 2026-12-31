@@ -1,47 +1,32 @@
 namespace Fortuitous.Tests;
 
 /// <summary>
-/// Locates checked-in files in the working tree.
+/// Finds checked-in files in the working tree.
 /// </summary>
 /// <remarks>
-/// Several of this suite's strongest guards are not assertions about objects — they read files
-/// out of the repository itself: the golden files, the approved API listings, the core source
-/// <see cref="Guards.SelectionPathAuditTests"/> scans, the <c>Fortuitous.Json</c> source
-/// <see cref="Guards.PlatformConsumptionTests"/> audits, and the README the example tests
-/// compile. Every one of them needs the working tree rather than the build output.
+/// The golden files, the approved API listings, the source audits and the README tests all read
+/// files from the repository, and not from the build output.
 /// <para>
-/// <b>Why these do not use <c>[CallerFilePath]</c>, which is the obvious way.</b> They did, and
-/// it was wrong in exactly the place it mattered. <c>ContinuousIntegrationBuild</c> — set for CI
-/// in <c>Directory.Build.props</c>, and again by the release checklist — turns on
-/// <c>DeterministicSourcePaths</c>, which rewrites every embedded source path to a normalised
-/// root: <c>/_/tests/Fortuitous.Tests/PublicApi/PublicApiTests.cs</c>. Nothing exists at that
-/// path at runtime, so all twenty-one of these tests failed on CI with "No approved listing at
-/// /_/..." while passing on every developer machine.
+/// <b>Never use <c>[CallerFilePath]</c> for this.</b> <c>ContinuousIntegrationBuild</c> rewrites
+/// every embedded source path to start with <c>/_/</c>, and nothing exists there. The tests would
+/// fail on CI and pass on every developer's machine.
 /// </para>
 /// <para>
-/// That is the worst possible failure shape for this particular set of tests. They exist to
-/// catch what no behavioural test can — a determinism break, a widened public surface, a
-/// floating-point comparison in the selection path — and they were the ones not running where
-/// nobody was looking.
-/// </para>
-/// <para>
-/// So the repository root is discovered from the test binary's own location instead, which
-/// depends on nothing the compiler is entitled to rewrite. Paths below it are written out
-/// explicitly: moving the golden files should be a deliberate edit here, in the same way that
-/// changing an approved listing is a deliberate edit to a reviewed file.
+/// The root is found from the location of the test binary. Paths below it are written out, so
+/// moving a file means changing its path in the test that reads it.
 /// </para>
 /// </remarks>
 internal static class RepositoryPath
 {
     /// <summary>
-    /// The file that identifies the repository root. The solution rather than <c>.git</c>: a
-    /// checkout exported without history is still a working tree these tests can run in.
+    /// The file that marks the repository root. It is not <c>.git</c>, so the tests also run in a
+    /// copy exported without history.
     /// </summary>
     private const string Marker = "Fortuitous.slnx";
 
     private static readonly string Discovered = FindRoot();
 
-    /// <summary>The repository root — the directory holding the solution.</summary>
+    /// <summary>The repository root, which holds the solution.</summary>
     internal static string Root => Discovered;
 
     /// <summary>A path below the repository root, given in repository-relative segments.</summary>
@@ -50,9 +35,8 @@ internal static class RepositoryPath
 
     private static string FindRoot()
     {
-        // The test assembly lives at tests/Fortuitous.Tests/bin/<config>/<tfm>/, so the root is
-        // a few levels up. Walking rather than counting, because the depth changes with the
-        // configuration and would be a silent off-by-one the day it did.
+        // The test assembly is a few levels down, in tests/Fortuitous.Tests/bin/<config>/<tfm>/.
+        // This walks up until it finds the root, because the depth can change.
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
 
         while (directory is not null)

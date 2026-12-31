@@ -6,16 +6,14 @@ using BenchmarkDotNet.Jobs;
 namespace Fortuitous.Benchmarks;
 
 /// <summary>
-/// A short job, because these numbers answer a design question rather than track a regression.
+/// A short job, because these numbers show the size of a cost and do not track small changes.
 /// </summary>
 /// <remarks>
-/// §10 asks whether the redundant pool rebuild is worth fixing. That is a question about orders
-/// of magnitude — is an opening microseconds or milliseconds, kilobytes or megabytes — and a
-/// twenty-minute run would not answer it any differently than a one-minute run. If Fortuitous
-/// ever gains a performance <i>gate</i> rather than a baseline, this is the place to lengthen.
+/// Whether an opening takes microseconds or milliseconds is clear after a minute, and a
+/// twenty-minute run would not change the answer. Lengthen the job here if a benchmark ever has to
+/// pass or fail a build.
 /// <para>
-/// Markdown is exported because <c>docs/BENCHMARKS.md</c> is where the numbers live, and
-/// retyping a results table is how a table stops matching its run.
+/// The results are exported as Markdown so that they can be copied into <c>docs/BENCHMARKS.md</c>.
 /// </para>
 /// </remarks>
 public sealed class BenchmarkConfig : ManualConfig

@@ -5,24 +5,20 @@ using Fortuitous.Randomness;
 namespace Fortuitous.Scenarios
 {
     /// <summary>
-    /// A random source that returns pre-programmed bounded values in order, so a test can state
-    /// the outcome it wants instead of hunting for a seed that produces it.
+    /// A random source that returns pre-programmed bounded values in order, so a test can state the
+    /// outcome it wants without searching for a seed.
     /// </summary>
     /// <remarks>
-    /// Scripts the <see cref="IRandomSource.NextBounded"/> seam directly rather than raw bits.
-    /// Scripting raw bits would require the test author to know the generator's rejection
-    /// behaviour, and a value that always rejects would hang rather than fail. There are no raw
-    /// bits behind these values at all, which is why <see cref="IRandomSource"/> does not ask
-    /// for any.
+    /// You script what <see cref="IRandomSource.NextBounded"/> returns, so you do not need to know
+    /// how a generator turns raw bits into a bounded value.
     /// <para>
-    /// Both exhaustion and out-of-range values throw, so a script that drifts out of step with
-    /// the engine's draw order fails loudly instead of silently testing the wrong thing.
+    /// It throws when the script runs out or a value is out of range, so a script that no longer
+    /// matches the engine's draw order fails loudly.
     /// </para>
     /// <para>
-    /// Draw order is part of the determinism contract: per slot, the upgrade rolls precede the
-    /// selection roll — one roll per tier of the slot's upgrade chain that is <i>reached</i>, so
-    /// a chained slot that stops at its first tier scripts fewer values than one that goes all
-    /// the way up.
+    /// The draw order for each slot is one upgrade roll per tier that is <i>reached</i>, then the
+    /// selection roll. A chain that stops at its first tier therefore needs fewer values than one
+    /// that goes all the way up.
     /// </para>
     /// </remarks>
     public sealed class ScriptedRandomSource : IRandomSource
@@ -47,25 +43,23 @@ namespace Fortuitous.Scenarios
         }
 
         /// <summary>
-        /// Identifies this as a scripted source rather than a real generator.
+        /// Identifies this as a scripted source.
         /// </summary>
         /// <remarks>
-        /// It appears on every result this source produces (ARCHITECTURE.md §5.4), which is the
-        /// point: an opening stamped <c>scripted/1</c> did not come from a seed and cannot be
-        /// replayed from one. A golden file or an audit record carrying this id is visibly a
-        /// test artefact.
+        /// It appears on every result this source produces, to show that the opening did not come
+        /// from a seed and cannot be replayed from one (ARCHITECTURE.md §5.4).
         /// </remarks>
         public string AlgorithmId => "scripted/1";
 
-        /// <summary>How many values the engine has drawn so far — useful when a script mismatches.</summary>
+        /// <summary>
+        /// How many values the engine has drawn so far, which helps when a script does not match.
+        /// </summary>
         public int Consumed => _consumed;
 
         /// <inheritdoc />
-        /// <exception cref="InvalidOperationException">
-        /// The script is exhausted, or the next scripted value is out of range for the bound the
-        /// engine asked for — either of which means the script has drifted out of step with the
-        /// draw order, so it fails rather than testing something else.
-        /// </exception>
+        /// <exception cref="InvalidOperationException"> The script has run out, or its next value
+        /// is out of range for the bound the engine asked for. Either means that it no longer
+        /// matches the draw order. </exception>
         public ulong NextBounded(ulong exclusiveUpperBound)
         {
             if (exclusiveUpperBound == 0)

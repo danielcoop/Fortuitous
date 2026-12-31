@@ -11,18 +11,17 @@ namespace Fortuitous.Packs
     /// <remarks>
     /// A pool is authored in <b>one</b> of two styles, never both:
     /// <list type="bullet">
-    /// <item><description><b>Weights</b> — relative integers. Three entries weighted 4, 1, 1 draw
-    /// in that proportion, and adding a fourth entry changes what every existing weight means.</description></item>
-    /// <item><description><b>Odds</b> — each entry declares its own share, and the shares must
-    /// total exactly one. <see cref="Rest"/> takes whatever is left over, which is how printed
-    /// odds sheets read: "1 in 8 is a mythic, the rest are rares".</description></item>
-    /// </list>
-    /// Mixing the two is rejected, because a weight has no meaning until the total is known and
-    /// an odds share fixes the total — together they would silently misprice both.
+    /// <item><description><b>Weights</b> are relative integers. Three entries weighted 4, 1, 1 draw
+    /// in that proportion, and adding a fourth entry changes what every existing weight
+    /// means.</description></item>
+    /// <item><description>With <b>odds</b>, each entry declares its own share, and the shares must
+    /// total exactly one. <see cref="Rest"/> takes whatever is left over, as on a printed odds
+    /// sheet: "1 in 8 is a mythic, the rest are rares".</description></item>
+    /// </list> Mixing the two is rejected, because a mixture has no single meaning.
     /// <para>
     /// Odds conversion is <b>exact</b>: shares are put over their lowest common denominator, so
-    /// the stored integer weights reproduce the authored odds with no rounding, and
-    /// <see cref="CardPool.TryGetOdds(int, out Odds)"/> reads them back out.
+    /// nothing is rounded, and <see cref="CardPool.TryGetOdds(int, out Odds)"/> reads them back
+    /// out.
     /// </para>
     /// </remarks>
     public sealed class CardPoolBuilder
@@ -59,19 +58,18 @@ namespace Fortuitous.Packs
 
         /// <summary>
         /// Adds every matching printing, sharing <paramref name="combinedOdds"/> equally between
-        /// them — "1 in 8 is a mythic" over however many mythics the set has.
+        /// them: "1 in 8 is a mythic", however many mythics the set has.
         /// </summary>
         public CardPoolBuilder AddAll(CardFilter filter, Odds combinedOdds) => AddOdds(Select(filter), combinedOdds);
 
         /// <summary>
-        /// Adds whatever probability the explicit odds left over, shared equally between the
-        /// matching printings that were not given a share of their own.
+        /// Shares whatever the explicit odds left over equally between the matching printings that
+        /// have no share of their own.
         /// </summary>
         /// <remarks>
-        /// Printings already added by name are skipped, so <c>Rest</c> reads the way an odds
-        /// sheet does: "1 in 5 is the foil, the rest are the regular printings" can pass the
-        /// same filter for both lines. At most one <c>Rest</c> per pool, and only in an
-        /// odds-authored pool.
+        /// Printings that were already added are skipped, so "1 in 5 is the foil, the rest are the
+        /// regular printings" can use the same filter for both lines. At most one <c>Rest</c> per
+        /// pool, and only in an odds-authored pool.
         /// </remarks>
         public CardPoolBuilder Rest(CardFilter filter)
         {
@@ -128,21 +126,16 @@ namespace Fortuitous.Packs
         /// One pack never draws the same printing from this pool twice (ARCHITECTURE.md §4.1).
         /// </summary>
         /// <remarks>
-        /// What a physical booster does by construction: commons come off a print sheet that
-        /// cannot place one card in a pack twice. Without this, several slots sharing a pool draw
-        /// independently and a realistically sized set repeats a common in about a quarter of
-        /// packs — measured at 23.2% against a real product in M5.
+        /// A physical booster works this way. Without it, slots that share a pool draw
+        /// independently, and in a model of a real product 23.2% of packs repeated a common.
         /// <para>
-        /// <b>This changes results for every seed drawing from this pool</b>, which is why it is
-        /// opt-in rather than the default. Entries already taken are removed before the selection
-        /// roll, changing the pool's total weight and therefore the bound handed to the
-        /// generator. It consumes no extra draws — the draw order of CONTRIBUTING §4 is
-        /// untouched.
+        /// <b>This changes results for every seed that draws from this pool</b>, so it is off
+        /// unless you ask for it. Cards already taken are removed before the selection roll, which
+        /// changes the bound given to the generator. It takes no extra draws.
         /// </para>
         /// <para>
-        /// The pack is validated when it is built: a pool with fewer entries than the slots that
-        /// can draw from it would run out, so that is an authoring error and is refused rather
-        /// than degraded at runtime.
+        /// A pack is refused when you build it if more of its slots can draw from the pool than the
+        /// pool has entries.
         /// </para>
         /// </remarks>
         /// <returns>This builder, for chaining.</returns>
@@ -189,7 +182,7 @@ namespace Fortuitous.Packs
 
                     for (var j = 0; j < draft.Cards.Count; j++)
                     {
-                        // Skip anything that already carries a share of its own.
+                        // Skip anything that already has a share of its own.
                         if (named.Contains(draft.Cards[j].Id))
                         {
                             continue;
@@ -270,9 +263,9 @@ namespace Fortuitous.Packs
 
         private IReadOnlyList<PoolEntry> ToWeights(List<CardDefinition> cards, List<Rational> shares)
         {
-            // Put every share over one common denominator: that denominator becomes the pool's
-            // total weight, and each numerator becomes an entry weight. Exact, so the authored
-            // odds survive the conversion and can be read back out.
+            // Put every share over one common denominator. The denominator becomes the pool's total
+            // weight, and each numerator becomes an entry's weight. This is exact, so the authored
+            // odds can be read back out.
             var common = 1UL;
 
             for (var i = 0; i < shares.Count; i++)
@@ -301,8 +294,8 @@ namespace Fortuitous.Packs
                 "multiple cannot be represented. Round the authored odds to a coarser draw space.");
 
         /// <summary>
-        /// The cards given an explicit share. A set, used only for membership tests — nothing
-        /// is ever enumerated from it, so no unordered iteration reaches pool order (§5.3).
+        /// The cards given an explicit share. The set is never enumerated, so it cannot affect pool
+        /// order (§5.3).
         /// </summary>
         private HashSet<CardId> NamedCards()
         {
@@ -357,7 +350,7 @@ namespace Fortuitous.Packs
                 throw new ArgumentNullException(nameof(filter));
             }
 
-            // Before the empty check, because naming the misspelt value is the more useful report.
+            // Checked before the empty pool, because naming the misspelt value is more useful.
             var unknown = filter.DescribeUnknownName(_catalogue);
 
             if (unknown is not null)

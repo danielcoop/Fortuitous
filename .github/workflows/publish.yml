@@ -90,7 +90,7 @@ jobs:
       id-token: write
 
     steps:
-      # The files that were checked, not a second build of them. Nothing from the repository runs
+      # These are the files that were checked, not a second build. Nothing from the repository runs
       # in the job that can publish.
       - uses: actions/download-artifact@v4
         with:

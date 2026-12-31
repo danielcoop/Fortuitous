@@ -1,18 +1,18 @@
 using Fortuitous.Cards;
 
 // ---------------------------------------------------------------------------------------------
-// 02 — The catalogue, and what identity means
+// 02: The catalogue, and what identity means
 //
-// Covers: CatalogueBuilder / SetBuilder, the id value types and the checked lookups, variants as separate
-// printings, abstract cards, tags, the rarity ladder, card id aliases, and the difference
+// Covers: CatalogueBuilder / SetBuilder, the id value types and the checked lookups, variants as
+// separate printings, abstract cards, tags, the rarity ladder, card id aliases, and the difference
 // between a load-time ERROR and a load-time SUSPICION.
 // ---------------------------------------------------------------------------------------------
 
 Section("A card is a PRINTING, not a design");
 
-// A printing is 1:1 with a set. A foil is not a flag on a card — it is its own CardDefinition,
-// with its own id, linked to its sibling by an optional abstract card id. The matrix of
-// card x treatment is sparse in every real product, which is why there is no such axis.
+// A printing belongs to one set. A foil is not a flag on a card: it is its own CardDefinition with
+// its own id, linked to the regular card by an optional abstract card id. Real products do not
+// print every card in every treatment, so there is no card x treatment grid.
 var catalogue = new CatalogueBuilder()
     .WithRarityLadder(Tiers.Common, Tiers.Uncommon, Tiers.Rare, Tiers.Mythic)
     .AddSet(Sets.Emberfall, "Emberfall", set => set
@@ -32,8 +32,7 @@ var catalogue = new CatalogueBuilder()
         .AddCard(new("ember-030"), "Ignis, the First Flame", Tiers.Mythic, abstractCard: new("ignis"))
         .AddCard(new("ember-030f"), "Ignis, the First Flame", Tiers.Mythic, variant: Variants.Foil, abstractCard: new("ignis"))
 
-        // A tier deliberately left off the ladder. It exists, it can be owned, and no
-        // comparison filter will ever reach it.
+        // A tier left off the ladder. It can be owned, and no comparison filter will ever match it.
         .AddCard(new("ember-promo"), "Emberfall Promo", Tiers.Promo))
     .AddSet(Sets.Tidebreak, "Tidebreak", set => set
         .AddCard(new("tide-001"), "Reef Moth", Tiers.Common)
@@ -64,10 +63,9 @@ Console.WriteLine("  too. 03-filters-and-pools shows the axis that excludes it."
 Section("Ids are value types, compared ordinally");
 
 // CardId, SetId, Rarity, VariantDescriptor, AbstractCardId and Tag are all validated structs, and
-// they are the only thing the authoring methods accept: a string has to become one of them first,
-// so it cannot be passed where a different kind of name was meant. Comparison is never
-// culture-sensitive — "I" and "i" differ in a Turkish locale under the default comparer, and a
-// pool ordered that way would produce different packs on different machines.
+// the authoring methods accept nothing else, so one kind of name cannot be passed where another was
+// meant. Comparison is never culture-sensitive. "I" and "i" compare differently in a Turkish
+// locale, and a pool ordered that way would give different packs on different machines.
 var id = new CardId("ember-001");
 
 Console.WriteLine($"  CardId            {id}  HasValue={id.HasValue}");
@@ -124,11 +122,10 @@ catch (KeyNotFoundException error)
 
 Section("Aliases: a renamed id keeps working");
 
-// Lookup falls back to aliases silently, so nothing a player owns is lost by a rename.
+// Lookup falls back to aliases, so a rename loses nothing that a player owns.
 Console.WriteLine($"  TryGetCard(\"obsidian-giant\") -> {(catalogue.TryGetCard(new CardId("obsidian-giant"), out var renamed) ? renamed.Name : "not found")}");
 
-// Resolve says the same thing out loud, which is what a migration tool wants: it can rewrite
-// the stored id instead of paying for the redirect on every future lookup.
+// Resolve also says that the id was an alias, so a migration tool can rewrite the stored id.
 CardResolution resolution = catalogue.Resolve(new CardId("obsidian-giant"));
 
 Console.WriteLine($"  Resolve(...).Found         : {resolution.Found}");
@@ -140,8 +137,8 @@ Console.WriteLine("  so reusing a retired id silently rewrites what a player own
 
 Section("Load-time ERRORS throw; the content does not load at all");
 
-// Reusing a retired id is the failure mode that corrupts a persisted collection without ever
-// looking like a bug, so it is an error rather than a warning.
+// Reusing a retired id would silently corrupt stored collections, so it is an error and not a
+// warning.
 try
 {
     _ = new CatalogueBuilder()
@@ -159,8 +156,7 @@ catch (CatalogueValidationException error)
 
 Section("Load-time SUSPICIONS surface as diagnostics; the content still loads");
 
-// Things that are probably a mistake but legitimately might not be. Core reports them and gets
-// out of the way — refusing to load would make an opinion into a rule.
+// These are probably mistakes, but might not be. Core reports them and still loads the content.
 var suspicious = new CatalogueBuilder()
     .WithRarityLadder(Tiers.Common, Tiers.Rare)
     .AddSet(Sets.Emberfall, "Emberfall", set => set

@@ -7,9 +7,8 @@ namespace Fortuitous.Tests.Golden;
 /// Reads and compares checked-in golden files.
 /// </summary>
 /// <remarks>
-/// Files are located from this source file's own path rather than copied to the build output,
-/// so regenerating writes back to the working tree where it can be reviewed and committed —
-/// a regenerated file that only exists in <c>bin/</c> would help nobody.
+/// The files are read from the working tree and not from the build output, so that a regenerated
+/// file can be reviewed and committed.
 /// </remarks>
 public static class GoldenFile
 {
@@ -24,9 +23,8 @@ public static class GoldenFile
         {
             File.WriteAllText(path, actual, new UTF8Encoding(false));
 
-            // Deliberately a failure, not a pass. If regeneration passed, a CI job with the
-            // variable set would rewrite every expectation and report success — the suite would
-            // agree with whatever the code currently does, which is the opposite of the point.
+            // This fails on purpose. If it passed, a CI job with the variable set would rewrite
+            // every expectation to match the current code and report success.
             Assert.Fail(
                 $"Golden file '{scenario}' was regenerated from current behaviour. " +
                 "Review the diff, commit it, then re-run without " + RegenerateVariable + ".");
@@ -39,8 +37,7 @@ public static class GoldenFile
                 $"Create it by running with {RegenerateVariable}=1.");
         }
 
-        // Normalised because git may check these out with CRLF; the line endings are not what
-        // is being pinned.
+        // Git may check these out with CRLF, and line endings are not what is being pinned.
         var expected = Normalise(File.ReadAllText(path));
 
         if (!string.Equals(Normalise(actual), expected, StringComparison.Ordinal))
@@ -59,8 +56,7 @@ public static class GoldenFile
     private static string Normalise(string text) => text.Replace("\r\n", "\n");
 
     /// <summary>
-    /// The first differing line, with context. A whole-file dump of twenty openings would bury
-    /// the one line that moved.
+    /// The first differing line, with context, because a dump of twenty openings would hide it.
     /// </summary>
     private static string FirstDifference(string expected, string actual)
     {

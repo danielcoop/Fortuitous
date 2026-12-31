@@ -4,18 +4,16 @@ using Fortuitous.Collections;
 namespace Fortuitous.Opening
 {
     /// <summary>
-    /// Caller-supplied state an opening may read (ARCHITECTURE.md §4.2).
+    /// What an opening may read about the player (ARCHITECTURE.md §4.2).
     /// </summary>
     /// <remarks>
-    /// Opening is a pure function of <c>(pack, context, rng)</c>. State that would otherwise
-    /// hide inside a stateful opener — pity counters, bad-luck protection, the player's owned
-    /// collection — arrives here as an explicit input, which is what preserves replayability
-    /// and parallelism.
+    /// Opening is a pure function of <c>(pack, context, rng)</c>. The player's collection, pity
+    /// counters and duplicate-protection policy are passed in here and never kept by the engine, so
+    /// an opening can be replayed and many can run at once.
     /// <para>
-    /// The context is part of the input, so it is part of what a replay must reproduce. The
-    /// determinism contract is <i>same seed + same content + same algorithm version + same
-    /// context</i>: a different collection or a different pity counter is a different opening,
-    /// and a caller replaying an opening months later must store the context alongside the seed.
+    /// To replay an opening later, you need its context as well as its seed. The determinism
+    /// contract is <i>same seed + same content + same algorithm version + same context</i>, so a
+    /// different collection or pity counter is a different opening.
     /// </para>
     /// <para>
     /// Immutable, and safe to share across parallel openings.
@@ -40,8 +38,8 @@ namespace Fortuitous.Opening
 
             if (protection.Mode != DuplicateProtectionMode.None && collection is null)
             {
-                // Silently reading an absent collection as "owns nothing" would make the policy
-                // do nothing at all, and look like it was working.
+                // Treating a missing collection as "owns nothing" would make the policy do nothing
+                // while appearing to work.
                 throw new ArgumentException(
                     $"Duplicate protection ({protection}) has no collection to read. Pass one, or " +
                     "CardCollections.Empty for a player who owns nothing.",
@@ -56,7 +54,7 @@ namespace Fortuitous.Opening
         /// <summary>A context carrying no state: no collection, no counters, no policies.</summary>
         public static OpeningContext Empty { get; } = new OpeningContext();
 
-        /// <summary>The read surface over what the player owns (§6).</summary>
+        /// <summary>What the player owns (§6).</summary>
         public ICardCollection Collection { get; }
 
         /// <summary>Consecutive misses per pity counter, carried in from the caller's storage.</summary>
@@ -72,23 +70,23 @@ namespace Fortuitous.Opening
         public string? ContentId { get; }
 
         /// <summary>
-        /// Returns this context with an identifier for the content the opening runs against —
-        /// a content version, a release number, a hash of the loaded document.
+        /// Returns this context with an identifier for the content the opening runs against, such
+        /// as a version number or a hash of the loaded document.
         /// </summary>
         /// <remarks>
-        /// Content is the one term of the determinism contract (§5.1) that nothing else records:
-        /// ship a content patch, and every persisted seed replays differently without a signal.
-        /// Core owns no content, so it cannot compute the identifier; it carries the one you supply
-        /// onto <see cref="OpeningReplayRecord.ContentId"/>, so a replay can compare it and refuse
-        /// on a mismatch, exactly as it does on <see cref="OpeningReplayRecord.AlgorithmId"/>.
+        /// After a content patch, every saved seed replays differently, with no warning (§5.1).
+        /// Core cannot identify your content, so it copies the id you supply onto
+        /// <see cref="OpeningReplayRecord.ContentId"/>. A replay can then compare it and refuse on
+        /// a mismatch, as it can with <see cref="OpeningReplayRecord.AlgorithmId"/>.
         /// <para>
-        /// Opaque to core, and compared ordinally. It does not influence selection: the same seed
-        /// under the same content gives the same cards whatever the id says.
+        /// It does not affect which cards are drawn.
         /// </para>
         /// </remarks>
-        /// <param name="contentId">Any non-blank text that changes whenever the content does.</param>
+        /// <param name="contentId">Any non-blank text that changes whenever the content
+        /// does.</param>
         /// <returns>A new context; this one is unchanged.</returns>
-        /// <exception cref="ArgumentException"><paramref name="contentId"/> is null, empty or whitespace.</exception>
+        /// <exception cref="ArgumentException"><paramref name="contentId"/> is null, empty or
+        /// whitespace.</exception>
         public OpeningContext WithContentId(string contentId)
         {
             if (string.IsNullOrWhiteSpace(contentId))

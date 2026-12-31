@@ -6,10 +6,10 @@ using Fortuitous.Packs;
 using Fortuitous.Randomness;
 
 // ---------------------------------------------------------------------------------------------
-// 06 — Determinism, and replaying an opening you did not run
+// 06: Determinism, and replaying an opening you did not run
 //
 // Covers: the four terms of the determinism contract, the replay record, verifying an opening
-// server-side, sharing seeds rather than generators, and plugging in your own generator.
+// server-side, sharing seeds and not generators, and plugging in your own generator.
 // ---------------------------------------------------------------------------------------------
 
 var catalogue = new CatalogueBuilder()
@@ -43,13 +43,12 @@ Section("The contract has FOUR terms, not one");
 
 // same seed + same content + same algorithm version + same CONTEXT -> same result.
 //
-// The fourth term is the one people forget. Duplicate protection reshapes a pool before the
-// selection roll, which changes the pool's total weight, which changes the bound handed to the
-// generator. A seed alone is not enough to replay an opening.
+// The context is easy to forget. Duplicate protection reshapes a pool before the selection roll,
+// which changes its total weight, so a seed alone is not enough to replay an opening.
 //
-// Content is the term nothing can see: patch a pool and every saved seed means something else.
-// Core owns no content, so it cannot identify it — but it records an id you supply, the same
-// way it records the algorithm id, so a replay can refuse on a mismatch.
+// Content matters too: change a pool and every saved seed means something else. Core cannot
+// identify your content, so it records an id that you supply, and a replay can refuse if the id
+// does not match.
 const string ContentVersion = "emberfall-2026.08";
 
 var context = new OpeningContext(
@@ -68,8 +67,8 @@ Console.WriteLine($"  seed {Seed}, run twice : {Cards(again)}");
 Console.WriteLine($"  identical{new string(' ', 15)}: {Cards(first) == Cards(again)}");
 Console.WriteLine();
 
-// Change ONE term of the context and the same seed is a different opening. This is the contract
-// working, not an exception to it.
+// Change ONE term of the context and the same seed is a different opening. The contract expects
+// this.
 var otherPlayer = new OpeningContext(
     CardCollections.Owning(new CardId("ember-002"), new CardId("ember-020")),
     PityCounters.From((Pity.Mythic, 3u)),
@@ -81,9 +80,9 @@ Console.WriteLine("  So: persist the CONTEXT alongside the seed, or you cannot r
 
 Section("The generator is specified, and says which one it is");
 
-// Core ships its own PRNG rather than using System.Random, whose seeded sequence Microsoft
-// explicitly declines to guarantee across .NET versions. A seed persisted today has to mean the
-// same thing in three years.
+// Core has its own generator and does not use System.Random, because Microsoft does not guarantee
+// its seeded sequence across .NET versions. A seed saved today has to mean the same thing in three
+// years.
 var random = new Xoshiro256StarStar(Seed);
 
 Console.WriteLine($"  AlgorithmId  {random.AlgorithmId}");
@@ -96,10 +95,9 @@ Console.WriteLine("  REFUSE rather than silently diverge once the generator has 
 
 Section("Share seeds, never a generator");
 
-// A generator is mutable: every draw advances it. Share one between openings — the natural move
-// when it is registered as a singleton in a web app — and each pack depends on every pack opened
-// through it before, in whatever order the requests arrived. The opening still looks fine; it
-// just no longer belongs to any seed you could have saved.
+// Every draw changes a generator. If openings share one, for example as a singleton in a web app,
+// each pack depends on every pack opened before it, in whatever order the requests arrived. The
+// opening looks fine, but no seed that you could have saved would reproduce it.
 var shared = new Xoshiro256StarStar(Seed);
 PackOpener.Open(pack, OpeningContext.Empty, shared);
 var secondThroughShared = PackOpener.Open(pack, OpeningContext.Empty, shared);
@@ -110,9 +108,9 @@ Console.WriteLine($"  replayed from its seed        : {Cards(replayedFromSeed)}"
 Console.WriteLine($"  identical                     : {Cards(secondThroughShared) == Cards(replayedFromSeed)}");
 Console.WriteLine();
 
-// What to share instead is a SeedSource: thread-safe, fine as a singleton, and it hands out a
-// fresh unpredictable seed per opening. Persist the seed, and build a generator from it for that
-// opening alone. (The seed itself is random, so it is not printed: the point is the comparison.)
+// Share a SeedSource instead. It is thread-safe, works as a singleton, and gives a new
+// unpredictable seed for each opening. Save the seed, and build a generator from it for that
+// opening alone. (The seed is random, so this prints the comparison and not the seed.)
 var seeds = new SeedSource();
 var freshSeed = seeds.Next();
 var opened = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(freshSeed));
@@ -124,12 +122,9 @@ Console.WriteLine("  Register the SeedSource as a singleton. Never register the 
 
 Section("The replay record: what the engine actually read");
 
-// Naively, replaying an opening means reproducing the player's entire collection as it stood —
-// unbounded, and absurd to store per opening for a mature player. But the engine only ever asks
-// about the pools it touched, so what actually influenced the outcome is small and bounded by
-// pack size.
-// Nullable on the type, never null in practice: PackOpener.Open always supplies one, and the
-// nullability exists only for a result built by hand rather than by the engine.
+// Storing the player's whole collection for every opening would be far too much. The engine only
+// asks about the pools it touches, so the record holds just those, and its size depends on the
+// pack. The property is nullable for results built by hand; PackOpener.Open always sets it.
 OpeningReplayRecord record = first.ReplayRecord!;
 
 Console.WriteLine($"  AlgorithmId       {record.AlgorithmId}");
@@ -155,9 +150,9 @@ Console.WriteLine("  \"snapshot the player\".");
 
 Section("Verifying an opening server-side");
 
-// The shape of a server-side check: the client sends what it claims happened, the server
-// re-runs it from the persisted inputs and compares. Everything needed is either the caller's
-// by construction (pack, seed) or on the record.
+// A server-side check: the client sends what it says happened, and the server runs the opening
+// again from the saved inputs and compares. You already have the pack and the seed, and the rest is
+// on the record.
 var claim = new StoredOpening(
     PackName: pack.Name,
     Seed: Seed,
@@ -177,14 +172,14 @@ Console.WriteLine();
 Console.WriteLine($"  claimed: {string.Join(" ", tampered.Cards)}");
 Console.WriteLine($"  verdict: {Verify(tampered)}");
 
-// A record stamped by a generator the server does not run is refused rather than replayed.
+// A record from a generator that the server does not run is refused.
 var wrongAlgorithm = claim with { AlgorithmId = "xoshiro256**/2" };
 Console.WriteLine();
 Console.WriteLine($"  stamped: {wrongAlgorithm.AlgorithmId}");
 Console.WriteLine($"  verdict: {Verify(wrongAlgorithm)}");
 
-// So is one opened against content the server no longer serves. Without the id, this replay
-// would run against today's pools and report a mismatch — or worse, a coincidental match.
+// So is one opened with content that the server no longer has. Without the id, this would run
+// against today's pools, and could even match by coincidence.
 var oldContent = claim with { ContentId = "emberfall-2026.06" };
 Console.WriteLine();
 Console.WriteLine($"  content: {oldContent.ContentId}");
@@ -192,12 +187,11 @@ Console.WriteLine($"  verdict: {Verify(oldContent)}");
 
 Section("Bringing your own generator");
 
-// IRandomSource asks for one thing: a bounded draw. Deriving from RandomSource instead gives
-// you the unbiased reduction for free and asks only for raw 64 bits.
+// IRandomSource has one method, a bounded draw. If you derive from RandomSource you only supply raw
+// 64-bit values, and it turns them into bounded ones without bias.
 //
-// Your generator MUST report its own algorithm id. A source that borrowed another's id would
-// stamp every opening with a lie, and the failure would surface years later when somebody tried
-// to replay one.
+// Your generator MUST have its own algorithm id. With another generator's id, nobody could tell
+// later why a replay gives different cards.
 var custom = new SplitMix64(Seed);
 var fromCustom = PackOpener.Open(pack, context, custom);
 
@@ -212,8 +206,7 @@ Console.WriteLine("Next: 07-json-content.");
 
 string Verify(StoredOpening stored)
 {
-    // Refuse rather than replay: the same seed against a different generator is a different
-    // opening wearing the same number.
+    // The same seed on a different generator is a different opening, so refuse.
     if (stored.AlgorithmId != new Xoshiro256StarStar(0).AlgorithmId)
     {
         return $"REFUSED — recorded under '{stored.AlgorithmId}', this server runs " +
@@ -255,12 +248,10 @@ static void Section(string title)
     Console.WriteLine();
 }
 
-/// <summary>What a consumer would persist in order to replay one opening later.</summary>
+/// <summary>What a consumer would save in order to replay one opening later.</summary>
 /// <remarks>
-/// Core deliberately does not define this type. Bundling pack id, seed, context and result into
-/// one sealed envelope would require core to have opinions about how packs and players are
-/// identified in your system — which is persistence policy, and core owns none. It hands back
-/// the pieces; assembling them is yours.
+/// Core does not define this type, because it does not know how your system identifies packs and
+/// players.
 /// </remarks>
 internal sealed record StoredOpening(
     string PackName,
@@ -273,13 +264,12 @@ internal sealed record StoredOpening(
     string[] Cards);
 
 /// <summary>
-/// A second generator, to show that the seam is real: derive from <see cref="RandomSource"/> and
-/// supply raw 64-bit output.
+/// A second generator, made by deriving from <see cref="RandomSource"/> and supplying raw 64-bit
+/// output.
 /// </summary>
 /// <remarks>
-/// SplitMix64, which core also uses to seed xoshiro. Note the distinct algorithm id — that is
-/// not decoration. Every result this produces is stamped with it, so an opening from this
-/// generator can never be mistaken for one that replays under xoshiro.
+/// This is SplitMix64, which core also uses to seed xoshiro. It has its own algorithm id, which
+/// appears on every result, so its openings are never replayed with xoshiro by mistake.
 /// </remarks>
 internal sealed class SplitMix64 : RandomSource
 {

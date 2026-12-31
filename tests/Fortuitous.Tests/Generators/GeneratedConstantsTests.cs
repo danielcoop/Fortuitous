@@ -21,9 +21,9 @@ internal static partial class BloomburrowContent
 /// documents produces.
 /// </summary>
 /// <remarks>
-/// This is the check that keeps the generator and the loader together. They read the same file
-/// separately, and one rule — how a generated variant's id is derived — exists in both. A constant
-/// the catalogue has never heard of, or a card with no constant, fails here.
+/// The generator and the loader read the same file separately, and both contain the rule for a
+/// generated variant's id. This fails for a constant that is not in the catalogue, or a card with
+/// no constant.
 /// </remarks>
 public class GeneratedConstantsTests
 {

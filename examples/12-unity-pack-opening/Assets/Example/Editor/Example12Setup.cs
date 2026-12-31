@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Makes the project runnable from a fresh clone. ProjectSettings are not checked in (only the
 /// editor version is), so the render pipeline asset, the scene and the player settings are made
-/// here the first time the editor opens the project — and again by a batch build.
+/// here the first time the editor opens the project, and again by a batch build.
 /// </summary>
 [InitializeOnLoad]
 public static class Example12Setup

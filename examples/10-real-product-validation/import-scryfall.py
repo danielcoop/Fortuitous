@@ -3,29 +3,26 @@
 
 Run:  python import-scryfall.py
 
-The output is checked in, so this exists to make the content *reproducible and auditable*
-rather than to be run on every build: an example that needs the network to start is an example
-that stops working the day the API changes.
+The output is checked in, so the example runs without the network. This script shows where the
+content came from, and can produce it again.
 
-What it does, and why the shape is what it is
----------------------------------------------
-Scryfall is queried for `set:blb is:booster` — the printings that actually appear in a
-Bloomburrow Play Booster. Those become a Fortuitous content document (schema version 1).
+What it does
+------------
+Scryfall is queried for `set:blb is:booster`, the printings that appear in a Bloomburrow
+Play Booster. Those become a Fortuitous content document (schema version 1).
 
-Two decisions are worth knowing about (see also docs/REAL-PRODUCT-VALIDATION.md):
+Two choices (see also docs/REAL-PRODUCT-VALIDATION.md):
 
-1. Basic lands are relabelled from Scryfall's "common" to "land". The publisher's printed
-   rarity and the rarity a pack slot needs are not the same thing: basics are common on the
-   card, but a Play Booster draws them in a slot of their own and never from the common slots.
-   Fortuitous treats rarity as a label rather than a probability, so relabelling is legitimate
-   — and it keeps basics off the rarity ladder, where a "rare or better" filter can never
-   reach them.
+1. Basic lands are relabelled from Scryfall's "common" to "land". They are printed as
+   common, but a Play Booster draws them in a slot of their own and never from the common
+   slots. Fortuitous treats rarity as a label, so this is allowed. It also keeps basics off
+   the rarity ladder, so a "rare or better" filter never matches them.
 
-2. Every pool is written as an explicit entry list rather than as a filter, even where a
-   filter would read better. Foils are separate printings (ARCHITECTURE 2.2) and a generated
-   foil inherits its base card's rarity, so a filter for `rarities: ["common"]` matches the
-   foil printings too. A filter can exclude them with `WithoutVariant()`; listing the entries
-   shows exactly what each pool holds.
+2. Every pool is written as a list of entries, even where a filter would be shorter.
+   Foils are separate printings (ARCHITECTURE 2.2) and a generated foil inherits its base
+   card's rarity, so a filter for `rarities: ["common"]` matches the foil printings too. A
+   filter can exclude them with `WithoutVariant()`; listing the entries shows exactly what
+   each pool holds.
 """
 
 import json
@@ -38,8 +35,8 @@ SET_NAME = "Bloomburrow"
 USER_AGENT = "Fortuitous-M5/1.0"
 
 # Seasonal full-art basics, collector numbers 262-281: five basics, four seasons each, in
-# collector-number order. Wizards publishes the staggered distribution per season; the weights
-# live in the pack definition below, not here.
+# collector-number order. Wizards publishes how often each season appears; those weights are in the
+# pack definition below.
 SEASONS = ["spring", "summer", "autumn", "winter"]
 
 
@@ -86,7 +83,7 @@ def main():
             ("variants", [OrderedDict([("variant", "foil")])]),
         ]))
 
-    # Seasonal basics. Relabelled "land" — see the module docstring.
+    # Seasonal basics. Relabelled "land": see the module docstring.
     for index, c in enumerate(basics):
         cards.append(OrderedDict([
             ("id", card_id(c)),
@@ -136,17 +133,16 @@ def play_booster(by_rarity, all_playable, basic_ids):
         OrderedDict([("name", "blb:rare"), ("entries", entries(by_rarity["rare"]))]),
         OrderedDict([("name", "blb:mythic"), ("entries", entries(by_rarity["mythic"]))]),
 
-        # "1 Wildcard of any rarity". Non-foil, so every printing is named explicitly: a rarity
-        # filter would sweep in the generated foils as well.
+        # "1 Wildcard of any rarity". Non-foil, so every printing is named: a filter by rarity alone
+        # would match the generated foils too.
         OrderedDict([("name", "blb:wildcard"), ("entries", entries(all_playable))]),
 
         # "1 Traditional foil of any rarity".
         OrderedDict([("name", "blb:wildcard-foil"),
                      ("entries", entries([i + "-foil" for i in all_playable]))]),
 
-        # The List slot. Modelled as a stand-in pool: The List is drawn from other sets that
-        # this document does not contain, and importing them would be importing a second
-        # product. Recorded as a divergence.
+        # The List slot, with a stand-in pool. The List is drawn from other sets, which this
+        # document does not contain. docs/REAL-PRODUCT-VALIDATION.md records the difference.
         OrderedDict([("name", "blb:the-list"), ("entries", entries(by_rarity["rare"][:10]))]),
 
         OrderedDict([("name", "blb:land"), ("entries", seasonal_land_entries(basic_ids))]),
@@ -181,10 +177,10 @@ def play_booster(by_rarity, all_playable, basic_ids):
 def seasonal_land_entries(basic_ids):
     """Weights out of 1000 reproducing the published seasonal distribution exactly.
 
-    Spring 40% (32 non-foil / 8 foil), Summer 30% (24/6), Autumn 20% (16/4), Winter 10% (8/2),
-    each split evenly between the five basics. Multiplying by 1000 and dividing by five leaves
-    whole numbers throughout, so the published percentages survive as exact integer weights with
-    no rounding anywhere.
+       Spring 40% (32 non-foil / 8 foil), Summer 30% (24/6), Autumn 20% (16/4), Winter 10%
+       (8/2), each split evenly between the five basics. Each share of 1000 divides by five
+       exactly, so nothing is rounded.
+
     """
     per_season = {"spring": (64, 16), "summer": (48, 12), "autumn": (32, 8), "winter": (16, 4)}
     out = []

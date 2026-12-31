@@ -4,7 +4,8 @@ using Fortuitous.Json;
 namespace Fortuitous.Tests.Json;
 
 /// <summary>
-/// Print runs in a document — schema version 3, which adds one optional field and changes nothing.
+/// Print runs in a document. Schema version 3 added them as one optional field and changed nothing
+/// else.
 /// </summary>
 public class JsonPrintRunTests
 {

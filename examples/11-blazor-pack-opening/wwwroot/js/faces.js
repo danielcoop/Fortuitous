@@ -1,5 +1,5 @@
-// Everything 2D that ends up on a 3D surface: card faces and backs, the pack wrapper, the
-// playmat — all drawn to canvases at runtime, so the example ships no image files.
+// Everything 2D that ends up on a 3D surface: card faces and backs, the pack wrapper and the
+// playmat. They are drawn to canvases at runtime, so the example has no image files.
 import * as THREE from 'three';
 import {
     canvas, canvasTexture, roundRect, wrapText, speckle, palette, RARITY_COLOURS, SETS,
@@ -452,8 +452,9 @@ export function drawPackBack(pack) {
 // Holo foil
 
 /**
- * An additive holographic layer. The rainbow shifts with the angle you look at the card from,
- * which is what sells a foil as a foil.
+ *
+ * An additive holographic layer. The rainbow shifts with the viewing angle, as on a real foil.
+ *
  */
 export function foilMaterial(strength, prismatic = false) {
     return new THREE.ShaderMaterial({

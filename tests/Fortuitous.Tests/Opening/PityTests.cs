@@ -7,8 +7,8 @@ using Fortuitous.Scenarios;
 namespace Fortuitous.Tests.Opening;
 
 /// <summary>
-/// Bad-luck protection (ARCHITECTURE §4.2): the rule is authored on the pack, the counter is
-/// caller-held state, and opening stays a pure function of <c>(pack, context, rng)</c>.
+/// Bad-luck protection (ARCHITECTURE §4.2): the rule is on the pack, and the caller keeps the
+/// counter.
 /// </summary>
 public class PityTests
 {
@@ -43,7 +43,8 @@ public class PityTests
     {
         var pack = ProtectedBooster(threshold: 4);
 
-        // Three misses already stand, so this fourth attempt is guaranteed however it rolls.
+        // It has already missed three times, so this fourth attempt is guaranteed whatever it
+        // rolls.
         var context = new OpeningContext(pityCounters: PityCounters.From((Key(CounterKey), 3u)));
         var result = PackOpener.Open(pack, context, RandomSources.AlwaysHighest);
 
@@ -62,7 +63,7 @@ public class PityTests
             new OpeningContext(pityCounters: PityCounters.From((Key(CounterKey), 3u))),
             RandomSources.AlwaysHighest);
 
-        // Both upgraded, and a player is owed a different explanation for each.
+        // Both upgraded, and a player should get a different explanation for each.
         Assert.Equal(UpgradeSource.Roll, lucky.Cards[4].UpgradeSource);
         Assert.Equal(UpgradeSource.Pity, guaranteed.Cards[4].UpgradeSource);
         Assert.True(lucky.Cards[4].WasUpgraded && guaranteed.Cards[4].WasUpgraded);
@@ -75,7 +76,7 @@ public class PityTests
         var counters = PityCounters.None;
         var upgrades = 0;
 
-        // Carrying the counters forward is the caller's job; this is that loop.
+        // The caller has to pass the counters on, as this loop does.
         for (var i = 0; i < 20; i++)
         {
             var result = PackOpener.Open(pack, new OpeningContext(pityCounters: counters), RandomSources.AlwaysHighest);
@@ -98,8 +99,8 @@ public class PityTests
     {
         var pack = ProtectedBooster(threshold: 3);
 
-        // The engine keeps no state between openings. A caller that ignores the updated
-        // counters gets the first attempt over and over.
+        // The engine keeps nothing between openings, so a caller that ignores the updated counters
+        // gets the first attempt over and over.
         for (var i = 0; i < 10; i++)
         {
             var result = PackOpener.Open(pack, OpeningContext.Empty, RandomSources.AlwaysHighest);
@@ -114,9 +115,9 @@ public class PityTests
     {
         var pack = ProtectedBooster(threshold: 2);
 
-        // Three common selections, one uncommon selection, the rare slot's upgrade roll, then
-        // its selection roll. The pity rule overrides that upgrade roll without taking another,
-        // so the script that fits an unprotected pack fits this one unchanged.
+        // Three common selections, one uncommon selection, the rare slot's upgrade roll, then its
+        // selection roll. The pity rule overrides the upgrade roll without taking another, so this
+        // is the same script as for a pack without one.
         var script = new ScriptedRandomSource(0, 0, 0, 0, 7, 0);
         var context = new OpeningContext(pityCounters: PityCounters.From((Key(CounterKey), 1u)));
 
@@ -145,8 +146,8 @@ public class PityTests
 
         var result = PackOpener.Open(pack, context, RandomSources.AlwaysHighest);
 
-        // A counter belongs to the player, not to this pack: opening one product must not
-        // silently discard the progress stored against another.
+        // A counter belongs to the player and not to this pack, so opening one product must not
+        // drop the progress stored for another.
         OpeningResultAssert.PityMisses(result, Key(CounterKey), 2);
         OpeningResultAssert.PityMisses(result, Key("another-product"), 9);
     }

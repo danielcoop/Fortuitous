@@ -5,31 +5,30 @@ using Fortuitous.Scenarios;
 namespace Fortuitous.Tests.Guards;
 
 /// <summary>
-/// No public member of core or Scenarios takes or returns a raw string where a typed value
-/// belongs (ARCHITECTURE §3.1).
+/// No public member of core or Scenarios takes or returns a raw string where a typed value belongs
+/// (ARCHITECTURE §3.1).
 /// </summary>
 /// <remarks>
-/// A string overload is easy to add for convenience and permanent once shipped, and one is enough
-/// to undo the decision: autocomplete offers it first and examples get copied from it. So every
-/// string left in the surface is listed here with the reason it is one, and a new one fails until
-/// somebody argues for it. An implicit conversion from string would be the same hole with better
-/// camouflage, so operators are checked too.
+/// A string overload is easy to add and permanent once shipped. Every string left in the public API
+/// is listed here with the reason for it, and a new one fails until it is added to the list.
+/// Operators are checked too, because an implicit conversion from string would have the same
+/// effect.
 /// </remarks>
 public class NoRawStringAuditTests
 {
-    /// <summary>Parameters that are legitimately text, by name.</summary>
+    /// <summary>Parameters that are meant to be text, by name.</summary>
     private static readonly string[] AllowedParameters =
     {
-        "value",          // the constructor of a value type: the one door in
-        "name",           // display names, and pool/slot/pack labels that only reach diagnostics
-        "contentId",      // opaque to the library, recorded and never read (§5.4)
+        "value",          // the constructor of a value type
+        "name",           // display names, and labels for pools, slots and packs
+        "contentId",      // recorded and never read (§5.4)
         "code",           // diagnostics
         "message",
         "slotName",       // Scenarios assertions about the labels above
         "poolName",
     };
 
-    /// <summary>Members that legitimately return text.</summary>
+    /// <summary>Members that are meant to return text.</summary>
     private static readonly string[] AllowedReturns =
     {
         "ToString", "Value", "Name", "AlgorithmId", "ContentId", "SlotName", "PoolName", "Code", "Message",

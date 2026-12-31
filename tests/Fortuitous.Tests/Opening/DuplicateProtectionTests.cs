@@ -50,8 +50,8 @@ public class DuplicateProtectionTests
 
         var result = PackOpener.Open(pack, context, RandomSources.AlwaysLowest);
 
-        // Nothing new exists to give, so the slot draws normally and says so. Failing here
-        // would make a complete collection unable to open a pack.
+        // There is nothing new to give, so the slot draws normally and says so. A player with a
+        // complete collection must still be able to open a pack.
         Assert.Equal("bulbasaur", result.Cards[0].Card.Id.Value);
         OpeningResultAssert.DuplicateProtection(result, 0, DuplicateProtectionOutcome.Exhausted);
     }
@@ -63,8 +63,8 @@ public class DuplicateProtectionTests
         var collection = new RecordingCardCollection(Id("bulbasaur"));
         var context = new OpeningContext(collection, duplicateProtection: DuplicateProtection.PreferNew(4));
 
-        // Weights become 1 (owned) + 4 + 4 = 9. Roll 0 still reaches the owned card, so a
-        // duplicate remains possible — a nudge, not a guarantee.
+        // Weights become 1 (owned) + 4 + 4 = 9. A roll of 0 still reaches the owned card, so a
+        // duplicate is still possible.
         var owned = PackOpener.Open(pack, context, new ScriptedRandomSource(0));
         Assert.Equal("bulbasaur", owned.Cards[0].Card.Id.Value);
         OpeningResultAssert.DuplicateProtection(owned, 0, DuplicateProtectionOutcome.Applied);
@@ -142,8 +142,8 @@ public class DuplicateProtectionTests
 
         PackOpener.Open(pack, context, RandomSources.AlwaysHighest);
 
-        // Five slots over three distinct pools — commons (used three times), uncommons, rares.
-        // The bulk shape of §6 is what keeps this from being an N+1 inside the selection loop.
+        // Five slots draw from three pools: commons (three times), uncommons and rares. The engine
+        // asks once per pool, and not once per card (§6).
         Assert.Equal(3, collection.Calls);
         Assert.Equal(new[] { 3, 2, 2 }, collection.BatchSizes);
     }
@@ -188,7 +188,7 @@ public class DuplicateProtectionTests
         var collection = new RecordingCardCollection(Id("bulbasaur"));
         var context = new OpeningContext(collection, duplicateProtection: DuplicateProtection.ExcludeOwned);
 
-        // The pool is reshaped before the single selection roll; there is no reject-and-redraw.
+        // The pool is reshaped before the single selection roll, and nothing is redrawn.
         var script = new ScriptedRandomSource(1);
         var result = PackOpener.Open(pack, context, script);
 
@@ -212,8 +212,8 @@ public class DuplicateProtectionTests
             new OpeningContext(CardCollections.Owning(Id("bulbasaur")), duplicateProtection: protection),
             new Xoshiro256StarStar(seed: 5));
 
-        // The context is an input to the pure function, so replaying an opening means replaying
-        // the collection alongside the seed.
+        // The same seed with a different collection is a different opening, so a replay needs the
+        // collection too.
         Assert.NotEqual("bulbasaur", partial.Cards[0].Card.Id.Value);
         Assert.Equal(3, fresh.Pack.Slots[0].Pool.Entries.Count);
     }

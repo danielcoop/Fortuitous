@@ -7,15 +7,14 @@ using Fortuitous.Opening;
 namespace Fortuitous.Scenarios
 {
     /// <summary>
-    /// An in-memory <see cref="ICardCollection"/> that records how the engine questioned it.
+    /// An in-memory <see cref="ICardCollection"/> that records what the engine asked it.
     /// </summary>
     /// <remarks>
-    /// The collection interface is bulk-shaped for a reason (ARCHITECTURE.md §6): a per-card
-    /// question would be an N+1 against the consumer's database, inside the selection loop.
-    /// That property is invisible in a result, so this double exposes it — <see cref="Calls"/>
-    /// counts the bulk questions asked, and a test can pin it to one per pool per opening.
+    /// The engine must ask about a whole pool at once, and not query a database for each card
+    /// (ARCHITECTURE.md §6). A result cannot show that, so <see cref="Calls"/> counts the
+    /// questions, and a test can check that there was one per pool per opening.
     /// <para>
-    /// Also useful as a plain stand-in for a player who owns a known set of cards.
+    /// It also works as a player who owns a known set of cards.
     /// </para>
     /// </remarks>
     public sealed class RecordingCardCollection : ICardCollection
@@ -63,11 +62,12 @@ namespace Fortuitous.Scenarios
             return this;
         }
 
-        /// <summary>Records every card an opening produced, as a player's collection would.</summary>
+        /// <summary>
+        /// Records every card an opening produced, as a player's collection would.
+        /// </summary>
         /// <remarks>
-        /// <b>A test-fixture convenience, not the write side of a collection.</b> It exists so a test
-        /// can play several openings in a row. To save a player, use the <c>Fortuitous.Storage</c>
-        /// package or your own storage.
+        /// <b>For tests only</b>, so that one can play several openings in a row. To save a player,
+        /// use the <c>Fortuitous.Storage</c> package or your own storage.
         /// </remarks>
         public RecordingCardCollection AddOpening(OpeningResult result)
         {
@@ -91,9 +91,7 @@ namespace Fortuitous.Scenarios
 
         /// <inheritdoc />
         /// <remarks>
-        /// Records the call and its batch size before answering, which is the only way to see an
-        /// N+1 regression: the engine must ask once per pool per opening, never once per card
-        /// (ARCHITECTURE.md §6).
+        /// Records the call and its batch size before answering.
         /// </remarks>
         public OwnedCards GetOwned(IReadOnlyList<CardId> ids)
         {
@@ -117,7 +115,7 @@ namespace Fortuitous.Scenarios
             return owned.Count == 0 ? OwnedCards.None : OwnedCards.FromCounts(owned);
         }
 
-        /// <summary>Summarises what was owned and how the engine questioned it.</summary>
+        /// <summary>Summarises what was owned and how often the engine asked.</summary>
         /// <returns>Text naming the owned count and the number of calls.</returns>
         public override string ToString() => $"{_counts.Count} printing(s) owned, {_batchSizes.Count} bulk call(s)";
     }

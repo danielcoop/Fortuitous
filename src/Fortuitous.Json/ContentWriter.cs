@@ -9,20 +9,12 @@ namespace Fortuitous.Json
     /// Turns a catalogue and its packs back into a document.
     /// </summary>
     /// <remarks>
-    /// <b>Writing normalises.</b> A <see cref="CardPool"/> holds resolved entries and no longer
-    /// knows whether a filter, a set of odds, or an explicit list produced it — the information
-    /// was consumed at authoring time and deliberately not retained, because carrying it would
-    /// mean the runtime model had two representations of every pool to keep in step.
+    /// <b>Every pool is written as explicit <c>entries</c>.</b> A <see cref="CardPool"/> does not
+    /// remember whether it came from a filter, odds or a list, so the document may not look like
+    /// the one that was loaded. The weights are the same, so it opens the same packs for every
+    /// seed.
     /// <para>
-    /// So the writer emits the explicit <c>entries</c> form, and a document that was authored
-    /// with filters and odds will not come back looking the way it went in. What is preserved is
-    /// <i>behaviour</i>: the weights are exactly those the authored form produced, so the
-    /// normalised document opens identically for every seed. Round-tripping is faithful to what
-    /// the engine does, not to how somebody wrote it down.
-    /// </para>
-    /// <para>
-    /// Normalisation is idempotent: writing an already-normalised document reproduces it byte
-    /// for byte, which is what makes the output usable as a baseline to diff against.
+    /// Writing the result again gives the same bytes, so you can compare two versions of it.
     /// </para>
     /// </remarks>
     internal static class ContentWriter
@@ -31,9 +23,7 @@ namespace Fortuitous.Json
         {
             return new ContentDocument
             {
-                // Always the current version, never the version the content arrived as. Writing
-                // normalises, and the declared version is a statement about the document being
-                // written rather than about the one it came from.
+                // Always the current version, whatever version the content was loaded from.
                 SchemaVersion = ContentReader.CurrentSchemaVersion,
                 RarityLadder = WriteLadder(catalogue),
                 Sets = WriteSets(catalogue),
@@ -69,11 +59,9 @@ namespace Fortuitous.Json
                 var set = catalogue.Sets[i];
                 var cards = new List<CardDocument>(set.Cards.Count);
 
-                // Authoring order, preserved exactly. Generated variants were expanded into real
-                // printings at load, so they are written out as the separate definitions they
-                // are — the document does not try to re-derive which of them came from a
-                // 'variants' block, because nothing records that and guessing would invent
-                // structure the author never wrote.
+                // Authoring order is kept. Variants became separate printings when the content was
+                // loaded, so they are written as separate cards: nothing records which ones came
+                // from a 'variants' block.
                 for (var j = 0; j < set.Cards.Count; j++)
                 {
                     cards.Add(WriteCard(set.Cards[j]));
@@ -121,9 +109,8 @@ namespace Fortuitous.Json
 
         private static PackDocument WritePack(PackDefinition pack)
         {
-            // Slots reference pools by name, so distinct pool objects must have distinct names
-            // or the document would collapse two pools into one. Identity comparison, because
-            // two pools with identical contents are still two pools to the engine.
+            // Slots refer to pools by name, so different pools need different names. Compared by
+            // identity, because two pools with the same contents are still two pools to the engine.
             var poolNames = new Dictionary<CardPool, string>();
             var byName = new Dictionary<string, CardPool>(StringComparer.Ordinal);
             var pools = new List<PoolDocument>();
@@ -137,9 +124,8 @@ namespace Fortuitous.Json
 
                 var upgrade = WriteUpgrade(slot.Upgrade, pack.Name, poolNames, byName, pools);
 
-                // One entry per slot rather than collapsing runs into a count. Detecting runs
-                // would make the output depend on how slots happened to be adjacent, and 'count'
-                // is authoring convenience the reader offers, not something to reconstruct.
+                // One entry per slot. 'count' is a convenience for authors, and is not
+                // reconstructed.
                 slots.Add(new SlotDocument
                 {
                     Name = slot.Name,
@@ -160,10 +146,8 @@ namespace Fortuitous.Json
         /// Writes an upgrade and every tier above it, registering each tier's pool.
         /// </summary>
         /// <remarks>
-        /// Recursive over the chain rather than over the first tier only. A writer that stopped
-        /// at the first tier would produce a document that loads without error and opens
-        /// differently — the failure mode round-tripping exists to catch, and the one a golden
-        /// file would report as a determinism break.
+        /// It must write the whole chain. A document with only the first tier would load without
+        /// error and open different packs.
         /// </remarks>
         private static UpgradeDocument? WriteUpgrade(
             SlotUpgrade? rule,
@@ -233,8 +217,7 @@ namespace Fortuitous.Json
                 Name = pool.Name,
                 Entries = entries,
 
-                // Written only when set, so a normalised document stays as small as the content
-                // it describes — and `false` would be refused on the way back in anyway.
+                // Written only when true, because the reader refuses `false`.
                 WithoutReplacement = pool.DrawsWithoutReplacement ? true : (bool?)null,
             });
             return pool.Name;

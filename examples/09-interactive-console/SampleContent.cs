@@ -7,8 +7,8 @@ namespace Fortuitous.Examples.InteractiveConsole;
 /// The sample catalogue and its packs.
 /// </summary>
 /// <remarks>
-/// Content is authored code-first here; <c>07-json-content</c> authors the same shapes in JSON.
-/// Every name used more than once is declared once, below, as a typed value.
+/// Content is written in C# here; <c>07-json-content</c> does the same in JSON. Every name used
+/// more than once is declared once, below, as a typed value.
 /// </remarks>
 internal static class SampleContent
 {
@@ -23,7 +23,9 @@ internal static class SampleContent
         internal static readonly Rarity Rare = new("rare");
         internal static readonly Rarity Mythic = new("mythic");
 
-        /// <summary>Off the ladder: a marketing tier, not a rank. A pack slot names it.</summary>
+        /// <summary>
+        /// Off the ladder, because it is a marketing tier and not a rank. A pack slot names it.
+        /// </summary>
         internal static readonly Rarity Secret = new("secret");
 
         /// <summary>Off the ladder, and in no pack.</summary>
@@ -37,8 +39,8 @@ internal static class SampleContent
     }
 
     /// <summary>
-    /// The foil printing in each set. A variant is its own printing with its own id, so a pack
-    /// prices it by name rather than by toggling a flag on the regular card.
+    /// The foil printing in each set. A variant is its own printing with its own id, so a pack sets
+    /// its odds by name.
     /// </summary>
     private static readonly IReadOnlyDictionary<SetId, CardId> FoilMythic =
         new Dictionary<SetId, CardId>
@@ -50,9 +52,9 @@ internal static class SampleContent
     internal static Catalogue BuildCatalogue()
     {
         return new CatalogueBuilder()
-            // Rarity is a label; pull odds live in pack slots. The ladder declares ordering in
-            // one place. "promo" is deliberately absent from it — off-ladder tiers are unranked
-            // and never satisfy a comparison filter.
+            // Rarity is a label; pull odds live in pack slots. The ladder sets the order in one
+            // place. "secret" and "promo" are not on it, so they are unranked and never match a
+            // comparison filter.
             .WithRarityLadder(Tiers.Common, Tiers.Uncommon, Tiers.Rare, Tiers.Mythic)
             .AddSet(Emberfall, "Emberfall", set => set
                 .AddCard(new("cinder-imp"), "Cinder Imp", Tiers.Common)
@@ -68,16 +70,14 @@ internal static class SampleContent
                     previousIds: [new("obsidian-giant")])
                 .AddCard(new("ignis"), "Ignis, the First Flame", Tiers.Mythic,
                     abstractCard: new("ignis"))
-                // A variant is its own printing, linked to the same abstract card — not a flag
-                // on the card above.
+                // A variant is its own printing, linked to the same abstract card.
                 .AddCard(new("ignis-foil"), "Ignis, the First Flame", Tiers.Mythic,
                     variant: Variants.Foil, abstractCard: new("ignis"))
-                // The top of the upgrade chain. Like "promo" it is off the ladder — a secret
-                // tier is a marketing tier, not a rank — but unlike promo, a pack slot names it.
+                // The top of the upgrade chain. Like "promo" it is off the ladder, but a pack slot
+                // names it.
                 .AddCard(new("ignis-unbound"), "Ignis, Unbound", Tiers.Secret,
                     variant: Variants.SecretArt, abstractCard: new("ignis"))
-                // Never appears in packs: promos are unranked, and this pack names its pools
-                // explicitly anyway.
+                // Never appears in packs, because promos are unranked and no pool names this one.
                 .AddCard(new("emberfall-champion"), "Emberfall Champion", Tiers.Promo))
             .AddSet(Tidebreak, "Tidebreak", set => set
                 .AddCard(new("tide-sprite"), "Tide Sprite", Tiers.Common)
@@ -99,12 +99,12 @@ internal static class SampleContent
 
     /// <summary>
     /// One booster per set: three commons that never repeat, one uncommon, and a rare slot that
-    /// upgrades to mythic 1 in 8 and then again to the secret tier 1 in 4 of those — with
-    /// bad-luck protection on each tier.
+    /// upgrades to mythic 1 in 8 and then again to the secret tier 1 in 4 of those, with bad-luck
+    /// protection on each tier.
     /// </summary>
     /// <remarks>
     /// Every pool is scoped to its own set. A catalogue holds every set a game has shipped, so
-    /// an unscoped filter would let a Tidebreak card fall out of an Emberfall pack.
+    /// without this an Emberfall pack could contain a Tidebreak card.
     /// </remarks>
     internal static IReadOnlyDictionary<SetId, PackDefinition> BuildPacks(Catalogue catalogue)
     {
@@ -115,10 +115,9 @@ internal static class SampleContent
             var id = set.Id;
             var builder = new PackDefinitionBuilder(catalogue, $"{set.Name} Booster");
 
-            // Drawing without replacement is what a physical booster does: commons come off a
-            // print sheet, so one pack cannot deal the same common twice. It is an opt-in POOL
-            // property, and it reshapes the pool before the single selection roll rather than
-            // rejecting and redrawing.
+            // A physical booster cannot deal the same common twice, because commons come off a
+            // print sheet. This setting on the POOL does the same. It removes the cards already
+            // drawn before the single selection roll, and never redraws.
             var commons = builder.PoolBuilder($"{id}:common")
                 .AddAll(CardFilter.Any.FromSet(id).Rarity(Tiers.Common))
                 .WithoutReplacement()
@@ -128,17 +127,17 @@ internal static class SampleContent
             var rares = builder.Pool($"{id}:rare", CardFilter.Any.FromSet(id).Rarity(Tiers.Rare));
             var secrets = builder.Pool($"{id}:secret", CardFilter.Any.FromSet(id).Rarity(Tiers.Secret));
 
-            // Authored as odds rather than weights: the foil is 1 in 5 of this pool and the
-            // regular printings share what is left, which is how a printed odds sheet reads.
-            // Conversion to integer weights is exact, so the pool reads back as these odds.
+            // Authored as odds, as on a printed odds sheet: the foil is 1 in 5 of this pool and the
+            // regular printings share the rest. The conversion to integer weights is exact, so the
+            // pool can report these odds.
             var mythics = builder.PoolBuilder($"{id}:mythic")
                 .Add(FoilMythic[id], Odds.OneIn(5))
                 .Rest(CardFilter.Any.FromSet(id).Rarity(Tiers.Mythic))
                 .Build();
 
-            // Upgrades chain, and each tier's odds are relative to the tier below: "1 in 4" here
-            // means one in four mythics, not one in four packs — which is how a published odds
-            // sheet reads. Each tier carries its own guarantee and its own counter.
+            // Each tier's odds are relative to the tier below, as on a published odds sheet: "1 in
+            // 4" here means one in four mythics, not one in four packs. Each tier has its own
+            // guarantee and its own counter.
             var secretTier = new SlotUpgrade(
                 1,
                 4,
@@ -166,8 +165,8 @@ internal static class SampleContent
     }
 
     /// <summary>
-    /// Consumer data lives in a side table keyed by <see cref="CardId"/>. Core carries no art,
-    /// stats, or flavour text — that is the consumer's, and it never touches the domain model.
+    /// Flavour text, in a table keyed by <see cref="CardId"/>. Core holds no art, stats or flavour
+    /// text, so a consumer keeps its own.
     /// </summary>
     internal static IReadOnlyDictionary<CardId, string> FlavourText { get; } =
         new Dictionary<CardId, string>

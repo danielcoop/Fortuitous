@@ -2,20 +2,21 @@ using Fortuitous.Cards;
 
 namespace Fortuitous.Examples.BlazorPackOpening.Game;
 
-/// <summary>How one printing looks: which 3D model is its art, its type line, its flavour.</summary>
+/// <summary>
+/// How one printing looks: which 3D model is its art, its type line, its flavour.
+/// </summary>
 /// <param name="Art">The key of the procedural 3D scene in <c>wwwroot/js/art.js</c>.</param>
-/// <param name="TypeLine">The line under the art. Pure presentation.</param>
+/// <param name="TypeLine">The line under the art.</param>
 /// <param name="Flavour">The italic text at the foot of the card.</param>
 public sealed record CardDesign(string Art, string TypeLine, string Flavour);
 
 /// <summary>
-/// The example's art and text, in a side table keyed by <see cref="CardId"/>.
+/// The example's art and text, in a table keyed by <see cref="CardId"/>.
 /// </summary>
 /// <remarks>
-/// Core carries no consumer data — no art, stats or flavour text on <see cref="CardDefinition"/>,
-/// by design. Everything a card looks like lives here, in the consumer, and the library never
-/// sees it. Variants are separate printings, so the foil gets its own entry; it points at the
-/// same model as its base printing, while the secret-art printing has a scene of its own.
+/// There is no art, stats or flavour text on <see cref="CardDefinition"/>, so a game keeps its own.
+/// Variants are separate printings, so the foil has its own entry. It uses the same model as its
+/// base printing, while the secret-art printing has a scene of its own.
 /// </remarks>
 public static class CardDesigns
 {

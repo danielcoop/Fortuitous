@@ -6,33 +6,25 @@ using Fortuitous.Opening;
 namespace Fortuitous.Tests.Guards;
 
 /// <summary>
-/// Enforces the determinism discipline of ARCHITECTURE §5.3 against the core source itself.
+/// Checks the core source against the determinism rules in ARCHITECTURE §5.3.
 /// </summary>
 /// <remarks>
-/// The three rules in CONTRIBUTING are the ones that "pass every test on your machine and only
-/// fail for somebody else, on another CPU or in another locale, long after the change shipped".
-/// A behavioural test cannot catch them: a `double` in the selection path produces the right
-/// answer on the machine that wrote it, and a culture-sensitive comparison produces the right
-/// answer in every locale but the one nobody runs.
+/// A behavioural test cannot catch these mistakes. A `double` in the selection path gives the right
+/// answer on the machine that wrote it, and a culture-sensitive comparison gives the right answer
+/// in most locales. So these tests read the source on every build.
 /// <para>
-/// So these read the source. An audit performed once is a fact about one afternoon; an audit
-/// that runs on every build is a property of the codebase — which is the difference between
-/// M3's audit item being done and being kept.
-/// </para>
-/// <para>
-/// Comments and string literals are stripped before scanning, because this file's own subject
-/// matter — "no floating point", "unordered iteration" — appears throughout the prose it checks.
+/// Comments and string literals are removed first, because the comments in core mention the things
+/// that are forbidden.
 /// </para>
 /// </remarks>
 public class SelectionPathAuditTests
 {
     /// <summary>
-    /// Files permitted to use <c>foreach</c>, each with the reason it cannot feed selection.
+    /// Files that may use <c>foreach</c>, each with the reason it cannot affect selection.
     /// </summary>
     /// <remarks>
-    /// An allowlist rather than a ban: dictionaries are legitimate for lookup, and occasionally
-    /// something genuinely order-independent needs enumerating. Adding an entry here should be a
-    /// deliberate act with a justification attached, which is the whole mechanism.
+    /// Sometimes a file needs to enumerate something whose order does not matter. Add an entry only
+    /// with a reason.
     /// </remarks>
     private static readonly Dictionary<string, string> ForeachAllowlist = new(StringComparer.Ordinal)
     {
@@ -44,9 +36,8 @@ public class SelectionPathAuditTests
     [Fact]
     public void No_floating_point_arithmetic_reaches_the_core()
     {
-        // Rule 1. JIT-level FMA contraction, vectorisation choices, and intrinsic
-        // implementations differ across platforms, so a weight comparison landing near a
-        // boundary can resolve one way on x64 and the other on ARM.
+        // Rule 1. Floating-point results differ across platforms, so a comparison near a boundary
+        // can go one way on x64 and the other on ARM.
         var forbidden = new Regex(@"\b(float|double|decimal)\b|\bMath\.", RegexOptions.Compiled);
         var offences = Scan(forbidden);
 
@@ -60,8 +51,8 @@ public class SelectionPathAuditTests
     [Fact]
     public void No_culture_sensitive_string_comparison_reaches_the_core()
     {
-        // Rule 3. Ordering pool members under a Turkish locale would differ from an invariant
-        // one, which is a determinism break that no amount of local testing reveals.
+        // Rule 3. With culture-sensitive comparison, pool order would depend on the machine's
+        // locale.
         var forbidden = new Regex(
             @"\.ToLower\(\)|\.ToUpper\(\)|StringComparison\.(Current|Invariant)Culture",
             RegexOptions.Compiled);
@@ -79,8 +70,8 @@ public class SelectionPathAuditTests
     [Fact]
     public void Every_unordered_iteration_in_core_is_justified()
     {
-        // Rule 2. Dictionary and HashSet enumeration order is not contractual, so it must never
-        // reach pool order, card order, or anything else selection walks.
+        // Rule 2. The order in which a Dictionary or HashSet is enumerated is not guaranteed, so it
+        // must never reach pool order, card order, or anything else that selection walks.
         var foreachStatement = new Regex(@"\bforeach\s*\(", RegexOptions.Compiled);
         var unjustified = new List<string>();
 
@@ -110,8 +101,8 @@ public class SelectionPathAuditTests
     [Fact]
     public void The_allowlist_does_not_outlive_the_code_it_describes()
     {
-        // An allowlist entry for a file that no longer uses foreach is a stale exemption, and
-        // stale exemptions are how an allowlist quietly becomes permission for everything.
+        // Remove an entry once its file no longer uses foreach, or it would allow a new one without
+        // review.
         var foreachStatement = new Regex(@"\bforeach\s*\(", RegexOptions.Compiled);
         var stale = new List<string>();
 
@@ -135,17 +126,15 @@ public class SelectionPathAuditTests
     [Fact]
     public void The_audit_actually_reads_something()
     {
-        // Guards the guards: a path change that silently found zero files would turn every
-        // check above into a test that always passes.
+        // Makes sure that the checks above had files to read.
         Assert.True(CoreSourceFiles().Count > 20, "Expected to scan the whole of src/Fortuitous.");
     }
 
     [Fact]
     public void The_scanner_still_sees_real_code()
     {
-        // Watching the watchmen. Every check above is a regex over stripped source, so a
-        // stripper that removed slightly too much would turn the whole audit into a suite of
-        // tests that pass because they can no longer see anything.
+        // The checks above search source that has had comments and strings removed. If that removed
+        // too much, they would find nothing and pass.
         var stripped = StripCommentsAndLiterals(
             "public double Weight;\n" +
             "float ratio = 1.0f;\n" +
@@ -159,7 +148,7 @@ public class SelectionPathAuditTests
         Assert.Contains("foreach", stripped, StringComparison.Ordinal);
         Assert.Contains(".ToLower()", stripped, StringComparison.Ordinal);
 
-        // And the checks themselves fire on it, not just the stripper.
+        // The checks also find a problem in this sample.
         Assert.Matches(@"\b(float|double|decimal)\b|\bMath\.", stripped);
         Assert.Matches(@"\.ToLower\(\)|\.ToUpper\(\)|StringComparison\.(Current|Invariant)Culture", stripped);
     }
@@ -167,9 +156,8 @@ public class SelectionPathAuditTests
     [Fact]
     public void The_scanner_ignores_prose_and_literals()
     {
-        // The other half: core discusses floating point and unordered iteration at length, in
-        // exactly the files that must not contain either. Reporting those would get the checks
-        // switched off inside a week.
+        // The comments in core discuss floating point and unordered iteration, and must not be
+        // reported.
         var stripped = StripCommentsAndLiterals(
             "// A double here would break determinism.\n" +
             "/* Math.Round and foreach are both forbidden. */\n" +
@@ -190,8 +178,8 @@ public class SelectionPathAuditTests
     [Fact]
     public void Stripping_preserves_line_numbers()
     {
-        // Offences are reported by line number, so the stripper must not collapse lines or the
-        // report would point at the wrong code.
+        // Problems are reported by line number, so removing comments must not change the line
+        // count.
         var source = "var a = 1;\n/* two\nline comment */\nvar b = 2;\n";
 
         Assert.Equal(source.Split('\n').Length, StripCommentsAndLiterals(source).Split('\n').Length);
@@ -243,18 +231,12 @@ public class SelectionPathAuditTests
     private static string CoreDirectory() => RepositoryPath.Of("src", "Fortuitous");
 
     /// <summary>
-    /// Replaces comments and string/char literals with blanks, preserving line numbers.
+    /// Replaces comments and string and char literals with blanks, keeping line numbers.
     /// </summary>
     /// <remarks>
-    /// Necessary rather than fastidious: the core source discusses floating point and unordered
-    /// iteration at length in exactly the files that must not contain them, so a naive scan
-    /// would report every explanation as a violation and the checks would be turned off within a
-    /// week.
-    /// </remarks>
-    /// <remarks>
-    /// Internal rather than private so <see cref="RepositoryPathTests"/> can scan with the same
-    /// stripper. A second copy would be a second thing to get subtly wrong, and the pair of
-    /// tests above is what proves this one works.
+    /// The comments in core discuss floating point and unordered iteration, and would otherwise be
+    /// reported as violations. It is internal so that <see cref="RepositoryPathTests"/> can use it
+    /// too.
     /// </remarks>
     internal static string StripCommentsAndLiterals(string source)
     {

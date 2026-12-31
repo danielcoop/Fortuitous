@@ -5,15 +5,14 @@ using Fortuitous.Packs;
 namespace Fortuitous.Benchmarks;
 
 /// <summary>
-/// Content sized like a real product, so the numbers mean something.
+/// Content the size of a real product.
 /// </summary>
 /// <remarks>
-/// Deliberately not the test suite's eight-card catalogue. The cost §10 asks about scales with
-/// pool size — duplicate protection walks a pool and rebuilds it — and a pool of three commons
-/// would report that the cost is nothing.
+/// The test suite's eight-card catalogue is too small. Duplicate protection walks a pool and
+/// rebuilds it, so its cost grows with the pool, and three commons would look free.
 /// <para>
-/// The shape is M5's: 81 commons, 100 uncommons, 60 rares, 20 mythics, seven common slots, three
-/// uncommon slots and a rare slot that upgrades.
+/// There are 81 commons, 100 uncommons, 60 rares and 20 mythics, in a booster with seven common
+/// slots, three uncommon slots and a rare slot that upgrades.
 /// </para>
 /// </remarks>
 internal static class BenchmarkContent
@@ -110,11 +109,12 @@ internal static class BenchmarkContent
             .Build();
     }
 
-    /// <summary>A collection owning a share of every rarity, so protection has work to do.</summary>
+    /// <summary>
+    /// A collection owning a share of every rarity, so protection has work to do.
+    /// </summary>
     /// <remarks>
-    /// An empty collection makes duplicate protection cost almost nothing — there is nothing to
-    /// exclude — and a complete one makes it exhaust immediately. Half-owned is where it does the
-    /// most work, which is the honest place to measure it.
+    /// Duplicate protection does the most work when half the cards are owned. With an empty
+    /// collection there is nothing to exclude, and with a complete one it gives up at once.
     /// </remarks>
     internal static ICardCollection HalfOwned(bool foils = false)
     {

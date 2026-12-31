@@ -9,8 +9,8 @@ using Microsoft.CodeAnalysis.Text;
 namespace Fortuitous.Tests.Generators;
 
 /// <summary>
-/// What the generator writes and what it reports, run the way a consumer's compiler runs it — at
-/// C# 8, the default for a <c>netstandard2.1</c> project.
+/// What the generator writes and what it reports, run the way a consumer's compiler runs it: at C#
+/// 8, the default for a <c>netstandard2.1</c> project.
 /// </summary>
 public class ContentConstantsGeneratorTests
 {
@@ -124,8 +124,8 @@ public class ContentConstantsGeneratorTests
     }
 
     /// <remarks>
-    /// The attribute is source the generator emits, so no assembly listing covers it, and it is the
-    /// one line every consumer types. It is read from this assembly, where the generator ran.
+    /// The attribute is source the generator emits, so no assembly listing covers it, and every
+    /// consumer types it. It is read from this assembly, where the generator ran.
     /// </remarks>
     [Fact]
     public void The_attribute_consumers_write_is_pinned()

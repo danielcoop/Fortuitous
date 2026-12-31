@@ -6,7 +6,7 @@ using Fortuitous.Packs;
 using Fortuitous.Randomness;
 
 // ---------------------------------------------------------------------------------------------
-// 05 — The player: collections and duplicate protection
+// 05: The player: collections and duplicate protection
 //
 // Covers: ICardCollection and why it is bulk-shaped, the built-in collections, OwnedCards, all
 // three duplicate-protection policies, what "exhausted" means, and cards limited to a print run.
@@ -39,10 +39,9 @@ Section("ICardCollection is the whole of what the library asks of your storage")
 
 // One method. Given the printings in a pool, which does this player own, and how many?
 //
-// It is BULK-SHAPED on purpose. If duplicate protection asked "do I own this?" once per
-// candidate per slot, that would be an N+1 against your database executed inside the selection
-// loop. The engine asks once per pool per opening instead, so a real implementation is a single
-// `WHERE card_id IN (...)`.
+// It asks about a whole pool at once. Asking about each card in every slot would mean a database
+// query for each one while the pack was being opened. The engine asks once per pool per opening, so
+// a real implementation is a single `WHERE card_id IN (...)`.
 var saveFile = new SaveFileCollection();
 saveFile.Record(new CardId("ember-001"), 3);
 saveFile.Record(new CardId("ember-002"), 1);
@@ -79,8 +78,7 @@ Console.WriteLine($"  OwnedCards.Of(...)           {OwnedCards.Of(new CardId("em
 
 Section("Three duplicate-protection policies");
 
-// The Mode is a DuplicateProtectionMode, so a consumer can branch on the policy without
-// string-matching what ToString() happened to produce.
+// Mode is a DuplicateProtectionMode, so you can branch on the policy without comparing strings.
 foreach (var policy in new[] { DuplicateProtection.None, DuplicateProtection.ExcludeOwned, DuplicateProtection.PreferNew(4) })
 {
     var explanation = policy.Mode switch
@@ -95,10 +93,9 @@ foreach (var policy in new[] { DuplicateProtection.None, DuplicateProtection.Exc
 
 Section("The same seed, three policies: the context is an INPUT");
 
-// This is the point most worth internalising. Protection reshapes the pool BEFORE the single
-// selection roll, which changes the pool's total weight, which changes the bound handed to the
-// generator. So the same seed under a different collection is a legitimately different opening
-// — and replaying an opening means replaying the context alongside the seed.
+// Protection reshapes the pool BEFORE the single selection roll, and that changes the pool's total
+// weight. So the same seed with a different collection is a different opening, and to replay one
+// you need the context as well as the seed.
 var player = CardCollections.Owning(new CardId("ember-001"), new CardId("ember-002"), new CardId("ember-010"), new CardId("ember-020"));
 
 Console.WriteLine("  player owns: ember-001, ember-002, ember-010, ember-020");
@@ -126,9 +123,8 @@ Console.WriteLine("  n = NotApplied, A = Applied, X = Exhausted");
 
 Section("Exhausted: the player already owns everything the slot could offer");
 
-// ExcludeOwned cannot exclude everything, so when a pool is fully owned the engine draws
-// anyway and SAYS SO on the card. Failing instead would turn a completed collection into an
-// error, and silently dropping the protection would be a lie.
+// When the player owns the whole pool, ExcludeOwned cannot exclude everything. The engine draws
+// anyway and SAYS SO on the card, so a player with a complete collection can still open packs.
 var completionist = CardCollections.Owning(new CardId("ember-001"), new CardId("ember-002"), new CardId("ember-003"), new CardId("ember-004"));
 
 var exhausted = PackOpener.Open(
@@ -148,7 +144,7 @@ Console.WriteLine("  from the unreshaped pool and reports Exhausted rather than 
 Section("Limited cards: owning #47 does not make #48 a duplicate");
 
 // A printing can say that only so many copies exist. Protection then never treats another one as a
-// duplicate. The library does not hand out the numbers: that takes storage shared by every player.
+// duplicate. Handing out the numbers is a separate step: see example 14.
 var numbered = new CatalogueBuilder()
     .WithRarityLadder(Tiers.Rare)
     .AddSet(Sets.Emberfall, "Emberfall Gold", set => set
@@ -190,13 +186,11 @@ Console.WriteLine("  owned the pool is exhausted, so finishing a set does not ma
 
 Section("Protection guards against what you ALREADY owned, not the pack in progress");
 
-// Slots are independent by design. Two commons in one pack can be the same card even under
-// ExcludeOwned, because the collection is read once, before the first slot, and is not updated
-// with what this pack itself is dealing. Making it otherwise would be a cross-slot constraint —
-// deliberately excluded, because it turns generation into constraint satisfaction that can fail
-// and whose rejection sampling skews the odds you authored.
+// Two commons in one pack can be the same card even under ExcludeOwned. The collection is read
+// once, before the first slot, and does not include what this pack is dealing. A rule across slots
+// could be impossible to satisfy, and redrawing until it was would skew the odds you authored.
 //
-// If you want "no repeats within a pack", that is the pool property from 03: WithoutReplacement.
+// For "no repeats within a pack", use the pool setting from 03: WithoutReplacement.
 var fresh = new OpeningContext(CardCollections.Empty, PityCounters.None, DuplicateProtection.ExcludeOwned);
 
 for (ulong seed = 0; seed < 5; seed++)
@@ -210,8 +204,8 @@ for (ulong seed = 0; seed < 5; seed++)
 
 Section("Growing a collection over a box of packs");
 
-// The realistic loop: open, add what was drawn to storage, open again. Protection tightens as
-// the collection fills, with no state held by the library between openings.
+// The usual loop: open a pack, add its cards to storage, and open again. Protection has more to
+// exclude as the collection fills.
 var storage = new SaveFileCollection();
 var random = new Xoshiro256StarStar(seed: 20260831);
 
@@ -252,16 +246,14 @@ static void Section(string title)
 }
 
 /// <summary>
-/// A collection over a game's own storage — the one interface a consumer implements.
+/// A collection over a game's own storage.
 /// </summary>
 /// <remarks>
-/// A real one would query a database. The shape is what matters: one question per pool, never
-/// one per card, so protection can never become an N+1 inside the selection loop.
+/// A real one would query a database. It is asked once per pool, and never once per card.
 /// <para>
-/// It must also be a PURE READ during an opening. A collection that changes under a running
-/// opening — or answers differently between two calls within one — breaks replayability with no
-/// signal at all. Core can document that and cannot enforce it; hand the engine an immutable
-/// snapshot if you want a hard guarantee.
+/// It must only READ during an opening. If its answers change while an opening is running, that
+/// opening can no longer be replayed, and nothing reports it. Give the engine an immutable snapshot
+/// to be sure.
 /// </para>
 /// </remarks>
 internal sealed class SaveFileCollection : ICardCollection
@@ -280,9 +272,8 @@ internal sealed class SaveFileCollection : ICardCollection
     {
         var owned = new List<KeyValuePair<CardId, int>>();
 
-        // Walks the ids the engine asked about, in the order it asked. Never enumerates the
-        // dictionary: its order is not specified, and nothing that feeds an opening may depend
-        // on an unspecified order.
+        // Goes through the ids in the order the engine asked for them. It never enumerates the
+        // dictionary, because a dictionary's order is not specified and must not affect an opening.
         for (var i = 0; i < ids.Count; i++)
         {
             if (_counts.TryGetValue(ids[i], out var count) && count > 0)

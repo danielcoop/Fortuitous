@@ -3,11 +3,11 @@ using Fortuitous.Examples.RealProduct;
 using Fortuitous.Json;
 using Fortuitous.Randomness;
 
-// Modelling a real product end to end (ROADMAP M5): real card data from Scryfall, a pack
-// structure published by Wizards of the Coast, and simulated pull rates compared against the
-// odds they published.
+// Modelling a real product end to end: real card data from Scryfall, a pack structure published by
+// Wizards of the Coast, and simulated pull rates compared against the odds they published.
 //
-// The results, and what a real product needs from its content, are in docs/REAL-PRODUCT-VALIDATION.md.
+// The results, and what a real product needs from its content, are in
+// docs/REAL-PRODUCT-VALIDATION.md.
 
 var packs = args.Length > 0 && int.TryParse(args[0], out var requested) ? requested : 200_000;
 var seed = args.Length > 1 && ulong.TryParse(args[1], out var requestedSeed) ? requestedSeed : 20260829UL;

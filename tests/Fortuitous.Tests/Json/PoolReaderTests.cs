@@ -3,12 +3,11 @@ using Fortuitous.Json;
 namespace Fortuitous.Tests.Json;
 
 /// <summary>
-/// Every way a pool document can be wrong, and the one authoring form no other test reaches.
+/// Every way a pool document can be wrong, and one way of authoring that no other test covers.
 /// </summary>
 /// <remarks>
-/// ARCHITECTURE §7.1 promises that every document error names the failing path. That promise is
-/// only true where a test exercises it: an untested error branch is exactly where a confusing
-/// message hides. Each case below asserts the path, and a phrase that says what to do about it.
+/// Every document error must name the path that failed (ARCHITECTURE §7.1). Each case below checks
+/// the path, and a phrase that says what to do about it.
 /// </remarks>
 public class PoolReaderTests
 {
@@ -46,7 +45,7 @@ public class PoolReaderTests
         { "\"odds\": [ { \"card\": \"a-one\", \"oneIn\": 0 } ]", $"{PoolPath}.odds[0]: ", "" },
         { "\"odds\": [ { \"card\": \"a-one\", \"ratio\": { \"numerator\": 0, \"denominator\": 2 } } ]", $"{PoolPath}.odds[0]: ", "" },
 
-        // Rules the builder owns; the document layer adds where in the file to look.
+        // The builder has these rules; the document layer adds where in the file to look.
         { "\"entries\": [ { \"card\": \"no-such-card\" } ]", $"{PoolPath}: ", "no-such-card" },
         { "\"odds\": [ { \"card\": \"a-one\", \"oneIn\": 3 } ]", $"{PoolPath}: ", "" },
     };
@@ -64,8 +63,8 @@ public class PoolReaderTests
     [Fact]
     public void A_builder_error_keeps_the_original_exception()
     {
-        // The wrapped message adds a path; the inner exception keeps the builder's own type, so a
-        // caller who wants to tell "unknown card" from "odds do not total one" still can.
+        // The message adds a path, and the inner exception keeps the builder's own type, so that a
+        // caller can still tell the errors apart.
         var unknownCard = Assert.Throws<JsonContentException>(
             () => JsonContent.Read(WithPool("\"entries\": [ { \"card\": \"no-such-card\" } ]")));
         var oddsShort = Assert.Throws<JsonContentException>(

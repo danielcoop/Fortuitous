@@ -10,13 +10,11 @@ namespace Fortuitous.Examples.RealProduct;
 /// Opens a great many packs and counts what came out.
 /// </summary>
 /// <remarks>
-/// Deliberately dumb: it opens packs through the ordinary public API and tallies the results,
-/// with no special access to the engine's internals. A simulation that reached inside would be
-/// measuring the implementation rather than the product.
+/// It uses only the public API, as a consumer would.
 /// <para>
-/// Everything it counts is read off provenance — which slot produced a card, whether an upgrade
-/// fired — rather than inferred from rarities. That is the difference between "a mythic showed
-/// up" and "the rare slot upgraded", and only the second is the published claim.
+/// It counts from what each card reports about itself, such as its slot and whether an upgrade
+/// fired. "The rare slot upgraded" is the published claim, and is not the same as "a mythic showed
+/// up".
 /// </para>
 /// </remarks>
 internal sealed class Simulation
@@ -34,7 +32,7 @@ internal sealed class Simulation
     /// <summary>Packs whose dedicated foil slot produced a foil printing.</summary>
     internal int FoilSlotFoils { get; private set; }
 
-    /// <summary>Every foil printing, from any slot — including the foil basic land.</summary>
+    /// <summary>Every foil printing, from any slot, including the foil basic land.</summary>
     internal int TotalFoils { get; private set; }
 
     internal int PacksWithDuplicateCommons { get; private set; }
@@ -49,8 +47,7 @@ internal sealed class Simulation
 
     internal void Run(PackDefinition pack, ulong seed, int packs)
     {
-        // One generator across the whole run, as a real session consumes it — not a fresh seed
-        // per pack, which would sample the seed space rather than the sequence.
+        // One generator for the whole run, so that this measures one long sequence of draws.
         var random = new Xoshiro256StarStar(seed);
         var commons = new List<string>();
 
@@ -114,8 +111,7 @@ internal sealed class Simulation
 
     private void RecordLand(CardDefinition card)
     {
-        // The season is a tag on the printing. CardFilter has no tag axis, so the pack could not
-        // select on it — but a consumer reading results back certainly can.
+        // The season is a tag on the printing.
         var season = card.Tags.Count > 0 ? card.Tags[0].Value : "unknown";
 
         _landsBySeason.TryGetValue(season, out var count);

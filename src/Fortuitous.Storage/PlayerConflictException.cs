@@ -4,8 +4,8 @@ namespace Fortuitous.Storage;
 /// Another save got in the way of this one, so nothing was saved.
 /// </summary>
 /// <remarks>
-/// Two requests opening packs for one player is ordinary, and without this both would read a pity
-/// counter one short of its threshold and both would grant the guarantee. Load the player again,
+/// This is normal when two requests open packs for one player. Without it, both could read a pity
+/// counter one short of its threshold, and both would grant the guarantee. Load the player again,
 /// open again, and save again: the first opening never happened, because it was never stored.
 /// </remarks>
 public sealed class PlayerConflictException : Exception

@@ -33,14 +33,14 @@
     <ProjectReference Include="..\..\src\Fortuitous.Minting\Fortuitous.Minting.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Storage\Fortuitous.Storage.csproj" />
 
-    <!-- Not referenced for its code: referencing it is what makes the netstandard2.1 consumption
-         check build on every `dotnet test`. See PlatformConsumptionTests. -->
+    <!-- Referenced so that every `dotnet test` builds it, which is the netstandard2.1 check.
+         See PlatformConsumptionTests. -->
     <ProjectReference Include="..\Fortuitous.Consumer.NetStandard21\Fortuitous.Consumer.NetStandard21.csproj" />
   </ItemGroup>
 
-  <!-- The constants generator, twice over: as an analyzer, so it runs on this project the way it
-       runs on a consumer's, and as a reference, so its diagnostics can be tested. The documents are
-       the repository's real ones; see Generators/GeneratedConstantsTests. -->
+  <!-- The constants generator is here twice: as an analyzer, so that it runs on this project as
+       it would on a consumer's, and as a reference, so that its diagnostics can be tested. The
+       documents are the repository's real ones; see Generators/GeneratedConstantsTests. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fortuitous.Generators\Fortuitous.Generators.csproj"
                       OutputItemType="Analyzer"

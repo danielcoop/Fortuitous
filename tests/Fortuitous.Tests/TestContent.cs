@@ -4,8 +4,7 @@ using Fortuitous.Packs;
 namespace Fortuitous.Tests;
 
 /// <summary>
-/// A small catalogue and pack shared across tests, standing in for the "define a set" half of
-/// the M1 walking skeleton.
+/// A small catalogue and pack shared by the tests.
 /// </summary>
 internal static class TestContent
 {
@@ -30,8 +29,8 @@ internal static class TestContent
     }
 
     /// <summary>
-    /// Two sets sharing a rarity ladder, plus an off-ladder promo tier. Set scoping and
-    /// comparison filters are both invisible against single-set content.
+    /// Two sets sharing a rarity ladder, plus an off-ladder promo tier. A mistake in set scoping
+    /// would not show with one set.
     /// </summary>
     internal static Catalogue TwoSetCatalogue()
     {
@@ -56,13 +55,12 @@ internal static class TestContent
     }
 
     /// <summary>
-    /// A set with foils and seasonal tags — the two axes a real product needs (REAL-PRODUCT-VALIDATION).
+    /// A set with foils and seasonal tags, as a real product has (REAL-PRODUCT-VALIDATION).
     /// </summary>
     /// <remarks>
-    /// Deliberately shaped like the real product that exposed the gap: every foil is a separate
-    /// printing that <b>inherits its base card's rarity</b>, so a filter naming only
-    /// <c>"common"</c> reaches twice as many printings as intended. The seasonal lands sit on an
-    /// off-ladder tier and are told apart only by tag.
+    /// Every foil is a separate printing that <b>has its base card's rarity</b>, so a filter naming
+    /// only <c>"common"</c> matches twice as many printings as intended. The seasonal lands are off
+    /// the ladder and differ only by tag.
     /// </remarks>
     internal static Catalogue VariantCatalogue()
     {

@@ -4,12 +4,13 @@ using Microsoft.EntityFrameworkCore;
 namespace Fortuitous.Tests.Storage;
 
 /// <summary>
-/// An empty database for one test. SQLite in memory by default, so <c>dotnet test</c> needs nothing.
+/// An empty database for one test. SQLite in memory by default, so <c>dotnet test</c> needs
+/// nothing.
 /// </summary>
 /// <remarks>
 /// To use a server, set <c>FORTUITOUS_TEST_DATABASE</c> to <c>postgres</c> or <c>mysql</c> and
 /// <c>FORTUITOUS_TEST_CONNECTION</c> to a connection string without a database name. The
-/// <c>databases</c> job in CI does. An unknown name fails rather than quietly testing SQLite again.
+/// <c>databases</c> job in CI does. An unknown name fails.
 /// </remarks>
 internal sealed class TestDatabase : IDisposable
 {

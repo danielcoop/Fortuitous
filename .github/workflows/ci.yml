@@ -1,14 +1,10 @@
 name: CI
 
-# The determinism contract (ARCHITECTURE §5.1) promises the same result "across processes,
-# platforms, and machines". That claim is only worth making if something checks it, and no
-# amount of testing on one architecture can: the failures it guards against — FMA contraction,
-# vectorisation choices, differing intrinsics — are precisely the ones that agree with
-# themselves on the machine that introduced them.
+# The determinism contract (ARCHITECTURE §5.1) promises the same result on every platform. Tests on
+# one architecture cannot check that, because a problem such as a different floating-point result
+# always agrees with itself on the machine that caused it.
 #
-# So the suite runs on x64 and ARM64, and the golden files are the shared expectation both
-# must meet. A golden file that passes on x64 and fails on ARM is the exact bug this exists
-# to find.
+# So the suite runs on x64 and ARM64, against the same golden files.
 
 on:
   push:
@@ -23,8 +19,8 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
-      # Never cancel a sibling: when a determinism bug shows up, which platforms disagreed is
-      # the finding. A cancelled ARM job would leave that unanswered.
+      # Never cancel the other jobs: when a determinism bug shows up, we need to know which
+      # platforms disagreed.
       fail-fast: false
       matrix:
         include:
@@ -45,28 +41,23 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Report architecture
-        # Printed so a failing run says which architecture produced it without needing the
-        # matrix label decoded. `dotnet --info` reports the RID and architecture and runs
-        # identically on every runner, so this step needs no shell-specific syntax.
+        # Shows which architecture this run used, in the same way on every runner.
         run: dotnet --info
 
       - name: Restore
         run: dotnet restore
 
       - name: Build
-        # Directory.Build.props sets TreatWarningsAsErrors and EnforceCodeStyleInBuild, so this
-        # is also the lint step.
+        # This is also the lint step, because Directory.Build.props sets TreatWarningsAsErrors and
+        # EnforceCodeStyleInBuild.
         run: dotnet build --no-restore --configuration Release
 
       - name: Test
-        # Includes the golden files, which is what makes this job a cross-platform determinism
-        # check rather than four copies of the same unit-test run.
+        # Includes the golden files, which are what check determinism across platforms.
         run: dotnet test --no-build --configuration Release --verbosity normal
         env:
-          # Regeneration must never happen in CI: it would rewrite every expectation to match
-          # whatever the code currently does and report success. Pinned explicitly rather than
-          # left to chance, since the variable is the one thing that could turn this whole job
-          # into a no-op. Both files work this way, for the same reason.
+          # Never regenerate in CI: it would rewrite every expectation to match the current code and
+          # report success. Both variables are set here so that nothing else can turn them on.
           FORTUITOUS_REGENERATE_GOLDEN: '0'
           FORTUITOUS_REGENERATE_PUBLIC_API: '0'
 
@@ -74,8 +65,8 @@ jobs:
     name: ${{ matrix.database }}
     runs-on: ubuntu-latest
 
-    # Fortuitous.Storage on real servers. The test job above covers SQLite, which is exact about
-    # ids and takes one save at a time, so it cannot show what these two get wrong.
+    # Fortuitous.Storage on real servers. The test job above covers SQLite, which is exact about ids
+    # and takes one save at a time, so it cannot show the problems these two can have.
     strategy:
       fail-fast: false
       matrix:
@@ -122,11 +113,8 @@ jobs:
     name: coverage
     runs-on: ubuntu-latest
 
-    # One leg, not four. The matrix above exists to catch platforms *disagreeing about results*,
-    # which coverage cannot show: the same tests execute the same lines everywhere, so running
-    # this four times would buy four copies of one number. It is a separate job rather than a
-    # step on linux-x64 so a coverage regression is legible as itself rather than as "linux-x64
-    # failed" next to three green determinism runs.
+    # Runs once, because the same tests cover the same lines on every platform. It is a separate job
+    # so that a drop in coverage is not reported as "linux-x64 failed".
 
     steps:
       - uses: actions/checkout@v4
@@ -136,8 +124,8 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Test with coverage
-        # Scope and exclusions live in coverage.runsettings: Fortuitous and Fortuitous.Json only,
-        # with the System.Text.Json generated context excluded. See docs/COVERAGE.md.
+        # coverage.runsettings lists the five packages that are measured, and leaves out generated
+        # code. See docs/COVERAGE.md.
         run: >
           dotnet test --configuration Release
           --collect:"XPlat Code Coverage"
@@ -152,8 +140,7 @@ jobs:
         run: ./scripts/Check-Coverage.ps1
 
       - name: Upload coverage report
-        # Uploaded even when the floors fail: the report is how you find out *what* dropped,
-        # which is exactly what you want on the run that failed.
+        # Uploaded even when the check fails, because the report shows what dropped.
         if: always()
         uses: actions/upload-artifact@v4
         with:

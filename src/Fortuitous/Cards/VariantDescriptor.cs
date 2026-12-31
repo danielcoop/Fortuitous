@@ -3,12 +3,11 @@ using System;
 namespace Fortuitous.Cards
 {
     /// <summary>
-    /// Describes a printing's finish or treatment — foil, reverse holo, alternate art.
+    /// Describes a printing's finish or treatment, such as foil, reverse holo or alternate art.
     /// </summary>
     /// <remarks>
-    /// Variants are <b>separate card definitions</b>, not an orthogonal axis (ARCHITECTURE.md §2.2).
-    /// This descriptor makes the variant legible to the framework so grouping questions stay
-    /// answerable without a second dimension; it does not itself create one.
+    /// Each variant is a <b>separate card definition</b> (ARCHITECTURE.md §2.2). The descriptor
+    /// says which kind it is, so that a filter can select foils or leave them out.
     /// </remarks>
     public readonly struct VariantDescriptor : IEquatable<VariantDescriptor>
     {
@@ -31,7 +30,9 @@ namespace Fortuitous.Cards
         /// <summary>False for a default-constructed value, which is never valid content.</summary>
         public bool HasValue => _value is not null;
 
-        /// <summary>Ordinal equality — never culture-sensitive (ARCHITECTURE.md §3.1, §5.3).</summary>
+        /// <summary>
+        /// Ordinal equality, never culture-sensitive (ARCHITECTURE.md §3.1, §5.3).
+        /// </summary>
         /// <param name="other">The value to compare against.</param>
         /// <returns>True when both hold the same text.</returns>
         public bool Equals(VariantDescriptor other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
