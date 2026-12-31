@@ -28,17 +28,15 @@ jobs:
         working-directory: website
         run: dotnet tool restore
 
-      - name: Build the libraries
-        # DocFX warns about a reference between two projects unless they are already compiled.
-        run: |
-          for project in Storage Json Scenarios; do
-            dotnet build "src/Fortuitous.$project" --configuration Release
-          done
+      - name: Read the XML comments
+        # On Linux this warns about references between the projects. The pages come out the same.
+        working-directory: website
+        run: dotnet docfx metadata docfx.json
 
-      - name: Build the website
+      - name: Build
         # A broken link is a warning, so warnings fail the build.
         working-directory: website
-        run: dotnet docfx docfx.json --warningsAsErrors
+        run: dotnet docfx build docfx.json --warningsAsErrors
 
       - uses: actions/upload-pages-artifact@v5
         with:

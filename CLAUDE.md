@@ -43,7 +43,7 @@ dotnet run -c Release --project tests/Fortuitous.Benchmarks -- --filter "*"
 The website is `website/` (DocFX), built from `docs/` and the XML comments and published from `main` by
 `.github/workflows/docs.yml`. A new page in `docs/` needs a line in `website/guides/toc.yml` to appear in the menu.
 A link from `docs/` to a file outside it, other than `CHANGELOG.md` and `CONTRIBUTING.md`, must be a full GitHub URL.
-To build it: `dotnet build -c Release`, then `dotnet tool restore` and `dotnet docfx docfx.json --serve`, both in `website/`.
+To build it: `dotnet tool restore`, then `dotnet docfx docfx.json --serve`, both in `website/`.
 
 CI (`.github/workflows/ci.yml`) builds and tests in **Release**. `ContinuousIntegrationBuild` (repository-relative source paths) switches on only when `GITHUB_ACTIONS=true`, and only for `src/` projects, so path-dependent behaviour cannot be reproduced locally without setting that variable.
 
