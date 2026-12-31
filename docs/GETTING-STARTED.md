@@ -237,8 +237,7 @@ catalogue refuses to build.
 
 ### Ids must be stable, and core can only help so much
 
-Ids are yours. Core validates what it can see inside one catalogue — duplicates, malformed ids,
-broken links, and **alias collisions** — and warns about ids differing only by case. It cannot see
+Ids are yours. Core validates what it can see inside one catalogue — duplicates, malformed ids and **alias collisions** — and warns about ids differing only by case. It cannot see
 your previous release, so it cannot tell you that an id you reused used to mean something else in a
 player's saved collection.
 

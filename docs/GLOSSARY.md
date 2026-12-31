@@ -47,7 +47,6 @@ Grouped by component (ARCHITECTURE §8.1), in the order a reader meets them.
 | Term | Meaning | Type |
 |---|---|---|
 | **Collection** | What a player owns: a count per printing. It does not say which copies | `ICardCollection`, `OwnedCards` |
-| **Owned entry** | One printing and how many copies of it the player has | `OwnedEntry` |
 
 ## Opening — `Fortuitous.Opening`
 
@@ -61,6 +60,7 @@ Grouped by component (ARCHITECTURE §8.1), in the order a reader meets them.
 | **Reshape** | Changing a pool's entries or weights before the selection roll. Reshaping never consumes a random draw | — |
 | **Provenance** | Why a card came out: slot, pool, upgrade tier, and whether it came from a roll or from pity | `OpenedCard`, `UpgradeSource` |
 | **Replay record** | What an opening actually read — algorithm id, ownership per pool, pity counters as read, content id — so it can be run again | `OpeningReplayRecord` |
+| **Owned entry** | One printing the opening read as owned, and how many copies. Part of the replay record | `OwnedEntry` |
 | **Content id** | The caller's name for the content an opening ran against. Recorded on the result, never read by selection | `OpeningContext.WithContentId` |
 
 ## Randomness — `Fortuitous.Randomness`

@@ -1,6 +1,6 @@
-# Fortuitous — Initial Architecture
+# Fortuitous — Architecture
 
-**Status:** Live. M0–M6 are implemented; see [ROADMAP.md](ROADMAP.md) for what remains. Decisions below are binding for v1 unless explicitly revisited. Items marked **OPEN** still need a decision before v1 ships.
+**Status:** Live, and checked against the code on 2026-12-31. Everything here is built unless it says otherwise; [ROADMAP.md](ROADMAP.md) has what remains. Decisions below are binding for v1 unless explicitly revisited. One item is still **OPEN** (§12), and it does not block `1.0.0`.
 
 A decision that is later reversed is marked **REVISED**, with the date, the reason, and what the original decision was. The value of this document is the *why*, and a silently rewritten decision destroys it — an argument that turned out to be wrong is worth more on the page than absent.
 
@@ -25,7 +25,8 @@ Content authoring · pack definitions · pack opening · rarity and distribution
 | Serial/mint numbering (`#47 of 500`) | Requires stateful, contended, persistent sequence allocation in core | Yes — and used: `Fortuitous.Minting` does it outside core (M17) |
 | **Which individual copies a player owns** (§2.4) — a printing can declare its print run since M12 | Every collection query must handle two shapes at once; the read interface would carry that cost before any consumer had asked for it | Yes — additive to a count-based interface |
 | Presentation / reveal ceremony | Inherently UI; core cannot know the medium | Yes — provenance gives UI everything it needs |
-| Persistence / storage | Core defines queries, never storage | Yes — by design |
+| Persistence / storage | Core defines queries, never storage | Yes — and used: `Fortuitous.Storage` does it outside core (M14) |
+| Pack prices and currency | What a pack costs is a fact about a game's economy, not about the pack | Yes — and used: `Fortuitous.Economy` does it outside core (M20) |
 
 **The line:** core is opinionated about *collecting* (cards, packs, odds, what a player owns) and silent about everything game-specific. This is what keeps `Fortuitous.Play` genuinely optional.
 
@@ -206,11 +207,11 @@ A pack is an ordered list of **slots**. Each slot draws from a filtered pool usi
 
 **Cross-slot constraints are excluded.** "No duplicates in a pack" and "never two mythics" would turn generation into constraint satisfaction: it can fail, retry, and — critically — rejection sampling **skews the weights you authored** in ways that surprise people.
 
-> **Escape hatch, not adopted:** when several slots draw from the *same pool*, drawing **without replacement** within that pool for one pack gives no-duplicates at O(n), cannot fail, and has exactly describable probability effects. This is a pool-level property, not a cross-slot rule. Available if needed later.
+> **Escape hatch, since adopted (M5.1, below):** when several slots draw from the *same pool*, drawing **without replacement** within that pool for one pack gives no-duplicates at O(n), cannot fail, and has exactly describable probability effects. This is a pool-level property, not a cross-slot rule.
 
 #### The visible consequence, and when the escape hatch gets revisited
 
-Slot independence means **a pack can contain the same card several times** — three common slots sharing a pool can all produce the same common. Duplicate protection (§4.2) does not change this: it protects against what the player *already owned*, not against the pack in progress, because doing otherwise would be exactly the cross-slot constraint excluded above.
+Unless a pool draws without replacement, slot independence means **a pack can contain the same card several times** — three common slots sharing a pool can all produce the same common. Duplicate protection (§4.2) does not change this: it protects against what the player *already owned*, not against the pack in progress, because doing otherwise would be exactly the cross-slot constraint excluded above.
 
 This is the most likely source of "surely that's a bug" reports, and it is deliberate.
 
@@ -326,7 +327,7 @@ The algorithm version **travels with persisted seeds** so the PRNG can evolve wi
 
 ### 5.2 Own PRNG
 
-Core ships a small, specified, version-stable PRNG (xoshiro/PCG-class) behind a **pluggable interface**.
+Core ships a small, specified, version-stable PRNG behind a **pluggable interface**, `IRandomSource`. It is xoshiro256\*\* seeded through SplitMix64, and its id is `xoshiro256**/1`.
 
 > **`System.Random` is not a safe foundation.** Microsoft's documentation explicitly declines to guarantee that a *seeded* `Random` produces the same sequence across .NET versions — the algorithm is implementation-defined. Seeded instances have retained the legacy algorithm in practice, but that is observed behaviour, not a contract. A consumer persisting a seed to replay or server-verify an opening months later would be relying on something Microsoft has reserved the right to change.
 
@@ -339,8 +340,9 @@ These are not style preferences — violating any of them silently breaks the §
 1. **Integer weights and integer arithmetic in the selection path.** JIT-level FMA contraction, vectorisation, and `Math` intrinsics can differ across platforms; a weight comparison near a boundary would resolve differently on ARM than x64.
 2. **No unordered iteration anywhere in selection.** `HashSet`/`Dictionary` enumeration order leaking into pool ordering breaks reproducibility.
 3. **Ordinal string comparison only.** See §3.1.
+4. **Draw order is part of the contract.** Per slot: one upgrade roll for each tier reached, then the selection roll (§4.1).
 
-These belong in the contributor documentation.
+[CONTRIBUTING.md](../CONTRIBUTING.md) has the full rules, and `SelectionPathAuditTests` enforces the first three on every build.
 
 ### 5.4 The replay record
 
@@ -369,7 +371,7 @@ The snapshot matters more than it first appears. Reproducing an opening naively 
 
 ## 6. Collections
 
-Core defines **only the read/query surface the engine itself needs**: given the printings in a pool, which does the player own, and how many. The consumer implements it over their own storage. Core ships no storage and owns no ownership state.
+Core defines **only the read/query surface the engine itself needs**: given the printings in a pool, which does the player own, and how many. The consumer implements it over their own storage, or uses `Fortuitous.Storage` (§8). Core ships no storage and owns no ownership state.
 
 > **REVISED 2026-08-29 — narrowed to match what shipped.** The original wording promised three questions — "do you own X", "how many", "which of this set". The first two are what duplicate protection needs and what `ICardCollection` answers. **"Which of this set" was never implemented**, and on inspection it is not a question the *engine* ever asks — it is a question a consumer's UI asks about its own storage, which the consumer can answer directly without routing through an interface designed for the selection loop. It is removed rather than built, under §11.1: discover extension points, don't design them. The console example computes set completion from the catalogue and its own storage, which is the shape this predicts.
 
@@ -387,8 +389,10 @@ Core defines **only the read/query surface the engine itself needs**: given the 
 
 Load-time checks can only see *inside* one catalogue.
 
-**Errors (throw):** duplicate ids · malformed ids · broken base-card / abstract-card links · **alias collisions** (an alias matching a live id or another alias).
-**Warnings (diagnostics):** ids differing **only by case** — a genuine footgun given ordinal comparison plus a global namespace.
+**Errors (throw):** duplicate set or card ids · malformed ids · a card authored into a set it does not name · **alias collisions** (an alias matching a live id or another alias). §2.0 lists them as invariants.
+**Warnings (diagnostics):** card ids, or abstract card ids, differing **only by case** — a genuine footgun given ordinal comparison plus a global namespace · a rarity that is not on the ladder.
+
+> **Corrected 2026-12-31.** This list used to include broken base-card and abstract-card links. No such check exists or is needed: a printing does not refer to a base card, and an abstract card id is a label that nothing looks up (§12).
 
 The alias check is load-time **id-reuse detection** (§3.4) — the silent failure, caught in v1 without any tooling.
 
@@ -421,7 +425,7 @@ A checked-in manifest maps each shipped id to a fingerprint, enabling:
 
 > **Scope reduced by the alias decision.** Declared renames (§3.4) are now facts, and id reuse is caught at load time. The manifest's remaining job is narrower: catching **undeclared** change — chiefly regeneration re-mint, where a generator silently mints fresh ids without recording aliases. Valuable, but no longer the only line of defence, which further justifies deferring it.
 
-**OPEN:** fingerprint scope. Leading candidate is **set + name + variant**, treated as a **matching bucket rather than a key** (four Forests in one set share a fingerprint), with a waiver path for legitimate renames. Name-only collides across reprints; whole-definition causes alarm fatigue that trains people to bulk-accept.
+**OPEN:** fingerprint scope (ROADMAP M13). Leading candidate is **set + name + variant**, treated as a **matching bucket rather than a key** (four Forests in one set share a fingerprint), with a waiver path for legitimate renames. Name-only collides across reprints; whole-definition causes alarm fatigue that trains people to bulk-accept.
 
 **Deferred to post-v1** so the baseline format is not designed against a moving content schema.
 
@@ -432,7 +436,7 @@ A checked-in manifest maps each shipped id to a fingerprint, enabling:
 | Package | v1 | Target | Contents |
 |---|---|---|---|
 | `Fortuitous` | ✅ | `netstandard2.1` | Domain model, builder API, pack engine, PRNG, collection abstraction |
-| `Fortuitous.Scenarios` | ✅ | — | Scripted RNG, outcome forcing, assertion helpers over provenance |
+| `Fortuitous.Scenarios` | ✅ | `netstandard2.1` | Scripted RNG, outcome forcing, assertion helpers over provenance |
 | `Fortuitous.Generators` | ✅ | `netstandard2.0` analyzer | Compile-time typed constants from a content document ([CONSTANTS.md](CONSTANTS.md)). References nothing of ours and is never deployed; it repeats one loader rule, the id of a generated variant, and a test holds the two together |
 | `Fortuitous.Json` | ✅ | `netstandard2.1` | Content schema and price lists, source-generated converters, loader + validation. Depends on `Fortuitous.Economy` |
 | Content tooling | ✗ | — | Manifest baseline, verify command, CI recipe |
@@ -447,11 +451,11 @@ A checked-in manifest maps each shipped id to a fingerprint, enabling:
 >
 > **Renaming was free exactly once, and this was it.** The package is one of the three the frozen surface covers (M6), so the name is part of that surface — but nothing has been published, so no consumer holds a reference to the old identity. After M8 tags 1.0 this would be a package deprecation, a type-forwarding shim, or a major version. *Scenario* was chosen over the alternatives because it is already this repository's word for the thing being built: the golden files are described as five **scenarios**, and each is exactly what this package assembles — known content, known context, known generator, asserted outcome. `Fortuitous.Verification` was rejected for colliding with the *Verifiable openings* candidate in this table, and `Fortuitous.Harness` and `Fortuitous.TestKit` for restating the objection that prompted the rename.
 >
-> **Core stays one assembly, and `Fortuitous.Json` is not split into reading and writing.** Splitting core would make internal members public for good, starting with `CardPool`'s constructor, and would give Unity more DLLs to place; §8.1's namespaces and `StructureAuditTests` show and enforce the same boundaries. Splitting `Fortuitous.Json` would save an amount nobody has measured. Revisit the second if the writer is shown to cause an IL2CPP size or stripping problem, or when content tooling (§7.2) gives it a home.
+> **Core stays one assembly, and `Fortuitous.Json` is not split into reading and writing** *(recommended by the August 2026 structure review, and unchanged since)*. Splitting core would make internal members public for good, starting with `CardPool`'s constructor, and would give Unity more DLLs to place; §8.1's namespaces and `StructureAuditTests` show and enforce the same boundaries. Splitting `Fortuitous.Json` would save an amount nobody has measured. Revisit the second if the writer is shown to cause an IL2CPP size or stripping problem, or when content tooling (§7.2) gives it a home.
 >
 > **A satellite package may target higher than core, and one of them must.** EF Core needs a modern .NET, and `net10.0` is the oldest still in support. That is a different situation from the one that pulled `Fortuitous.Json` down to `netstandard2.1`: a game has to load its content, so a loader Unity cannot consume defeats the point — but a game does not run EF Core. The rule is not "everything matches core", it is "anything on the path a game must walk matches core".
 >
-> **`Fortuitous.Storage` shipped before instance identity (M12)** *(2026-12-30)*, reversing the order recorded in the roadmap. The objection stands: a schema of counts cannot hold `#47 of 500`. It is accepted because the tables are internal, so their shape is not public API; because a count row per printing is still right for every fungible card, so instances can be a table beside it; and because the package is a prerelease. Its other choices follow core's rules. The engine is handed a snapshot, never a query, because §6 requires a pure read. A save carries the version it was loaded at, because two openings that read the same pity counter would both grant the guarantee. It shares the consumer's `DbContext`, because charging for a pack and granting it must not come apart.
+> **`Fortuitous.Storage` shipped before instance identity (M12)** *(2026-12-30)*, reversing the order recorded in the roadmap. The objection stands: a schema of counts cannot hold `#47 of 500`. It is accepted because the tables are internal, so their shape is not public API; because a count row per printing is still right for every fungible card, so instances can be a table beside it; and because the package is a prerelease. That is how it turned out: numbered copies arrived the same day, in tables of their own. Its other choices follow core's rules. The engine is handed a snapshot, never a query, because §6 requires a pure read. A save carries the version it was loaded at, because two openings that read the same pity counter would both grant the guarantee. It shares the consumer's `DbContext`, because charging for a pack and granting it must not come apart.
 >
 > **`Fortuitous.Minting` runs after an opening, never inside one** *(2026-12-30)*. Taking a number changes shared state, so an opening that did it would stop being a pure function and could not be replayed. The cost is that a pack can draw a card that is sold out. The whole opening is then refused, rather than granting a copy without a number, which would make the published run size untrue. Leaving sold-out cards out of the draw would be kinder and remains possible, but it changes core and cannot replace the refusal, because two players can still race for the last copy. The key that makes a retry safe is the caller's own opening id: the replay record cannot serve, since it holds no seed and two openings can have identical ones.
 >
@@ -461,7 +465,7 @@ A checked-in manifest maps each shipped id to a fingerprint, enabling:
 >
 > **`Fortuitous.Economy` decides a price, and never whether real money changed hands** *(2026-12-30)*. It is immutable, and the time is an input, for the reason randomness is: a rule that read the clock could not be tested or repeated. A game with a server must pass the server's time. The purse is saved under the player's version, not one of its own, because an opening changes both, and two versions would let one half succeed. An opening id makes a retry safe. `FortuitousOpenings` already existed for numbering, so saving shares it, with a column saying the numbers are still to come. Real payments, refunds and receipts are excluded: they carry legal and security duties that belong to the game. Shortening a wait is a method that charges nothing, because what it costs is the game's decision. Prices in JSON are a document of their own, with their own version, because they change more often than cards.
 >
-> **Two such packages exist because core refuses things, not despite it.** The write side is available to a satellite package precisely because §11.2 keeps persistence policy out of core; a canonical replay envelope is available because §5.4 declined to define one. Neither is a gap in core to be filled in later — they are the shape core's refusals leave behind, and a package is where the opinion is allowed to live.
+> **Packages like these exist because core refuses things, not despite it.** The write side is available to a satellite package precisely because §11.2 keeps persistence policy out of core; a canonical replay envelope, not yet built, is available because §5.4 declined to define one. Neither is a gap in core to be filled in later — they are the shape core's refusals leave behind, and a package is where the opinion is allowed to live.
 
 ### 8.1 Namespaces: one per component
 
@@ -470,14 +474,13 @@ source sits in:
 
 | Namespace | Holds |
 |---|---|
-| `Fortuitous.Cards` | Ids (`CardId`, `SetId`, `AbstractCardId`), `Rarity`, `VariantDescriptor`, `CardDefinition`, `Catalogue` and its builders, `RarityLadder`, diagnostics |
-| `Fortuitous.Packs` | `PackDefinition`, `PackSlot`, `SlotUpgrade`, `CardPool`, `CardFilter`, `Odds`, `PityRule` |
-| `Fortuitous.Opening` | `PackOpener`, `OpeningContext`, `OpeningResult`, `OpenedCard`, pity and duplicate protection |
+| `Fortuitous.Cards` | Ids (`CardId`, `SetId`, `AbstractCardId`), `Rarity`, `VariantDescriptor`, `Tag`, `PrintRun`, `CardDefinition`, `Catalogue` and its builders, `RarityLadder`, diagnostics |
+| `Fortuitous.Packs` | `PackDefinition`, `PackSlot`, `SlotUpgrade`, `CardPool`, `CardFilter`, `Odds`, `PityRule`, `PityCounterKey` |
+| `Fortuitous.Opening` | `PackOpener`, `OpeningContext`, `OpeningResult`, `OpenedCard`, `OpeningReplayRecord`, pity counters and duplicate protection |
 | `Fortuitous.Collections` | `ICardCollection`, `OwnedCards`, `CardCollections` |
-| `Fortuitous.Randomness` | `IRandomSource`, `RandomSource`, `Xoshiro256StarStar` |
+| `Fortuitous.Randomness` | `IRandomSource`, `RandomSource`, `Xoshiro256StarStar`, `SeedSource` |
 
-The satellite packages keep their own single namespace (`Fortuitous.Json`, `Fortuitous.Scenarios`):
-a package is already a component.
+Every other package has a single namespace, named after the package: a package is already a component.
 
 Components depend on each other in **one direction**:
 
@@ -530,7 +533,7 @@ This is driven by the integration targets: **Unity** runs a .NET Standard 2.1 AP
 
 > **Unity is verified; Godot is supported by target only (2026-12-14).** Users are expected on Unity, so the 1.0 gate is one IL2CPP device build (`platforms/unity-smoke`). It passed the same day: Unity 6000.7.0f1, IL2CPP, stripping High, Windows x64, every opening identical to the golden files. Godot keeps everything the target gives it — nothing here is Unity-specific — but no Godot export is run, and the docs say so rather than implying it. Re-adding a Godot export is cheap: the smoke check in `platforms/shared` is engine-neutral.
 
-> The repository scaffold currently targets `net10.0`. **This must change before implementation begins.**
+
 
 Consequences:
 
@@ -544,7 +547,7 @@ Consequences:
   > Two things follow. **The constraint needed a test, not a verification** — M4's check was an inspection, and an inspection is a fact about the day it happened. `PlatformConsumptionTests` now checks the resolver actually in use *after* real work, because the substitution happens on first use rather than at configuration, so inspecting a configured options object proves nothing. And **the safe form is to name a generated `JsonTypeInfo` at the call site** and put every setting on `[JsonSourceGenerationOptions]`: there is then no options object to lose a resolver. A source audit forbids the package from building one. See [PLATFORMS.md](PLATFORMS.md).
 - Core permanently forgoes modern BCL performance features.
 
-`Fortuitous.Json` and tooling packages may target higher independently.
+Packages a game does not run may target higher. `Fortuitous.Storage` does (§8).
 
 ### Integration-driven requirements
 
@@ -583,7 +586,7 @@ There is a known tension: simulation wants millions of openings per second, but 
 >
 > **Without-replacement pools (§4.1) are excluded by construction, and that is the one real interaction.** Such a pool changes after every draw, so its reshaped form is per draw rather than per opening; caching it would hand a later slot a card an earlier slot had already taken — a correctness bug wearing a performance change's clothes. Three tests fail if that exclusion is ever removed, which was verified by removing it.
 >
-> **The remaining gap is a different question.** Protection still costs 21× an unprotected opening, because reshaping an 81-entry pool is not free — it is now merely done the fewest times a correct implementation can do it. Making it cheaper is unmeasured and unscheduled, and should get its own baseline before anyone writes code for it.
+> **The remaining gap is a different question.** Protection still costs 21× an unprotected opening, because reshaping an 81-entry pool is not free — it is now merely done the fewest times a correct implementation can do it. Making it cheaper is unmeasured and unscheduled (ROADMAP M16), and should get its own baseline before anyone writes code for it.
 
 ---
 
@@ -617,7 +620,7 @@ There is a known tension: simulation wants millions of openings per second, but 
 
 **Resolved:** PRNG algorithm choice (§5.2, M0) · card id aliases (§3.4) · rarity ordering (§2.5) · fungibility scope (§2.4) · replay record (§5.4) · collection surface (§6) · **within-pack duplicates (§4.1, M5 — adopting without-replacement)** · **`CardFilter` variant and tag axes (M6 — added; see below)** · **per-slot duplicate protection (§4.2 — decided, not adopted; see below)** · **`AbstractCardId` stability (§12 Q1, M8 — non-guarantee plus a diagnostic; see above)**.
 
-> **RESOLVED 2026-08-30 (M6) — added, as four axes rather than a predicate.** M5 established the need (Findings 2 and 3); what M6 had to settle was the shape. `CardFilter` gains `Variant(params string[])`, `WithoutVariant()`, and `Tagged(params string[])`, governed by the same rule as the existing methods: each call adds an *alternative* within its own axis, and the four axes are ANDed.
+> **RESOLVED 2026-08-30 (M6) — added, as four axes rather than a predicate.** M5 established the need (Findings 2 and 3); what M6 had to settle was the shape. `CardFilter` gains `Variant(...)`, `WithoutVariant()`, and `Tagged(...)` (typed since 2026-12-25, §3.1), governed by the same rule as the existing methods: each call adds an *alternative* within its own axis, and the four axes are ANDed.
 >
 > **A general predicate was rejected.** `Func<CardDefinition, bool>` would cover every case including ones nobody has, and would take the filter out of the JSON schema entirely — a filter that can only be written in C# is not a filter a content pipeline can author, which is where M5 actually felt the pain. The declarative form round-trips through `Fortuitous.Json` unchanged.
 >
@@ -631,6 +634,8 @@ Decisions revisited after the initial design discussion. Each is recorded in pla
 
 | Date | Decision | Section | Direction |
 |---|---|---|---|
+| 2026-12-31 | Core stays one assembly and `Fortuitous.Json` stays one package. Recommended in August 2026 and followed since; recorded here when the structure review was deleted | §8 | Confirmed |
+| 2026-12-30 | Coverage is now gated over **`Fortuitous.Storage`, `Fortuitous.Minting` and `Fortuitous.Economy`** too, at the same floors | [COVERAGE.md](COVERAGE.md) | Extended — was core and `Fortuitous.Json` only |
 | 2026-12-30 | **`Fortuitous.Economy`**: prices in several currencies and free packs, with real money excluded. Currency is taken only when named; one opening id is charged once. Includes bundles, a JSON price document in `Fortuitous.Json`, and an optional history | §8, ROADMAP M20 | New — a seventh package |
 | 2026-12-30 | **Numbers can be given out shuffled**, by a keyed permutation of the counter. In order stays the default; a card keeps the order it started with | §8 | **Revised** — M17 first shipped in order only |
 | 2026-12-30 | **EF Core moves out of `Fortuitous.Minting` into `Fortuitous.Storage`**, and Minting becomes `netstandard2.1`. `Minter` is now `CopyStore`; `MintingConflictException` is now `PlayerConflictException` | §8 | **Reversed** — the same day it shipped in `rc.3`. Breaking for its users; the tables are unchanged |
