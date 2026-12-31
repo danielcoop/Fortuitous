@@ -4,25 +4,15 @@ namespace Fortuitous.Tests.Json;
 /// Content documents used by the JSON tests.
 /// </summary>
 /// <remarks>
-/// <see cref="GoldenEquivalent"/> is the JSON transcription of <c>Golden.GoldenContent</c> — the
-/// same sets, the same cards in the same order, the same pack. The M4 exit criterion is that the
-/// two open identically, so if one is edited the other must be too, and the tests will say so
-/// loudly if they drift.
-/// <para>
-/// Written as literals rather than files on disk: a test that fails because a content file was
-/// not copied to the output directory tells you nothing about the loader.
-/// </para>
+/// <see cref="GoldenEquivalent"/> is <c>Golden.GoldenContent</c> written in JSON: the same sets,
+/// the same cards in the same order, and the same pack. If you edit one, edit the other, or the
+/// tests fail.
 /// </remarks>
 internal static class JsonContentSamples
 {
     /// <summary>
-    /// A set with foils and tags, and pools authored with the variant and tag axes.
+    /// A small product with foils and tags, whose pools use the variant and tag axes.
     /// </summary>
-    /// <remarks>
-    /// The point of the M6 filter work is that a product with foils can be authored with filters
-    /// at all — before it, every pool in M5's real product had to be enumerated by hand. This is
-    /// that product in miniature.
-    /// </remarks>
     internal const string VariantsAndTags = """
     {
       "schemaVersion": 1,
@@ -78,7 +68,7 @@ internal static class JsonContentSamples
     }
     """;
 
-    /// <summary>The same pool asking to draw *with* replacement, which is not a thing to ask.</summary>
+    /// <summary>The same pool asking to draw *with* replacement, which is refused.</summary>
     internal const string WithReplacementExplicit = """
     {
       "schemaVersion": 1,
@@ -93,7 +83,7 @@ internal static class JsonContentSamples
     }
     """;
 
-    /// <summary>A filter asking to exclude base printings, which is not a thing it can do.</summary>
+    /// <summary>A filter with <c>withoutVariant: false</c>, which is refused.</summary>
     internal const string WithoutVariantFalse = """
     {
       "schemaVersion": 1,
@@ -109,10 +99,9 @@ internal static class JsonContentSamples
     """;
 
     /// <summary>
-    /// The JSON equivalent of the frozen golden content. Uses every authoring form the schema
-    /// offers — filters, odds with a remainder, a slot count, an upgrade with a pity rule —
-    /// because a sample that only exercised explicit entries would leave most of the loader
-    /// untested against the code-first comparison.
+    /// The frozen golden content, in JSON. It uses every way of authoring that the schema has
+    /// (filters, odds with a remainder, a slot count, and an upgrade with a pity rule), so that the
+    /// comparison covers most of the loader.
     /// </summary>
     internal const string GoldenEquivalent = """
     {
@@ -271,7 +260,7 @@ internal static class JsonContentSamples
     }
     """;
 
-    /// <summary>A card declaring variants, for the authoring-time expansion of §2.2.</summary>
+    /// <summary>A card declaring variants (§2.2).</summary>
     internal const string WithVariants = """
     {
       "schemaVersion": 1,

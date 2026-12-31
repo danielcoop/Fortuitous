@@ -10,13 +10,11 @@ using Fortuitous.Tests.Golden;
 namespace Fortuitous.Tests.Json;
 
 /// <summary>
-/// The M4 exit criterion: content authored in JSON produces identical openings to the
-/// equivalent code-first content.
+/// Content written in JSON gives the same openings as the same content written in C#.
 /// </summary>
 /// <remarks>
-/// "Identical" is asserted against the golden content of M3, which is the strongest available
-/// statement: the JSON loader has to reproduce not just the same cards but the same provenance,
-/// the same counter arithmetic, and the same replay record, for the same seeds.
+/// The two are compared through the golden files, so the cards, where they came from, the counters
+/// and the replay record must all match for the same seeds.
 /// </remarks>
 public class JsonContentTests
 {
@@ -29,8 +27,8 @@ public class JsonContentTests
         var loaded = JsonContent.Read(JsonContentSamples.GoldenEquivalent);
         Assert.True(loaded.TryGetPack("Alpha Booster", out var jsonPack));
 
-        // Every seed, under a non-empty context, compared on cards *and* provenance. A loader
-        // that produced the right cards from the wrong pool would pass a weaker test.
+        // Compares where each card came from as well, because a loader could give the right cards
+        // from the wrong pool.
         for (ulong seed = 0; seed < 32; seed++)
         {
             var context = Context();
@@ -47,10 +45,8 @@ public class JsonContentTests
         var loaded = JsonContent.Read(JsonContentSamples.GoldenEquivalent);
         Assert.True(loaded.TryGetPack("Alpha Booster", out var jsonPack));
 
-        // The exit criterion at full strength. 'booster-fresh.golden.txt' was written from
-        // code-first content; this renders the same scenario from a pack loaded out of JSON and
-        // holds it to that same file. Not "the cards agree" — every byte of card, slot, pool,
-        // upgrade source, duplicate-protection outcome, counters and replay record.
+        // 'booster-fresh.golden.txt' was written from content in C#. This renders the same scenario
+        // from a pack loaded from JSON, and every byte has to match.
         GoldenFile.Verify("booster-fresh", GoldenFileTests.FreshBoosterText(jsonPack));
     }
 
@@ -102,7 +98,7 @@ public class JsonContentTests
             codeFirstChase.Entries.Select(e => (e.Card.Id.Value, e.Weight)),
             jsonChase.Entries.Select(e => (e.Card.Id.Value, e.Weight)));
 
-        // And the authored form survives the trip: still 1 in 4, read back off the weights.
+        // The odds can still be read back off the weights: 1 in 4.
         Assert.True(jsonChase.TryGetOdds(0, out var odds));
         Assert.Equal(Odds.OneIn(4), odds);
     }
@@ -110,8 +106,8 @@ public class JsonContentTests
     [Fact]
     public void Card_order_in_the_document_is_pool_order()
     {
-        // Document array order is content, not presentation: it determines pool order, and pool
-        // order feeds selection. A loader that sorted for tidiness would change every opening.
+        // The order of a document's arrays becomes pool order, which feeds selection. A loader that
+        // sorted them would change every opening.
         var forward = JsonContent.Read(JsonContentSamples.TwoCommons("a-one", "a-two"));
         var reversed = JsonContent.Read(JsonContentSamples.TwoCommons("a-two", "a-one"));
 
@@ -143,8 +139,7 @@ public class JsonContentTests
     [Fact]
     public void An_unknown_property_is_rejected_rather_than_ignored()
     {
-        // The failure this prevents: 'rarties' ignored, every rarity defaulted, content quietly
-        // wrong and no error anywhere.
+        // If 'rarties' were ignored, every rarity would be missing and nothing would say so.
         var json = JsonContentSamples.GoldenEquivalent.Replace("\"rarity\"", "\"rarties\"", StringComparison.Ordinal);
 
         Assert.Throws<JsonContentException>(() => JsonContent.Read(json));
@@ -170,7 +165,7 @@ public class JsonContentTests
 
         var error = Assert.Throws<JsonContentException>(() => JsonContent.Read(json));
 
-        // A document with several hundred cards is undebuggable without the path.
+        // In a document with several hundred cards, the error is no use without the path.
         Assert.Contains("sets[0].cards[0].name", error.Message, StringComparison.Ordinal);
     }
 
@@ -187,8 +182,8 @@ public class JsonContentTests
     [Fact]
     public void Domain_invariants_are_still_the_catalogues_job()
     {
-        // A duplicate id is not a schema problem — the document is well-formed. It is a content
-        // problem, and it is caught by exactly the code that catches it for code-first content.
+        // The document is well formed, but its content has a duplicate id. The same code catches
+        // this for content written in C#.
         Assert.Throws<CatalogueValidationException>(
             () => JsonContent.Read(JsonContentSamples.TwoCommons("dupe", "dupe")));
     }
@@ -196,7 +191,8 @@ public class JsonContentTests
     [Fact]
     public void An_alias_colliding_with_a_live_id_is_still_caught()
     {
-        // The §3.4 failure that silently corrupts persisted collections, reached through JSON.
+        // A reused id would silently corrupt stored collections (§3.4). This reaches that check
+        // through JSON.
         var json = """
         { "schemaVersion": 1,
           "rarityLadder": ["common"],
@@ -213,8 +209,8 @@ public class JsonContentTests
     [Fact]
     public void Suspicions_surface_as_diagnostics_rather_than_throwing()
     {
-        // §7.1: errors throw, suspicions warn. Ids differing only by case are the documented
-        // suspicion, and content that carries one still loads.
+        // Ids that differ only by case are reported as a diagnostic, and the content still loads
+        // (§7.1).
         var loaded = JsonContent.Read(JsonContentSamples.TwoCommons("Casing", "casing"));
 
         Assert.Equal(2, loaded.Catalogue.Cards.Count);
@@ -242,8 +238,7 @@ public class JsonContentTests
     [Fact]
     public void A_domain_rule_broken_in_json_reports_where_in_the_file()
     {
-        // The pity threshold of 1 that PityRule rejects, reached through a document. The domain
-        // supplies the complaint; the loader supplies the location.
+        // PityRule rejects a threshold of 1, and the loader adds where in the document it is.
         var error = Assert.Throws<JsonContentException>(
             () => JsonContent.Read(JsonContentSamples.PityThreshold(1)));
 
@@ -252,7 +247,7 @@ public class JsonContentTests
     }
 
     /// <summary>
-    /// A product with foils, authored with filters rather than 823 enumerated entries.
+    /// A product with foils can be authored with filters, without listing every card.
     /// </summary>
     [Fact]
     public void Filters_reach_the_variant_and_tag_axes()
@@ -261,8 +256,8 @@ public class JsonContentTests
 
         Assert.True(content.TryGetPack("Booster", out var pack));
 
-        // Three commons exist in the catalogue — two base, plus the generated foils — and the
-        // commons pool must hold only the base printings.
+        // The set also has a generated foil of each common, and the commons pool must hold only the
+        // base printings.
         Assert.Equal(new[] { "blb-c1", "blb-c2" }, PoolIds(pack, 0));
         Assert.Equal(new[] { "blb-c1-foil", "blb-c2-foil", "blb-r1-foil" }, PoolIds(pack, 1));
         Assert.Equal(new[] { "blb-l1" }, PoolIds(pack, 2));
@@ -286,7 +281,7 @@ public class JsonContentTests
         Assert.True(content.TryGetPack("Booster", out var pack));
         Assert.True(pack.Slots[0].Pool.DrawsWithoutReplacement);
 
-        // Three slots over three commons: forced to be all three, whatever the seed.
+        // There are as many slots as commons, so every seed must give all of them.
         var result = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(7));
 
         Assert.Equal(3, result.Cards.Select(c => c.Card.Id.Value).Distinct(StringComparer.Ordinal).Count());
@@ -302,7 +297,7 @@ public class JsonContentTests
         Assert.Contains("opt-in", error.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>The property survives a normalising write, so a round trip preserves behaviour.</summary>
+    /// <summary>The setting survives being written out and read again.</summary>
     [Fact]
     public void Without_replacement_survives_a_round_trip()
     {
@@ -315,7 +310,7 @@ public class JsonContentTests
         Assert.True(reloaded.TryGetPack("Booster", out var pack));
         Assert.True(pack.Slots[0].Pool.DrawsWithoutReplacement);
 
-        // Idempotent, like every other normalisation the writer performs.
+        // Writing it a second time gives the same bytes.
         Assert.Equal(written, JsonContent.Write(reloaded), StringComparer.Ordinal);
     }
 

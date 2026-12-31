@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Text.Json;
 using Fortuitous.Economy;
 using Fortuitous.Packs;
@@ -10,8 +7,8 @@ namespace Fortuitous.Json
 {
     /// <summary>Reads a price list from a JSON document of its own.</summary>
     /// <remarks>
-    /// Separate from the content document, with its own version, because prices change more often than
-    /// cards do: a sale should not mean shipping the card file again.
+    /// It is separate from the content document and has its own version, because prices change more
+    /// often than cards do.
     /// </remarks>
     public static class JsonPrices
     {

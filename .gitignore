@@ -481,6 +481,5 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-# The Unity projects' package manifests are authored, not NuGet packages.
-!platforms/unity-smoke/Packages/manifest.json
+# The Unity example's package manifest is authored, not a NuGet package.
 !examples/12-unity-pack-opening/Packages/manifest.json

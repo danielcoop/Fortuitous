@@ -4,8 +4,8 @@ using Fortuitous.Randomness;
 namespace Fortuitous.Tests.Randomness;
 
 /// <summary>
-/// <see cref="SeedSource"/> is the thing a host shares across requests, in place of a shared
-/// generator. It has to be safe under concurrency, and the seeds it hands out have to replay.
+/// <see cref="SeedSource"/> is shared between requests, so it has to be thread-safe, and the seeds
+/// it hands out have to replay.
 /// </summary>
 public class SeedSourceTests
 {
@@ -16,14 +16,15 @@ public class SeedSourceTests
 
         var drawn = Enumerable.Range(0, 10_000).Select(_ => seeds.Next()).ToHashSet();
 
-        // 10,000 draws from 2^64 values: a collision here means the source is broken, not unlucky.
+        // 10,000 draws from 2^64 values: a repeat would almost certainly mean that the source is
+        // broken.
         Assert.Equal(10_000, drawn.Count);
     }
 
     [Fact]
     public void One_instance_is_safe_to_share_between_threads()
     {
-        // The use it exists for: one instance registered as a singleton, many requests at once.
+        // One instance used by many requests at once, as a singleton would be.
         var seeds = new SeedSource();
         var drawn = new ulong[8][];
 

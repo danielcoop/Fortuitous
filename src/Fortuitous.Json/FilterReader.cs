@@ -7,11 +7,8 @@ namespace Fortuitous.Json
     /// Reads a <see cref="CardFilterDocument"/> into a <see cref="CardFilter"/>.
     /// </summary>
     /// <remarks>
-    /// Fields are applied in a fixed order — sets, named rarities, the comparisons, then the
-    /// variant and tag axes — so a document always produces the same filter. Since each call
-    /// adds an alternative within its axis and the axes are ANDed, and since the catalogue is
-    /// walked in authoring order regardless, the resulting pool is identical however the JSON
-    /// object's keys happened to be ordered on disk.
+    /// The order of the keys in the JSON object does not matter. Fields are always applied in the
+    /// same order, and a pool follows the catalogue's order.
     /// </remarks>
     internal static class FilterReader
     {
@@ -67,10 +64,8 @@ namespace Fortuitous.Json
             {
                 if (!withoutVariant)
                 {
-                    // "withoutVariant": false reads as "exclude base printings", which is not
-                    // what it does — the variant axis would simply stay unconstrained, matching
-                    // them anyway. Omitting the field says that already, so refuse the form
-                    // that means something different from how it reads.
+                    // "withoutVariant": false reads as "exclude base printings", but it would do
+                    // nothing. Refuse it, because leaving the field out already means that.
                     throw new JsonContentException(
                         $"{path}.withoutVariant must be true or absent. It adds base printings to the " +
                         "variant axis; there is no way to exclude them, because a filter that names no " +
@@ -92,10 +87,8 @@ namespace Fortuitous.Json
 
             if (!constrained)
             {
-                // An empty filter object is far more likely to be a half-written one than a
-                // deliberate "every printing in every set" — and the latter is still expressible
-                // by omitting the filter's fields... which is what this is. So say so, and let
-                // the author confirm it by naming a set.
+                // An empty filter object is more likely to be unfinished than to mean "every
+                // printing in every set", so ask the author to name a set.
                 throw new JsonContentException(
                     $"{path} declares no constraints, so it matches every printing in every set. If that is " +
                     "intended, scope it to a set explicitly; a pack belongs to a product.");

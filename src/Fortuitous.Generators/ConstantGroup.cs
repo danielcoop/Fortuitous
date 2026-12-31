@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
@@ -19,22 +17,24 @@ namespace Fortuitous.Generators
 
         internal string Value { get; }
 
-        /// <summary>What an editor shows beside the constant — a card's display name.</summary>
+        /// <summary>
+        /// What an editor shows beside the constant, such as a card's display name.
+        /// </summary>
         internal string Label { get; }
     }
 
     /// <summary>
-    /// The constants of one kind — every card, every set — in document order, and the rules that
-    /// name them.
+    /// The constants of one kind, such as every card, in document order, and the rules that name
+    /// them.
     /// </summary>
     /// <remarks>
     /// <b>Named from the id, never from the display name.</b> An id is unique and must never change
-    /// (ARCHITECTURE.md §3.3); a display name is shared by every printing of a card and may be
-    /// corrected at any time. The display name goes in the documentation comment, which is where
-    /// autocomplete shows it.
+    /// (ARCHITECTURE.md §3.3); several printings can share a display name, and it may be corrected
+    /// at any time. The display name goes in the documentation comment, where autocomplete shows
+    /// it.
     /// <para>
-    /// <b>Two ids that would share a name get none.</b> Picking a winner, or numbering them, would
-    /// mean that adding a card could silently repoint an existing constant at a different one.
+    /// <b>Two ids that would share a name get none.</b> If one were picked, or they were numbered,
+    /// adding a card could silently change what an existing constant means.
     /// </para>
     /// </remarks>
     internal sealed class ConstantGroup

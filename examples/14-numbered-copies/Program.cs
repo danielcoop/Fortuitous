@@ -1,11 +1,11 @@
 // 14 - Numbered copies
 //
 // A card limited to three copies, and a number for each one: Ignis #1 of 3. The cards, the numbers
-// and the price are saved together or not at all, and when the three are gone they are gone.
+// and the price are saved together or not at all, and there is never a fourth.
 //
 // Covers all of Fortuitous.Minting (CopyLedger, MintedCopy, PrintRunSoldOutException and
-// OpeningAlreadyMintedException) and the half of Fortuitous.Storage that numbers copies in a database
-// (CopyStore, NumberOrder and AddFortuitousMinting).
+// OpeningAlreadyMintedException) and the half of Fortuitous.Storage that numbers copies in a
+// database (CopyStore, NumberOrder and AddFortuitousMinting).
 //
 //     dotnet run --project examples/14-numbered-copies
 
@@ -91,7 +91,8 @@ using (var db = new GameDb(connection))
 
 Section("Without a database: one player, one device, one save file");
 
-// The same rules, kept in memory. "Limited to 3" means three in this save, not three in the world.
+// The same rules, kept in memory. "Limited to 3" means three in this save, and not three among all
+// players.
 var ledger = CopyLedger.Empty;
 
 for (ulong pull = 1; pull <= 3; pull++)
@@ -135,7 +136,7 @@ async Task Buy(string orderId, string playerId)
             var copies = await numbers.MintAsync(orderId, playerId, result);
             await transaction.CommitAsync();
 
-            // Only now is any of it true, so only now is it shown.
+            // Nothing is saved until the commit, so nothing is shown before it.
             Console.WriteLine($"  {orderId}  {playerId,-5}  {string.Join(", ", copies.Select(Describe))}");
             return;
         }

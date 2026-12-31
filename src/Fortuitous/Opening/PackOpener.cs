@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using Fortuitous.Cards;
+﻿using Fortuitous.Cards;
 using Fortuitous.Collections;
 using Fortuitous.Packs;
 using Fortuitous.Randomness;
@@ -8,63 +6,48 @@ using Fortuitous.Randomness;
 namespace Fortuitous.Opening
 {
     /// <summary>
-    /// Opens packs. Opening is a pure function of <c>(pack, context, rng)</c> (ARCHITECTURE.md §4.2).
+    /// Opens packs. Opening is a pure function of <c>(pack, context, rng)</c> (ARCHITECTURE.md
+    /// §4.2).
     /// </summary>
     /// <remarks>
-    /// <b>Draw order is part of the determinism contract.</b> For each slot in authoring order:
-    /// one upgrade roll per tier of the slot's upgrade chain that is <i>reached</i>, from the
-    /// bottom up, then the selection roll. Reordering these, or consuming a draw where the
-    /// contract says none is taken, shifts every subsequent value and changes results for the
-    /// same seed.
+    /// <b>Draw order is part of the determinism contract.</b> For each slot in authoring order: one
+    /// upgrade roll per tier of the slot's upgrade chain that is <i>reached</i>, from the bottom
+    /// up, then the selection roll. Changing this order, or taking an extra draw, shifts every
+    /// later value and changes the results for the same seed.
     /// <para>
-    /// <b>A tier is reached when the tier below it fires</b>, so a slot with a chain consumes a
-    /// variable number of upgrade rolls — between one and the chain's depth. That is
-    /// deterministic given the same inputs, which is what the contract asks; it is not the same
-    /// as consuming a draw conditionally on an outcome the engine has <i>already</i> decided,
-    /// which is what the pity rule below must not do. A slot with a single upgrade consumes
-    /// exactly one roll, as it always has, so nothing authored before chains existed changes.
+    /// <b>A tier is reached when the tier below it fires</b>, so a slot with a chain takes between
+    /// one upgrade roll and as many as the chain has tiers. The number is always the same for the
+    /// same inputs. A slot with a single upgrade takes exactly one.
     /// </para>
     /// <para>
-    /// <b>Pity, duplicate protection and without-replacement pools all consume no draws.</b> A
-    /// pity rule overrides an upgrade roll that has already happened; duplicate protection and
-    /// without-replacement both reshape the pool before the single selection roll. Each changes
-    /// what a draw <i>means</i>, never how many are taken — which is why adding them left the
-    /// draw order above untouched.
+    /// <b>Pity, duplicate protection and pools without replacement take no draws.</b> A pity rule
+    /// overrides an upgrade roll that has already happened. The other two reshape the pool before
+    /// the single selection roll.
     /// </para>
     /// <para>
-    /// <b>Reshaping order within a slot is fixed:</b> remove what this pack has already drawn
-    /// (when the pool draws without replacement), then apply duplicate protection, then take the
-    /// one selection roll. The two reshaping steps commute arithmetically — removal filters
-    /// entries and protection scales them, both per entry — but the order still matters for what
-    /// gets <i>reported</i>: protection's "exhausted" means "every card still available is one
-    /// you own", which is only the right question once the unavailable ones are gone.
+    /// <b>The order of reshaping within a slot is fixed:</b> remove what this pack has already
+    /// drawn (when the pool draws without replacement), then apply duplicate protection, then take
+    /// the selection roll. The order affects what is <i>reported</i>: protection's "exhausted"
+    /// means "you own every card still available", so the unavailable ones must be gone first.
     /// </para>
     /// <para>
-    /// <b>Reshaping is done once per pool, not once per slot.</b> Duplicate protection's output
-    /// depends only on the pool, the policy and the ownership snapshot, none of which move
-    /// during an opening, so slots sharing a pool share its reshaped form — the change ROADMAP
-    /// M7 made on M6's measurement. Without-replacement pools are excluded by construction,
-    /// because theirs is the one reshape that legitimately differs per draw.
+    /// <b>Duplicate protection reshapes each pool once per opening.</b> The result depends only on
+    /// the pool, the policy and what the player owns, and none of those change during an opening,
+    /// so slots that share a pool share the reshaped one. A pool without replacement changes after
+    /// every draw, so it is reshaped for each slot.
     /// </para>
     /// </remarks>
     public static class PackOpener
     {
         /// <summary>Opens one pack.</summary>
         /// <param name="pack">What to open.</param>
-        /// <param name="context">
-        /// The player's state — collection, pity counters, duplicate-protection policy. Use
-        /// <see cref="OpeningContext.Empty"/> for none. <b>The context is a term of the
-        /// determinism contract:</b> duplicate protection reshapes a pool before the selection
-        /// roll, so the same seed under a different collection is a different opening.
-        /// </param>
-        /// <param name="random">
-        /// The generator. Its <see cref="IRandomSource.AlgorithmId"/> is stamped onto the result,
-        /// so an opening records what produced it (ARCHITECTURE.md §5.4).
-        /// </param>
-        /// <returns>
-        /// The cards in slot order with their provenance, the updated pity counters, and the
-        /// replay record.
-        /// </returns>
+        /// <param name="context"> The player's collection, pity counters and duplicate-protection
+        /// policy. Use <see cref="OpeningContext.Empty"/> for none. <b>The context affects the
+        /// result:</b> the same seed with a different collection is a different opening. </param>
+        /// <param name="random"> The generator. Its <see cref="IRandomSource.AlgorithmId"/> is
+        /// recorded on the result (ARCHITECTURE.md §5.4). </param>
+        /// <returns> The cards in slot order with their provenance, the updated pity counters, and
+        /// the replay record. </returns>
         /// <exception cref="ArgumentNullException">Any argument is null.</exception>
         public static OpeningResult Open(PackDefinition pack, OpeningContext context, IRandomSource random)
         {
@@ -87,23 +70,22 @@ namespace Fortuitous.Opening
             var drawn = new List<OpenedCard>(slots.Count);
             var protection = context.DuplicateProtection;
 
-            // All four are keyed by object identity and are read-only lookups; none of them
-            // orders anything (§5.3 rule 2).
+            // All four are only looked up and never enumerated, so none of them affects any order
+            // (§5.3 rule 2).
             Dictionary<PityCounterKey, uint>? pityUpdates = null;
             Dictionary<CardPool, OwnedCards>? ownedByPool = null;
 
-            // The reshaped pool duplicate protection produced for each pool, so slots sharing a
-            // pool reshape it once between them rather than once each (ARCHITECTURE.md §10,
-            // ROADMAP M7). Without-replacement pools are deliberately absent — see ProtectedForm.
+            // The pool that duplicate protection produced for each pool, so that slots sharing a
+            // pool reshape it once (ARCHITECTURE.md §10). Pools without replacement are never in
+            // here: see ProtectedForm.
             Dictionary<CardPool, ProtectedPool>? protectedByPool = null;
 
-            // What this pack has already taken from each without-replacement pool. Per-opening
-            // and local: a CardPool is immutable and shared across every opening that draws from
-            // it, so the pool itself must never learn that one pack has consumed part of it.
+            // What this pack has already taken from each pool without replacement. It is local
+            // because a CardPool is immutable and shared by every opening that draws from it.
             Dictionary<CardPool, List<CardId>>? takenByPool = null;
 
-            // The replay record (§5.4). Ordered lists, appended as the opening reads things, so
-            // the record's order is the order the engine actually asked in.
+            // The replay record (§5.4). The lists are appended to as the opening reads things, so
+            // they keep the order in which the engine asked.
             var ownership = new List<PoolOwnership>();
             var countersRead = new List<(PityCounterKey CounterKey, uint Misses)>();
 
@@ -114,11 +96,10 @@ namespace Fortuitous.Opening
                 var upgradeSource = UpgradeSource.None;
                 var upgradeTier = 0;
 
-                // The upgrade chain, walked from the bottom. A tier is rolled only once the
-                // tier below it has fired, which is what makes each tier's odds relative to the
-                // one below — "1 in 25 mythics", the way an odds sheet writes it. A slot
-                // therefore consumes one upgrade roll per tier *reached*, and the loop stops at
-                // the first tier that does not fire.
+                // Walks the upgrade chain from the bottom. A tier is rolled only once the tier
+                // below it has fired, so each tier's odds are relative to the one below: "1 in 25
+                // mythics", as an odds sheet writes it. The slot takes one upgrade roll per tier
+                // *reached*, and stops at the first tier that does not fire.
                 var tier = slot.Upgrade;
 
                 while (tier is not null)
@@ -148,11 +129,9 @@ namespace Fortuitous.Opening
                 {
                     if (pool.DrawsWithoutReplacement)
                     {
-                        // Not cacheable, and the one place M5.1 and M7 genuinely meet: this
-                        // slot's pool already differs from the last slot's, because the last
-                        // slot removed the card it drew. Reshaping is per draw here, not per
-                        // pool, and a cache that failed to notice would hand slot two a pool
-                        // still containing slot one's card.
+                        // This cannot be cached. The last slot removed the card it drew, so this
+                        // slot's pool is different, and a cached one could deal the same card
+                        // twice.
                         var owned = OwnedIn(pool, context, ref ownedByPool, ownership);
                         drawPool = protection.Apply(drawPool, owned, out duplicateOutcome);
                     }
@@ -181,8 +160,8 @@ namespace Fortuitous.Opening
                     taken.Add(card.Id);
                 }
 
-                // Provenance names the authored pool, not the reshaped one: the reshaped pool is
-                // an artefact of this opening's context, and the outcome flag already records it.
+                // Provenance names the authored pool. The reshaped one belongs to this opening
+                // only, and the outcome already says that it was reshaped.
                 drawn.Add(new OpenedCard(
                     card, i, slot.Name, pool.Name, upgradeSource, duplicateOutcome, upgradeTier));
             }
@@ -199,16 +178,15 @@ namespace Fortuitous.Opening
         }
 
         /// <summary>
-        /// Consumes one tier's upgrade roll and applies its pity rule, advancing the counter.
+        /// Takes one tier's upgrade roll, applies its pity rule, and advances the counter.
         /// </summary>
         /// <remarks>
-        /// The roll is consumed whether or not a pity rule is about to override it. Skipping it
-        /// when the outcome is already decided would shift every later draw in the sequence.
+        /// The roll is taken even when a pity rule is about to override it. Skipping it would shift
+        /// every later draw.
         /// <para>
-        /// Called once per tier reached. A tier that is never reached is never attempted, so its
-        /// counter does not move — which is the "attempts, not packs" rule of §4.2 applied to a
-        /// chain: a second tier guaranteed at 30 is guaranteed on the thirtieth time the slot
-        /// reaches it, not the thirtieth pack.
+        /// Called once per tier reached. The counter of a tier that is not reached does not move,
+        /// so a second tier guaranteed at 30 is guaranteed the thirtieth time the slot reaches it,
+        /// not on the thirtieth pack (§4.2).
         /// </para>
         /// </remarks>
         private static UpgradeSource RollUpgrade(
@@ -235,9 +213,8 @@ namespace Fortuitous.Opening
 
             if (firstReadOfThisKey && misses > 0)
             {
-                // The value as it arrived, before this opening moved it. Zeroes are omitted:
-                // absent and zero mean the same thing to MissesFor, so recording them would
-                // only make the record bigger (§5.4).
+                // The value before this opening changed it. Zeroes are left out, because MissesFor
+                // treats a missing key as zero (§5.4).
                 countersRead.Add((pity.CounterKey, misses));
             }
 
@@ -253,23 +230,19 @@ namespace Fortuitous.Opening
         }
 
         /// <summary>
-        /// The pool minus whatever this pack has already drawn from it (ARCHITECTURE.md §4.1).
+        /// The pool without the cards this pack has already drawn from it (ARCHITECTURE.md §4.1).
         /// </summary>
         /// <remarks>
-        /// Walks the pool's own entries in authoring order, so the reduced pool is ordered
-        /// exactly as the original was (§5.3) — the same discipline
-        /// <see cref="DuplicateProtection"/> follows for the same reason.
+        /// It keeps the original pool's entry order (§5.3).
         /// <para>
-        /// <b>Removal, never rejection.</b> The alternative — draw, notice a repeat, draw again —
-        /// would consume a variable number of values and shift every later draw in the sequence,
-        /// and it is the rejection sampling §4.1 excludes on the grounds that it skews the
-        /// weights the author wrote down. Removing first means the single roll is taken against
-        /// a smaller total, and the remaining odds are exactly the authored ones renormalised
-        /// over what is left.
+        /// <b>Cards are removed before the roll, and never redrawn after it.</b> Drawing again on a
+        /// repeat would take a varying number of values, shift every later draw, and skew the
+        /// authored weights (§4.1). With the drawn cards removed first, the remaining odds keep
+        /// their authored proportions.
         /// </para>
         /// <para>
-        /// Cannot empty the pool: <see cref="PackDefinition"/> refuses at build time any pack
-        /// with more slots reaching a pool than the pool has entries.
+        /// This cannot empty the pool: <see cref="PackDefinition"/> refuses to build a pack with
+        /// more slots reaching a pool than the pool has entries.
         /// </para>
         /// </remarks>
         private static CardPool WithoutAlreadyTaken(
@@ -289,8 +262,7 @@ namespace Fortuitous.Opening
                 var id = entries[i].Card.Id;
                 var alreadyTaken = false;
 
-                // A linear scan of a list bounded by the pack's slot count, not a set lookup:
-                // the list is tiny, and it keeps the whole path free of hashed iteration.
+                // A linear scan, because the list is never longer than the pack's slot count.
                 for (var j = 0; j < taken.Count; j++)
                 {
                     if (taken[j] == id)
@@ -310,33 +282,23 @@ namespace Fortuitous.Opening
         }
 
         /// <summary>
-        /// The reshaped pool duplicate protection produces for <paramref name="pool"/>, built
-        /// once per opening and handed to every later slot drawing from the same pool
-        /// (ARCHITECTURE.md §10, ROADMAP M7).
+        /// The pool that duplicate protection makes from <paramref name="pool"/>. It is built once
+        /// per opening and reused by every later slot that draws from the same pool
+        /// (ARCHITECTURE.md §10).
         /// </summary>
         /// <remarks>
-        /// <b>It returns the pool the uncached code would have built, not an approximation of
-        /// it.</b> Reshaping is a pure function of the pool, the policy, and what the player
-        /// owns of that pool — and none of those three can move during an opening. The pool is
-        /// immutable, the policy arrives on the context, and ownership is the single bulk read
-        /// of §6, taken before the first slot and never updated with what the pack itself drew.
-        /// So the second slot's reshape had no new information to work from, which is what makes
-        /// this a cache rather than a behaviour change. The golden files are the check: they pin
-        /// whole pack outcomes under a protected, non-empty context, and a diff there means this
-        /// is wrong.
+        /// <b>Caching cannot change a result.</b> The reshaped pool depends only on the pool, the
+        /// policy and what the player owns of that pool, and none of those change during an
+        /// opening: the pool is immutable, the policy is on the context, and ownership is read once
+        /// per pool and never updated with what the pack has drawn. The golden files check this by
+        /// pinning whole packs opened with protection on.
         /// <para>
-        /// <b>Without-replacement pools never reach here</b>, and that is the one genuine
-        /// interaction between M5.1 and M7. Such a pool shrinks after every draw, so its
-        /// reshaped form is per draw rather than per opening; caching it would serve the second
-        /// slot a pool still holding the card the first slot took — a correctness bug wearing a
-        /// performance change's clothes. The caller keeps them apart by asking
-        /// <see cref="CardPool.DrawsWithoutReplacement"/>, which is a property of the pool
-        /// itself and so cannot drift per slot.
+        /// <b>Never pass a pool without replacement here.</b> It shrinks after every draw, so a
+        /// cached copy would still hold the card an earlier slot took. The caller checks
+        /// <see cref="CardPool.DrawsWithoutReplacement"/> first.
         /// </para>
         /// <para>
-        /// The outcome is cached alongside the pool because it is derived from the same three
-        /// inputs. Recomputing it would be the one place a cached pool and a fresh verdict could
-        /// disagree.
+        /// The outcome is cached with the pool so that the two always agree.
         /// </para>
         /// </remarks>
         private static ProtectedPool ProtectedForm(
@@ -376,8 +338,8 @@ namespace Fortuitous.Opening
                 return owned;
             }
 
-            // The bulk call of §6: one question per pool per opening, asked outside the
-            // selection loop, never once per candidate.
+            // Asks about the whole pool at once, once per opening and outside the selection loop
+            // (§6).
             owned = context.Collection.GetOwned(pool.CardIds)
                 ?? throw new InvalidOperationException(
                     $"{context.Collection.GetType().Name}.GetOwned returned null for pool '{pool.Name}'. " +
@@ -389,8 +351,7 @@ namespace Fortuitous.Opening
         }
 
         /// <summary>
-        /// Records what the player held of one pool, walking the pool's own entry order so the
-        /// snapshot is ordered by content rather than by the collection's internals (§5.3).
+        /// Records what the player held of one pool, in the pool's own entry order (§5.3).
         /// </summary>
         private static PoolOwnership SnapshotOf(CardPool pool, OwnedCards owned)
         {
@@ -411,7 +372,7 @@ namespace Fortuitous.Opening
         }
 
         /// <summary>
-        /// Weighted selection by cumulative integer weight over entries in authoring order.
+        /// Picks an entry by cumulative integer weight, walking the entries in authoring order.
         /// </summary>
         private static CardDefinition Select(CardPool pool, IRandomSource random)
         {
@@ -434,12 +395,9 @@ namespace Fortuitous.Opening
                 "This indicates the pool's total weight disagrees with its entries.");
         }
 
-        /// <summary>What duplicate protection made of one pool: the pool to draw from, and the
-        /// outcome describing it.</summary>
-        /// <remarks>
-        /// The two travel together because they are produced together and cached together. A
-        /// struct rather than a tuple only so the fields have names at the point of use.
-        /// </remarks>
+        /// <summary>
+        /// What duplicate protection made of one pool: the pool to draw from, and the outcome.
+        /// </summary>
         private readonly struct ProtectedPool
         {
             internal ProtectedPool(CardPool pool, DuplicateProtectionOutcome outcome)

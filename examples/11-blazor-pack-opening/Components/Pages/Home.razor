@@ -158,8 +158,8 @@
     }
 
     /// <summary>
-    /// Called from the stage the moment the wrapper tears all the way across. The opening runs
-    /// and is committed here, on the server; the browser only finds out what it got.
+    /// Called from the stage the moment the wrapper tears all the way across. The opening runs and
+    /// is saved here, on the server, and the browser is told what was in it.
     /// </summary>
     private Task<OpeningView> RequestOpening()
     {

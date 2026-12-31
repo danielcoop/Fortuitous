@@ -1,6 +1,6 @@
 // The world around the stage, one per set: Gloomwood is a dark forest at night, Skyreach is open
-// sky above a sea of cloud. Everything here is scenery — far from the cards, fogged into the
-// distance, and only ever moving slowly — so it sets the mood without competing with a reveal.
+// sky above a sea of cloud. All of it is far from the cards, fogged and slow-moving, so that it
+// does not distract from a reveal.
 import * as THREE from 'three';
 import { softDotTexture, canvas, canvasTexture, rand } from './kit.js';
 

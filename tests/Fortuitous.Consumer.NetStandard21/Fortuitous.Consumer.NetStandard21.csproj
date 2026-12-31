@@ -1,27 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- The whole point of this project. Unity runs a .NET Standard 2.1 API profile and Godot
-         4.2+ targets .NET 8; both consume netstandard2.1 assemblies and neither can consume
-         net10.0 (ARCHITECTURE.md §9). A consumer compiled against a *higher* framework proves
-         nothing about them, so this one is pinned to the floor. -->
+    <!-- Unity and Godot can load netstandard2.1 assemblies but not net10.0 ones
+         (ARCHITECTURE.md §9). This project targets the lowest framework a consumer may have, so
+         that it proves the packages work there. -->
     <TargetFramework>netstandard2.1</TargetFramework>
     <IsPackable>false</IsPackable>
 
-    <!-- C# 8, the language version netstandard2.1 defaults to when nothing overrides it. The
-         library itself needs LangVersion 9+ to build (§9), but a *consumer* is entitled to the
-         default, so the public API must be callable from it. -->
+    <!-- C# 8 is the default for netstandard2.1. The library needs LangVersion 9 or higher to
+         build (§9), but a consumer must be able to call it from C# 8. -->
     <LangVersion>8.0</LangVersion>
 
-    <!-- Both off deliberately: they are C# 10 features, and this project is the one place in the
-         repository that must compile without them. -->
+    <!-- Both are off because they need a newer C#, and this project has to compile without
+         them. -->
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
 
-    <!-- IsAotCompatible and the AOT/trim analyzers are not available for netstandard2.1, so AOT
-         safety cannot be checked here. It is checked where it can be: JsonContentTests asserts
-         the serializer resolves through the source-generated context with no reflection
-         resolver, which is the specific thing IL2CPP breaks (§9). -->
+    <!-- The AOT and trim analyzers do not support netstandard2.1, so AOT safety cannot be
+         checked here. JsonContentTests checks instead that serialization uses the
+         source-generated context and never reflection, which is what IL2CPP breaks (§9). -->
   </PropertyGroup>
 
   <ItemGroup>

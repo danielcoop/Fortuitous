@@ -8,9 +8,8 @@ using Fortuitous.Scenarios;
 namespace Fortuitous.Tests.Opening;
 
 /// <summary>
-/// The M2 exit criterion: a realistic booster — a set-scoped rare-or-mythic slot authored in
-/// <c>1 in N</c> odds, bad-luck protection, and duplicate protection — is expressible in one
-/// pack definition and behaves as authored.
+/// A realistic booster in one pack definition: a rare-or-mythic slot authored in <c>1 in N</c> odds
+/// and limited to one set, with bad-luck protection and duplicate protection.
 /// </summary>
 public class RealisticBoosterTests
 {
@@ -68,8 +67,8 @@ public class RealisticBoosterTests
         var catalogue = TestContent.TwoSetCatalogue();
         var pool = ChasePool(catalogue);
 
-        // Mewtwo was written as 1 in 4 of the chase pool; the two rares share the rest. Entry
-        // order follows authoring order: the named card first, then the remainder.
+        // Mewtwo was written as 1 in 4 of the chase pool, and the two rares share the rest. The
+        // named card comes first, then the remainder.
         Assert.True(pool.TryGetOdds(0, out var mythic));
         Assert.True(pool.TryGetOdds(1, out var rare));
         Assert.Equal(Odds.OneIn(4), mythic);
@@ -85,9 +84,9 @@ public class RealisticBoosterTests
         var counters = PityCounters.None;
         var pityUpgrades = 0;
 
-        // Twenty-four packs, carrying the collection and the counters forward exactly as a
-        // product would. AlwaysHighest never rolls the upgrade, so every upgrade seen here is
-        // bad-luck protection paying out.
+        // Twenty-four packs, passing the collection and the counters on as a product would.
+        // AlwaysHighest never rolls the upgrade, so every upgrade here comes from bad-luck
+        // protection.
         for (var i = 0; i < 24; i++)
         {
             var context = new OpeningContext(collection, counters, DuplicateProtection.ExcludeOwned);
@@ -117,10 +116,8 @@ public class RealisticBoosterTests
         var context = new OpeningContext(collection, duplicateProtection: DuplicateProtection.ExcludeOwned);
         var result = PackOpener.Open(pack, context, RandomSources.AlwaysLowest);
 
-        // Three common slots, one snapshot. Cards drawn earlier in the pack do not become
-        // "owned" for later slots: that would be a cross-slot constraint, which §4.1 excludes
-        // precisely because it turns generation into constraint satisfaction. Protection is
-        // against what the player already had, not against the pack in progress.
+        // The three common slots use one snapshot of what the player owned before the pack. A card
+        // drawn earlier in the pack does not count as owned for later slots (§4.1).
         Assert.Equal("bulbasaur", result.Cards[0].Card.Id.Value);
         Assert.Equal("bulbasaur", result.Cards[1].Card.Id.Value);
         Assert.Equal("bulbasaur", result.Cards[2].Card.Id.Value);
@@ -169,8 +166,8 @@ public class RealisticBoosterTests
     }
 
     /// <summary>
-    /// Three commons, one uncommon, and a rare-or-better chase slot upgrading 1 in 8 with
-    /// bad-luck protection — all scoped to one set of a two-set catalogue.
+    /// Three commons, one uncommon, and a rare-or-better chase slot upgrading 1 in 8 with bad-luck
+    /// protection, all from one set of a two-set catalogue.
     /// </summary>
     private static PackDefinition Booster(Catalogue catalogue)
     {
@@ -191,8 +188,8 @@ public class RealisticBoosterTests
     {
         var scope = CardFilter.Any.FromSet(TestContent.SetId);
 
-        // "1 in 4 of this slot is the mythic, the rest are rares" — comparison filter for the
-        // membership, odds for the pricing.
+        // "1 in 4 of this slot is the mythic, the rest are rares". A filter picks the cards and
+        // odds set their shares.
         return new CardPoolBuilder(catalogue, "base:chase")
             .Add("mewtwo", Odds.OneIn(4))
             .Rest(scope.RarityAtLeast("rare"))

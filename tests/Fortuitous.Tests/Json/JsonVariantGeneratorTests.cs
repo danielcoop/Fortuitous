@@ -4,14 +4,11 @@ using Fortuitous.Json;
 namespace Fortuitous.Tests.Json;
 
 /// <summary>
-/// Authoring-time variant expansion (ARCHITECTURE §2.2, ROADMAP M4).
+/// Variants generated when a document is loaded (ARCHITECTURE §2.2).
 /// </summary>
 /// <remarks>
-/// The runtime model has no Card × Variant axis, because the matrix is sparse: alternate arts
-/// often exist only in foil, many cards have no reverse holo, a 1-of-1 parallel has no base
-/// counterpart. What it has is separate definitions — and this is how a document avoids writing
-/// each one out by hand without the model growing a second dimension it would have to subtract
-/// from constantly.
+/// Each variant is a separate card definition, and a document can declare them on the base card so
+/// that nobody has to write each one out.
 /// </remarks>
 public class JsonVariantGeneratorTests
 {
@@ -24,7 +21,7 @@ public class JsonVariantGeneratorTests
         Assert.Equal("foil", foil.Variant!.Value.Value);
         Assert.Equal("ignis", foil.Id.Value.Substring(0, 5));
 
-        // A separate definition with its own id, not a flag on the base card.
+        // A separate definition with its own id.
         Assert.True(catalogue.TryGetCard(new CardId("ignis"), out var basePrinting));
         Assert.Null(basePrinting.Variant);
     }
@@ -34,8 +31,8 @@ public class JsonVariantGeneratorTests
     {
         var catalogue = JsonContent.Read(JsonContentSamples.WithVariants).Catalogue;
 
-        // Order is content: it becomes pool order, which feeds selection (§5.3). Variants sit
-        // next to the card they came from so a pool never interleaves them unexpectedly.
+        // This order becomes pool order, which feeds selection (§5.3). Variants come straight after
+        // their base card.
         Assert.Equal(
             new[] { "a-one", "ignis", "ignis-foil", "ignis-aa" },
             catalogue.Cards.Select(c => c.Id.Value));
@@ -46,8 +43,7 @@ public class JsonVariantGeneratorTests
     {
         var catalogue = JsonContent.Read(JsonContentSamples.WithVariants).Catalogue;
 
-        // Deterministic and visible in the document. Making every variant restate its id would
-        // invite exactly the transcription errors the generator exists to remove.
+        // The id comes from the base card's id, so nobody has to write it for each variant.
         Assert.True(catalogue.TryGetCard(new CardId("ignis-foil"), out _));
     }
 
@@ -69,8 +65,7 @@ public class JsonVariantGeneratorTests
         catalogue.TryGetCard(new CardId("ignis-foil"), out var foil);
         catalogue.TryGetCard(new CardId("ignis-aa"), out var altArt);
 
-        // The one flat link of §2.3: every printing points directly at one abstract identity,
-        // which is what lets "any finish?" be answered without a second dimension.
+        // Every printing points at the same abstract card (§2.3).
         Assert.Equal("ignis", basePrinting.AbstractCard!.Value.Value);
         Assert.Equal("ignis", foil.AbstractCard!.Value.Value);
         Assert.Equal("ignis", altArt.AbstractCard!.Value.Value);
@@ -101,10 +96,8 @@ public class JsonVariantGeneratorTests
         catalogue.TryGetCard(new CardId("ignis"), out var basePrinting);
         catalogue.TryGetCard(new CardId("ignis-foil"), out var foil);
 
-        // An alias identifies one printing. Copying them onto every generated variant would have
-        // several printings claim the same retired id — the alias collision §3.4 calls the one
-        // failure that silently corrupts persisted collections. Here it would not even be
-        // silent: the catalogue would refuse to build, which is a worse kind of surprising.
+        // If every variant copied the old ids, several printings would claim the same one (§3.4),
+        // and the catalogue would refuse to build.
         Assert.Equal(new[] { "ignis-old" }, basePrinting.PreviousIds.Select(i => i.Value));
         Assert.Empty(foil.PreviousIds);
     }
@@ -139,8 +132,7 @@ public class JsonVariantGeneratorTests
 
         var error = Assert.Throws<JsonContentException>(() => JsonContent.Read(json));
 
-        // Chained generation would derive ids nobody wrote down, from a base that is itself
-        // derived. Variants are generated from a base printing, once.
+        // Variants are generated from a base printing only, never from another variant.
         Assert.Contains("chain", error.Message, StringComparison.Ordinal);
     }
 
@@ -169,8 +161,7 @@ public class JsonVariantGeneratorTests
               "variants": [ { "variant": "foil" }, { "variant": "etched", "idSuffix": "-foil" } ] } ] } ] }
         """;
 
-        // Generated ids are ids: the duplicate check does not care that a generator produced
-        // them, which is exactly the property that makes generation safe.
+        // The duplicate check covers generated ids too.
         Assert.Throws<CatalogueValidationException>(() => JsonContent.Read(json));
     }
 
@@ -190,8 +181,7 @@ public class JsonVariantGeneratorTests
         var loaded = JsonContent.Read(json);
         Assert.True(loaded.TryGetPack("Tiny", out var pack));
 
-        // Nothing downstream knows a variant was generated rather than declared, which is the
-        // whole point of expanding at authoring time.
+        // Nothing afterwards knows that a variant was generated.
         Assert.Equal(
             new[] { "ignis", "ignis-foil" },
             pack.Slots[0].Pool.Entries.Select(e => e.Card.Id.Value));

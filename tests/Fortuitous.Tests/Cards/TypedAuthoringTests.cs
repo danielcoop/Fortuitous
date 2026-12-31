@@ -7,8 +7,8 @@ using Fortuitous.Scenarios;
 namespace Fortuitous.Tests.Cards;
 
 /// <summary>
-/// The typed authoring surface (ARCHITECTURE §13, 2026-12-25): a default-constructed value is
-/// refused everywhere rather than read as "none", and a checked lookup names what is missing.
+/// The typed authoring surface (ARCHITECTURE §3.1): a default-constructed value is refused
+/// everywhere, and a checked lookup names what is missing.
 /// </summary>
 public class TypedAuthoringTests
 {
@@ -52,9 +52,8 @@ public class TypedAuthoringTests
     [Fact]
     public void A_default_value_is_refused_everywhere()
     {
-        // A default struct is no value at all. Accepting one as RarityBetween's maximum would
-        // widen "common to rare" into "common or better", and as a variant would silently mean
-        // "base printings" — the opposite of naming one.
+        // A default value as RarityBetween's maximum would widen "common to rare" into "common or
+        // better". As a variant it would silently mean "base printings".
         Assert.Throws<ArgumentException>(() => new CatalogueBuilder().WithRarityLadder(Tiers.Common, default));
         Assert.Throws<ArgumentException>(() => new CatalogueBuilder().AddSet(default(SetId), "None", _ => { }));
         Assert.Throws<ArgumentException>(() => Author(set => set.AddCard(default(CardId), "One", Tiers.Common)));

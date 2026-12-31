@@ -1,13 +1,8 @@
 namespace Fortuitous.Opening
 {
     /// <summary>
-    /// What duplicate protection actually did to one draw — part of provenance
-    /// (ARCHITECTURE.md §4.3).
+    /// What duplicate protection did to one draw (ARCHITECTURE.md §4.3).
     /// </summary>
-    /// <remarks>
-    /// The three states answer "why did I get this?" precisely: nothing to do, the pool was
-    /// reshaped, or the player already owns everything the slot could offer.
-    /// </remarks>
     public enum DuplicateProtectionOutcome
     {
         /// <summary>

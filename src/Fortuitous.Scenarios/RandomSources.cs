@@ -1,15 +1,13 @@
-using System;
 using Fortuitous.Randomness;
 
 namespace Fortuitous.Scenarios
 {
     /// <summary>
-    /// Random sources that force a consistent extreme outcome, for tests that care about a
-    /// mechanic firing rather than about which card came out.
+    /// Random sources that force a consistent extreme outcome, for tests that need a mechanic to
+    /// fire, or not to, and do not mind which card comes out.
     /// </summary>
     /// <remarks>
-    /// These implement the bounded seam directly, so they never enter a rejection loop no
-    /// matter what bound the engine asks for.
+    /// They return bounded values directly, so they work with any bound.
     /// </remarks>
     public static class RandomSources
     {
@@ -34,8 +32,8 @@ namespace Fortuitous.Scenarios
                 _lowest = lowest;
             }
 
-            // Stamped onto every result these produce, so an opening forced to an extreme is
-            // never mistaken for one that could be replayed from a seed (§5.4).
+            // Recorded on every result, so that one of these is never mistaken for an opening that
+            // can be replayed from a seed (§5.4).
             public string AlgorithmId => _lowest ? "always-lowest/1" : "always-highest/1";
 
             public ulong NextBounded(ulong exclusiveUpperBound)

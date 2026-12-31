@@ -1,4 +1,3 @@
-using Fortuitous.Cards;
 using Fortuitous.Opening;
 using Fortuitous.Randomness;
 using Fortuitous.Scenarios;
@@ -6,8 +5,7 @@ using Fortuitous.Scenarios;
 namespace Fortuitous.Tests.Guards;
 
 /// <summary>
-/// Criterion (b): a fixed seed with identical content produces identical results.
-/// This is the determinism contract of ARCHITECTURE §5.1.
+/// A fixed seed with identical content gives identical results (ARCHITECTURE §5.1).
 /// </summary>
 public class DeterminismTests
 {
@@ -25,8 +23,8 @@ public class DeterminismTests
     [Fact]
     public void Same_seed_reproduces_across_independently_built_content()
     {
-        // Rebuilding the catalogue from scratch must not perturb results: authoring order is
-        // the only ordering that feeds selection (ARCHITECTURE §5.3).
+        // Rebuilding the catalogue must not change the results, because only authoring order feeds
+        // selection (ARCHITECTURE §5.3).
         var first = PackOpener.Open(
             TestContent.Booster(TestContent.Catalogue()),
             OpeningContext.Empty,
@@ -51,7 +49,7 @@ public class DeterminismTests
             .Distinct()
             .Count();
 
-        // Not a determinism guarantee — a guard against a generator stuck on one output.
+        // Catches a generator that is stuck on one output.
         Assert.True(results > 20, $"Only {results} distinct results across 40 seeds.");
     }
 
@@ -60,10 +58,9 @@ public class DeterminismTests
     [InlineData(12345UL, new[] { 13720838825685603483UL, 2398916695208396998UL, 17770384849984869256UL, 891717726879801395UL })]
     public void Generator_is_pinned_to_the_reference_sequence(ulong seed, ulong[] expected)
     {
-        // Expected values come from an independent implementation of xoshiro256** with
-        // SplitMix64 seeding, not from this code. They lock the published algorithm: if this
-        // fails, the PRNG changed, and every persisted seed replayed against it would silently
-        // produce different openings (ARCHITECTURE §5.1, §5.2).
+        // The expected values come from an independent implementation of xoshiro256** with
+        // SplitMix64 seeding. If this fails, the generator changed, and every saved seed would
+        // silently give a different opening (ARCHITECTURE §5.1, §5.2).
         var random = new Xoshiro256StarStar(seed);
 
         var drawn = new ulong[expected.Length];

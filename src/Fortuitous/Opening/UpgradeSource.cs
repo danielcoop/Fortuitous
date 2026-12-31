@@ -1,12 +1,10 @@
 namespace Fortuitous.Opening
 {
     /// <summary>
-    /// Why a slot drew from its upgrade pool — part of provenance (ARCHITECTURE.md §4.3).
+    /// Why a slot drew from its upgrade pool (ARCHITECTURE.md §4.3).
     /// </summary>
     /// <remarks>
-    /// Distinguishing a lucky roll from a guaranteed one is the difference between "you hit the
-    /// 1 in 8" and "your bad-luck protection paid out", which is exactly the kind of question
-    /// provenance exists to answer.
+    /// It separates "you hit the 1 in 8" from "your bad-luck protection paid out".
     /// </remarks>
     public enum UpgradeSource
     {

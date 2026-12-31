@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Fortuitous.Cards;
 using Fortuitous.Packs;
 
@@ -9,10 +7,9 @@ namespace Fortuitous.Json
     /// Reads one pool, in whichever of the three authoring forms the document used.
     /// </summary>
     /// <remarks>
-    /// The forms mirror the code-first authoring of §4.4 rather than adding a fourth way to say
-    /// the same thing: explicit entries, a filter at a flat weight, or exact odds with an
-    /// optional remainder. Exactly one may be present — a pool that declared two would have to
-    /// pick a winner silently, and the loser would be a rule the author wrote and never got.
+    /// The forms are the same as in C# (§4.4): explicit entries, a filter with one weight, or exact
+    /// odds with an optional remainder. Exactly one may be present, because with two, one of them
+    /// would be silently ignored.
     /// </remarks>
     internal static class PoolReader
     {
@@ -54,9 +51,8 @@ namespace Fortuitous.Json
 
             if (document.WithoutReplacement is { } withoutReplacement && !withoutReplacement)
             {
-                // Reads as "draw with replacement", which is not a thing this field turns on —
-                // it is the default, and omitting the field already selects it. Refuse the form
-                // that means something different from how it reads, as the filter axis does.
+                // `false` reads as if it turned something on, but it is the default. Refuse it,
+                // because leaving the field out already means that.
                 throw new JsonContentException(
                     $"{path} ('{name}') sets 'withoutReplacement' to false. It is opt-in: omit it to draw " +
                     "with replacement, which is the default.");
@@ -88,14 +84,14 @@ namespace Fortuitous.Json
             }
             catch (ArgumentException error)
             {
-                // The builder already rejects unknown cards, empty filters and zero weights with
-                // good messages. What the document layer adds is where in the file to look.
+                // The builder already rejects unknown cards, empty filters and zero weights. This
+                // adds where in the file to look.
                 throw new JsonContentException($"{path}: {error.Message}", error);
             }
             catch (InvalidOperationException error)
             {
-                // Odds that do not total one, a remainder with nothing to divide, denominators
-                // with no representable common multiple — all raised by the builder.
+                // The builder raises these: odds that do not total one, a remainder with nothing to
+                // share it, and denominators with no common multiple that fits.
                 throw new JsonContentException($"{path}: {error.Message}", error);
             }
         }

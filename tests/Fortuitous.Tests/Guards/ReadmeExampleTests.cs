@@ -9,23 +9,17 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Fortuitous.Tests.Guards;
 
 /// <summary>
-/// The JSON document in README.md is extracted and actually loaded, and its first C# example is
-/// extracted and actually compiled.
+/// Loads the JSON document in README.md, and compiles its first C# example.
 /// </summary>
 /// <remarks>
-/// A getting-started example is the first code anyone runs, and a broken one costs more trust
-/// than a missing one. This one had a real defect when written — a pool filtered for commons in
-/// a set that had none, which fails at load — and nothing but running it would have said so.
-/// <para>
-/// Reading the document out of the README rather than duplicating it here is the point: a copy
-/// would drift, and the copy is not what anybody pastes.
-/// </para>
+/// These are the first code anyone tries, so they have to work. They are read out of the README,
+/// because a copy here could differ from what people paste.
 /// </remarks>
 public class ReadmeExampleTests
 {
     /// <remarks>
-    /// Compiled as a program with the SDK's implicit usings, which is what pasting it into a new
-    /// console project does.
+    /// Compiled as a program with the SDK's implicit usings, as if it were pasted into a new
+    /// console project.
     /// </remarks>
     [Fact]
     public void The_getting_started_example_compiles()
@@ -63,12 +57,12 @@ public class ReadmeExampleTests
         Assert.True(content.TryGetPack("Booster", out var pack));
         Assert.Equal(4, pack.Slots.Count);
 
-        // The variant the document declares was expanded into its own printing.
+        // The variant in the document became a printing of its own.
         Assert.True(content.Catalogue.TryGetCard(new CardId("mewtwo-foil"), out var foil));
         Assert.Equal("foil", foil.Variant!.Value.Value);
 
-        // The counter key the README shows is the one the pack actually declares, so a reader
-        // copying it into their storage validation gets the right answer.
+        // The pack uses the counter key that the README shows, so a reader can copy it into their
+        // own storage check.
         Assert.Equal(new[] { Key("mythic") }, pack.PityCounterKeys);
     }
 
@@ -93,13 +87,10 @@ public class ReadmeExampleTests
         var content = JsonContent.Read(ExtractJsonBlock());
         content.TryGetPack("Booster", out var pack);
 
-        // The comment in the README says "1 in 8 of this slot is a mythic". If that stops being
-        // true, the document is still valid and the prose is a lie — which this catches.
+        // The README says "1 in 8 of this slot is a mythic", so this checks that the text is true.
         //
-        // The claim is about the mythic *group*, not any one printing: the odds line filters for
-        // mythics, and the set has two of them once the foil is generated, so the 1-in-8 splits
-        // into 1-in-16 each. Asserting the group is what the sentence actually promises, and it
-        // keeps working when someone adds a third mythic.
+        // It checks the mythics as a group. There are two of them once the foil is generated, so
+        // each has 1 in 16.
         var chase = pack.Slots[3].Upgrade!.Pool;
 
         ulong mythicWeight = 0;
@@ -116,26 +107,21 @@ public class ReadmeExampleTests
     }
 
     /// <summary>
-    /// Every Fortuitous member the README's C# samples call still exists on the public API.
+    /// Every Fortuitous member that the README's C# samples call still exists in the public API.
     /// </summary>
     /// <remarks>
-    /// The JSON sample above is <i>run</i>; the C# samples cannot be, short of hosting a
-    /// compiler. What can be checked is the failure that actually happens: an API is renamed,
-    /// and the first code anybody pastes no longer compiles. So the samples are matched against
-    /// the approved public-API listing — the same file that makes an API change deliberate.
+    /// This catches a rename that would break the samples, by comparing them with the approved API
+    /// listing.
     /// <para>
-    /// Names that are not Fortuitous's are allowlisted rather than pattern-matched away, on the
-    /// same reasoning as <see cref="SelectionPathAuditTests"/>'s <c>foreach</c> allowlist: an
-    /// exclusion rule wide enough to cover every BCL call is wide enough to cover a renamed
-    /// <c>Fortuitous</c> one too. Adding a call to the README means adding it here, which is a
-    /// sentence of work and the reason the check keeps meaning something.
+    /// Names that are not Fortuitous's are listed one by one, because a pattern wide enough to
+    /// cover every .NET call could also hide a renamed Fortuitous one. If you add a call to the
+    /// README, add it here.
     /// </para>
     /// </remarks>
     [Fact]
     public void Every_api_the_readme_calls_still_exists()
     {
-        // Not Fortuitous's, and deliberately enumerated. `Save` and `collection` are the
-        // README's stand-ins for the reader's own code, which is the point they are making.
+        // Not Fortuitous's. `Save` and `collection` stand for the reader's own code.
         var notOurs = new HashSet<string>(StringComparer.Ordinal)
         {
             "Console", "WriteLine", "File", "ReadAllText", "Save", "Length",
@@ -186,7 +172,7 @@ public class ReadmeExampleTests
             ". Either the sample is stale, or the name belongs in this test's allowlist.");
     }
 
-    /// <summary>Strips line comments, so prose in a sample is not read as code.</summary>
+    /// <summary>Strips line comments, so that text in a sample is not read as code.</summary>
     private static string StripComments(string code) => Regex.Replace(code, "//[^\n]*", " ");
 
     /// <summary>Pulls the single ```jsonc block out of README.md.</summary>

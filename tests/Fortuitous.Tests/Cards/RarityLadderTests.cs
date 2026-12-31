@@ -43,12 +43,12 @@ public class RarityLadderTests
     [Fact]
     public void An_unranked_tier_never_satisfies_a_comparison_filter()
     {
-        // The deliberately conservative rule: a promo can never leak into a slot that did not
-        // name it explicitly. The accepted cost is that "anything good" silently excludes it.
+        // A promo can never reach a slot that did not name it. The cost is that "anything good"
+        // silently leaves it out.
         Assert.False(Ladder.IsAtLeast(new Rarity("promo"), new Rarity("common")));
         Assert.False(Ladder.IsAtLeast(new Rarity("promo"), new Rarity("mythic")));
 
-        // ...and it is equally excluded when used as the floor.
+        // It is left out in the same way when it is the minimum.
         Assert.False(Ladder.IsAtLeast(new Rarity("mythic"), new Rarity("promo")));
     }
 

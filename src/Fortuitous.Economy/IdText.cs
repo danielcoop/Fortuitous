@@ -1,5 +1,3 @@
-using System;
-
 namespace Fortuitous.Economy
 {
     internal static class IdText

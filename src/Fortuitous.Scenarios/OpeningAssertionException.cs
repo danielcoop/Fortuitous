@@ -1,5 +1,3 @@
-using System;
-
 namespace Fortuitous.Scenarios
 {
     /// <summary>

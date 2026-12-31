@@ -1,19 +1,15 @@
-using System.Collections.Generic;
-
 namespace Fortuitous.Examples.RealProduct;
 
 /// <summary>
 /// Prints the comparison between simulated rates and published odds.
 /// </summary>
 /// <remarks>
-/// Three verdicts, not two. A row is <c>ok</c> when the simulation lands inside tolerance of a
-/// published number, <c>OFF</c> when it does not, and <c>info</c> when there is no published
-/// number to compare against — which is a different thing from passing and should never be
-/// allowed to look like it.
+/// A row is <c>ok</c> when the simulation is within tolerance of a published number and <c>OFF</c>
+/// when it is not. It is <c>info</c> when there is no published number to compare with, which is
+/// not the same as passing.
 /// <para>
-/// Floating point is used freely here. This is measurement and presentation, downstream of every
-/// draw; the determinism rules govern the selection path, not the arithmetic used to describe
-/// what came out of it.
+/// Floating point is fine here, because it only measures cards that have already been drawn. The
+/// determinism rules cover selection.
 /// </para>
 /// </remarks>
 internal static class Report
@@ -72,16 +68,16 @@ internal static class Report
             "reported");
 
         Console.WriteLine();
-        Console.WriteLine("Where nothing is published — reported, not judged");
+        Console.WriteLine("For information only, because these are not checked");
         Console.WriteLine(new string('-', 78));
 
-        // Not a divergence: "1 traditional foil" names the wildcard slot, and the foil basic
-        // land is a separate published figure already checked above. Reported so the total is
-        // not mistaken for the slot.
+        // This is not a mismatch. "1 traditional foil" is about the wildcard slot, and the foil
+        // basic land has its own published figure, checked above. The total is shown so that nobody
+        // mistakes it for the slot.
         Info(
             "Foil printings per pack",
             $"{run.TotalFoils / (double)run.Packs:F4}",
-            "1 foil slot + 20% foil land — both published separately");
+            "1 foil slot + 20% foil land, both checked above");
 
         var averageRares = run.TotalRares / (double)run.Packs;
 
@@ -102,9 +98,8 @@ internal static class Report
         Console.WriteLine("  not the engine.");
         Console.WriteLine();
 
-        // Running the comparison backwards: the published average is a constraint, so it pins
-        // down the number Wizards did not print. Worth stating, because it turns an untestable
-        // row into a testable one for anyone modelling this product for real.
+        // Works backwards from the published average to the number that Wizards did not publish,
+        // for anyone who models this product.
         var uniformRareRate = UniformWildcardRareRate;
         var impliedRareRate = (PublishedOdds.AverageRaresPerPack - 1.0) / 2.0;
 
@@ -113,7 +108,7 @@ internal static class Report
         Console.WriteLine($"  draw makes it {uniformRareRate * 100:F1}%, so the real slots are weighted against rares.");
 
         Console.WriteLine();
-        Console.WriteLine("The structural property M5 could not reproduce");
+        Console.WriteLine("No repeated commons in a pack");
         Console.WriteLine(new string('-', 78));
 
         var duplicates = run.PacksWithDuplicateCommons / (double)run.Packs;
@@ -126,20 +121,15 @@ internal static class Report
         Console.WriteLine("  A real booster cannot deal the same common twice: commons come off a print");
         Console.WriteLine("  sheet, and duplicates occur only as manufacturing errors.");
         Console.WriteLine();
-        Console.WriteLine("  M5 measured 23.197% here, because slots draw independently by design");
-        Console.WriteLine("  (ARCHITECTURE 4.1) and 7 common slots over 81 commons is the birthday");
-        Console.WriteLine("  problem. That was the single largest behavioural gap M5 found, and it fired");
-        Console.WriteLine("  a trigger written down before the evidence arrived.");
-        Console.WriteLine();
-        Console.WriteLine("  M5.1 adopted the escape hatch 4.1 had specified and left unbuilt: the");
-        Console.WriteLine("  commons pool now sets withoutReplacement, and every published figure above");
-        Console.WriteLine("  still reproduces. The content changed; the engine's draw order did not.");
+        Console.WriteLine("  The common pool sets withoutReplacement, so one pack never repeats a common.");
+        Console.WriteLine("  Without that setting, 23.197% of packs would: slots draw independently");
+        Console.WriteLine("  (ARCHITECTURE 4.1), and there are 7 common slots over 81 commons.");
 
         Console.WriteLine();
         Console.WriteLine(new string('=', 78));
         Console.WriteLine(passed
             ? "All published figures reproduced within tolerance."
-            : "One or more rows diverge — see docs/M5-FINDINGS.md.");
+            : "One or more rows do not match. See docs/REAL-PRODUCT-VALIDATION.md.");
         Console.WriteLine();
 
         return passed;

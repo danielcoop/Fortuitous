@@ -5,15 +5,13 @@ using Fortuitous.Scenarios;
 namespace Fortuitous.Tests.Json;
 
 /// <summary>
-/// Upgrade chains through the content schema: the version-2 field, and what a version-1
-/// document is still allowed to say.
+/// Upgrade chains in the content schema: the field that version 2 added, and what a version 1
+/// document may still contain.
 /// </summary>
 /// <remarks>
-/// A document outlives the code that wrote it, so a new field is a schema change and not a
-/// quiet edit to a DTO (CONTRIBUTING, "Changing the content schema"). Version 2 adds one
-/// optional field and changes the meaning of nothing, which is why version 1 is still read
-/// rather than migrated — and why a version-1 document that <i>uses</i> the new field is
-/// refused, since it would load here and be silently misread by the build it claims to target.
+/// Version 2 added one optional field and changed nothing else, so version 1 is still read without
+/// migration. A version 1 document that <i>uses</i> the field is refused, because a build that
+/// reads only version 1 does not understand it. See "Changing the content schema" in CONTRIBUTING.
 /// </remarks>
 public class JsonMultiTierUpgradeTests
 {
@@ -45,10 +43,8 @@ public class JsonMultiTierUpgradeTests
     [Fact]
     public void A_version_one_document_may_not_use_a_nested_tier()
     {
-        // The version number is a claim about what a reader must understand. A document that
-        // outran its own claim would load correctly here and lose a whole tier of the pack on
-        // the version-1 build it says it targets — which is exactly the quiet wrongness the
-        // number exists to prevent.
+        // This document uses a field newer than the version it declares. A build that reads only
+        // version 1 does not understand that field.
         var json = Tiered.Replace("\"schemaVersion\": 2", "\"schemaVersion\": 1", StringComparison.Ordinal);
 
         var error = Assert.Throws<JsonContentException>(() => JsonContent.Read(json));
@@ -60,8 +56,7 @@ public class JsonMultiTierUpgradeTests
     [Fact]
     public void A_version_one_document_still_loads()
     {
-        // Version 2 changed the meaning of nothing in version 1, so refusing version 1 would
-        // invalidate every document already written and buy nothing.
+        // Version 2 changed nothing in version 1, so version 1 documents must keep loading.
         var loaded = JsonContent.Read(JsonContentSamples.GoldenEquivalent);
 
         Assert.True(loaded.TryGetPack("Alpha Booster", out var pack));
@@ -78,9 +73,8 @@ public class JsonMultiTierUpgradeTests
         original.TryGetPack("Tiered", out var first);
         reloaded.TryGetPack("Tiered", out var second);
 
-        // Every route through the chain, compared on cards and provenance. A writer that
-        // stopped at the first tier would produce a document that loads without complaint and
-        // opens differently, which is the failure round-tripping exists to catch.
+        // Compares every route through the chain. A writer that dropped the upper tiers would
+        // produce a document that loads and opens different packs.
         var scripts = new[]
         {
             new ulong[] { 3, 0 },
@@ -123,8 +117,7 @@ public class JsonMultiTierUpgradeTests
 
         var error = Assert.Throws<JsonContentException>(() => JsonContent.Read(json));
 
-        // Without the full path a document with several hundred slots is undebuggable, and a
-        // chain adds a level the path has to keep up with.
+        // A chain adds levels to the path, and the error must name all of them.
         Assert.Contains("packs[0].slots[0].upgrade.upgrade.pool", error.Message, StringComparison.Ordinal);
         Assert.Contains("'nope'", error.Message, StringComparison.Ordinal);
     }
@@ -132,8 +125,8 @@ public class JsonMultiTierUpgradeTests
     [Fact]
     public void A_domain_complaint_about_a_higher_tier_names_its_path()
     {
-        // A threshold of 1 is a domain rule, rejected by the same code that rejects it for
-        // code-first content. What the document layer adds is where in the file it is.
+        // The same code rejects a threshold of 1 for content written in C#. The document layer adds
+        // where in the file it is.
         var json = Tiered.Replace("\"threshold\": 3", "\"threshold\": 1", StringComparison.Ordinal);
 
         var error = Assert.Throws<JsonContentException>(() => JsonContent.Read(json));
@@ -153,7 +146,7 @@ public class JsonMultiTierUpgradeTests
     }
 
     /// <summary>
-    /// One slot, three tiers deep, each tier guaranteed — the product shape v1 could not author.
+    /// One slot with three tiers, and a guarantee on each upgrade.
     /// </summary>
     private const string Tiered = """
     {

@@ -6,17 +6,16 @@ using UnityEditor;
 using Debug = UnityEngine.Debug;
 
 /// <summary>
-/// Keeps <c>Assets/Plugins/Fortuitous</c> in step with the library source in this repository:
-/// when the DLLs are missing, or older than any source file, it runs <c>dotnet publish</c> and
-/// copies the result in. Unity does not read NuGet packages, so this is how the project gets the
-/// library.
+/// Keeps <c>Assets/Plugins/Fortuitous</c> in step with the library source in this repository: when
+/// the DLLs are missing, or older than any source file, it runs <c>dotnet publish</c> and copies
+/// the result in. Unity does not read NuGet packages, so this is how the project gets the library.
 /// </summary>
 /// <remarks>
-/// The game's assemblies compile only when <c>FORTUITOUS_PLUGINS</c> is defined, and this sets it once
-/// the DLLs are in place. On a fresh clone that means nothing fails to compile: this assembly, which
-/// references nothing of the game's, runs first, fetches the DLLs, sets the define, and Unity
-/// recompiles with the game included. Without the constraint the game scripts would fail for want
-/// of the DLLs, and Unity would stop before running anything that could fetch them.
+/// The game's assemblies compile only when <c>FORTUITOUS_PLUGINS</c> is defined, and this sets it
+/// once the DLLs are in place. On a fresh clone, this assembly compiles first because it uses none
+/// of the game's code. It fetches the DLLs and sets the define, and Unity then recompiles with the
+/// game included. Without the define, the game scripts would fail to compile, and Unity would never
+/// run the code that fetches the DLLs.
 /// </remarks>
 [InitializeOnLoad]
 public static class PluginSync

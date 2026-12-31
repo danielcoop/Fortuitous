@@ -1,5 +1,3 @@
-using System;
-
 namespace Fortuitous.Minting
 {
     internal static class Require

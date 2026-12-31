@@ -9,8 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Checked in rather than fetched: an example that needs the network to start is an
-         example that stops working the day the API changes. -->
+    <!-- Checked in, so that the example runs without the network and does not depend on
+         Scryfall's API. -->
     <Content Include="bloomburrow.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

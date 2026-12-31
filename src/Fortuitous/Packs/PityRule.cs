@@ -1,25 +1,21 @@
-using System;
-
 namespace Fortuitous.Packs
 {
     /// <summary>
-    /// Bad-luck protection for a slot upgrade: guarantee the upgrade once it has missed too
-    /// often in a row (ARCHITECTURE.md §4.2).
+    /// Bad-luck protection for a slot upgrade: guarantee the upgrade once it has missed too often
+    /// in a row (ARCHITECTURE.md §4.2).
     /// </summary>
     /// <remarks>
-    /// The rule is authored on the pack, because it is part of what the product promises. The
-    /// <b>counter</b> is not: it lives in the caller's storage and arrives on
-    /// <see cref="Fortuitous.Opening.OpeningContext"/>, so opening stays a pure function. Each opening reports the
-    /// updated counters on <see cref="Fortuitous.Opening.OpeningResult.UpdatedPityCounters"/> — persist those and
-    /// hand them back next time.
+    /// The rule is part of the pack. The <b>counter</b> is in your storage: pass it in on
+    /// <see cref="Fortuitous.Opening.OpeningContext"/>, save the updated value from
+    /// <see cref="Fortuitous.Opening.OpeningResult.UpdatedPityCounters"/>, and pass that in next
+    /// time.
     /// <para>
-    /// Counters are addressed by <see cref="CounterKey"/> rather than by slot, because a pack
-    /// can hold several slots sharing one guarantee, and because the counter outlives any
-    /// particular pack definition in the caller's storage.
+    /// A counter is named by <see cref="CounterKey"/> and not by slot, so several slots can share
+    /// one guarantee.
     /// </para>
     /// <para>
-    /// <b>Pity consumes no random draws.</b> The upgrade roll happens either way and is simply
-    /// overridden, which keeps the draw order in §5.3 rule 4 unchanged.
+    /// <b>Pity takes no random draws.</b> The upgrade roll happens either way, and pity overrides
+    /// it (§5.3 rule 4).
     /// </para>
     /// </remarks>
     public sealed class PityRule
@@ -50,14 +46,12 @@ namespace Fortuitous.Packs
         }
 
         /// <summary>
-        /// The counter this rule reads and advances, addressed by name rather than by slot.
+        /// The counter this rule reads and advances.
         /// </summary>
         /// <remarks>
-        /// Any text on purpose, so several slots and several products can deliberately share
-        /// one guarantee, and so a counter can outlive the pack definition in a caller's storage.
-        /// The cost is a silent failure mode — a key that does not match what was persisted reads
-        /// as zero misses forever — which is what
-        /// <see cref="PackDefinition.PityCounterKeys"/> exists to make checkable.
+        /// Several slots, or several packs, can share one guarantee by using the same key. A key
+        /// that does not match your storage always reads as zero misses, so check it with
+        /// <see cref="PackDefinition.PityCounterKeys"/>.
         /// </remarks>
         public PityCounterKey CounterKey { get; }
 

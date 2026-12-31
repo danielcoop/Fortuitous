@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using Fortuitous.Cards;
@@ -6,18 +5,16 @@ using Fortuitous.Collections;
 using Fortuitous.Opening;
 using Fortuitous.Packs;
 using Fortuitous.Randomness;
-using UnityEngine;
 
 namespace PackOpening
 {
     /// <summary>
-    /// Everything Fortuitous does in this example, kept apart from everything Unity draws.
+    /// Everything this example does with Fortuitous, kept apart from what Unity draws.
     /// </summary>
     /// <remarks>
-    /// The content is authored in code (<see cref="GameContent"/>). The player's collection and
-    /// pity counters live here, and every opening is <see cref="PackOpener.Open"/> with a fresh
-    /// generator from a shared <see cref="SeedSource"/>: the generator is per opening, the seed
-    /// source is what is shared.
+    /// The content is authored in code (<see cref="GameContent"/>). This holds the player's
+    /// collection and pity counters. Every opening is <see cref="PackOpener.Open"/> with a new
+    /// generator, seeded from one shared <see cref="SeedSource"/>.
     /// </remarks>
     public sealed class GameState : ICardCollection
     {
@@ -71,8 +68,8 @@ namespace PackOpening
         }
 
         /// <summary>
-        /// A presentation rank: the ladder's order, with the off-ladder "secret" tier on top.
-        /// Rarity is a label, not a probability, so how dramatic a tier looks is this game's call.
+        /// How dramatic a tier looks: the ladder's order, with the off-ladder "secret" tier on top.
+        /// This is the game's choice, because the library treats rarity as a label.
         /// </summary>
         public int Rank(Rarity rarity)
         {
@@ -219,7 +216,9 @@ namespace PackOpening
 
         public bool IsSecret => Rank >= 4;
 
-        /// <summary>Provenance in a sentence: which slot, and whether and how it upgraded.</summary>
+        /// <summary>
+        /// Where the card came from, in a sentence: which slot, and whether and how it upgraded.
+        /// </summary>
         public string Provenance()
         {
             var tier = Opened.UpgradeTier;

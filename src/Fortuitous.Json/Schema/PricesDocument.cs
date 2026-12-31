@@ -1,10 +1,9 @@
-using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
 namespace Fortuitous.Json
 {
     /// <summary>
-    /// The root of a price document. Internal and deliberately plain, for the reasons in
+    /// The root of a price document. Internal and unvalidated, for the reasons in
     /// <see cref="ContentDocument"/>.
     /// </summary>
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

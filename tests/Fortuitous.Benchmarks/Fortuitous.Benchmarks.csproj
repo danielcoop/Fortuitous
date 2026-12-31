@@ -6,7 +6,7 @@
     <RootNamespace>Fortuitous.Benchmarks</RootNamespace>
     <IsPackable>false</IsPackable>
 
-    <!-- BenchmarkDotNet refuses to measure a Debug build, and is right to. -->
+    <!-- BenchmarkDotNet refuses to measure a Debug build. -->
     <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
   </PropertyGroup>
 

@@ -1,0 +1,57 @@
+name: Bug report
+description: Something does not work the way the documentation says it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Two things look like bugs and are not:
+        - **A pack can contain the same card twice**, unless its pool uses `WithoutReplacement()`.
+        - **The same seed can open a different pack** if the player's collection, the pity counters or the content changed.
+
+        [Things that will surprise you](https://github.com/danielcoop/Fortuitous/blob/main/docs/GETTING-STARTED.md#8-things-that-will-surprise-you) has more.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Say what you expected as well. Include the full error message if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Code that shows it
+      description: The smallest example you can make. For a wrong card, include the seed, the pack definition and the replay record.
+      render: csharp
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      multiple: true
+      options:
+        - Fortuitous
+        - Fortuitous.Economy
+        - Fortuitous.Generators
+        - Fortuitous.Json
+        - Fortuitous.Minting
+        - Fortuitous.Scenarios
+        - Fortuitous.Storage
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: 1.0.0-rc.3
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Where it runs
+      description: .NET version and operating system. For Unity, the editor version, scripting backend and stripping level. For Storage, the database.
+      placeholder: .NET 10 on Windows 11, or Unity 6 with IL2CPP on Android
+    validations:
+      required: true

@@ -26,8 +26,7 @@ dotnet run --project examples/01-hello-pack
 | 14 | [`14-numbered-copies`](14-numbered-copies) | Ignis #1 of 3: selling out, a request sent twice, and numbering without a database |
 | 15 | [`15-paying-for-packs`](15-paying-for-packs) | `Fortuitous.Economy`: free packs on a timer, two currencies, bundles, prices in JSON, and a history |
 
-01 through 08, and 13 through 15, print and exit, so they are also readable as output. 09 is interactive. 10 runs a
-simulation and takes a minute. 11 is a web app. 12 is a Unity project, not a `dotnet` project:
+01 through 08, and 13 through 15, print and exit, so they are also readable as output. 09 is interactive. 10 runs a simulation and takes a few seconds. 11 is a web app. 12 is a Unity project, not a `dotnet` project:
 it needs the Unity editor, and is not in the solution.
 
 ---
@@ -198,8 +197,7 @@ and `GetOwned` would be a single `WHERE card_id IN (...)`.
 
 ## 10 — Real product validation
 
-The M5 validation milestone: a **real product, modelled end to end and checked against its
-publisher's own published odds**.
+A **real product, modelled end to end and checked against its publisher's own published odds**.
 
 ```
 dotnet run --project examples/10-real-product-validation              # 200,000 packs
@@ -223,15 +221,12 @@ and the wildcard slot rarity split is **not published anywhere** — so the simu
 it predicts under a stated assumption, and infers what the real number must be for the published
 average to hold.
 
-**What it found.** Every published figure reproduces within tolerance. One structural property did
-not: a real booster cannot deal the same common twice, and Fortuitous — where slots are
-independent by design — produced one in **23.2% of packs**. That fired a trigger written down in
-ARCHITECTURE §4.1 long before the evidence existed, and the escape hatch it named was adopted;
-the rate is now 0.000% with every published figure still reproduced.
+**What it shows.** Every published figure reproduces within tolerance. The commons are drawn without
+replacement, because a real booster cannot contain the same common twice; without that, 23.2% of these
+packs would.
 
-Full write-up, including two places the filter API could not express a real product and one
-divergence that turned out to be the validator's own fault:
-**[docs/M5-FINDINGS.md](../docs/M5-FINDINGS.md)**.
+The results, and what a real product needs from its content, are in
+**[docs/REAL-PRODUCT-VALIDATION.md](../docs/REAL-PRODUCT-VALIDATION.md)**.
 
 ### Regenerating the content
 
@@ -242,11 +237,10 @@ stops working the day the API changes. To rebuild it from Scryfall:
 cd examples/10-real-product-validation && python import-scryfall.py
 ```
 
-The importer makes two decisions worth knowing about, both explained in its header and in the
-findings: basic lands are **relabelled** from Scryfall's `common` to `land` (the printed rarity
+The importer makes two decisions worth knowing about, both explained in its header: basic lands are **relabelled** from Scryfall's `common` to `land` (the printed rarity
 and the rarity a pack slot needs are not the same thing), and every pool is written as an
-**explicit entry list** rather than a filter, because a generated foil inherits its base card's
-rarity and the filter would otherwise reach it.
+**explicit entry list** rather than a filter. A filter works too, as long as it says
+`WithoutVariant()`: a generated foil inherits its base card's rarity.
 
 ## 11 — Blazor pack opening
 

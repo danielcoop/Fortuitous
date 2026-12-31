@@ -1,4 +1,3 @@
-using System;
 using Fortuitous.Cards;
 
 namespace Fortuitous.Packs
@@ -7,9 +6,8 @@ namespace Fortuitous.Packs
     /// One printing in a pool, with its integer draw weight.
     /// </summary>
     /// <remarks>
-    /// Read from <see cref="CardPool.Entries"/>. Construction is internal because the only place
-    /// an entry can go is a pool, and pools are built by <see cref="CardPoolBuilder"/> against a
-    /// validated <see cref="Catalogue"/>.
+    /// Read these from <see cref="CardPool.Entries"/>. Only <see cref="CardPoolBuilder"/> creates
+    /// them, from a validated <see cref="Catalogue"/>.
     /// </remarks>
     public readonly struct PoolEntry
     {

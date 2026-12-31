@@ -1,35 +1,29 @@
-using Fortuitous.Tests.Json;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
-using System.Runtime.CompilerServices;
-using System.Text.RegularExpressions;
 using System.Runtime.Versioning;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using System.Text.RegularExpressions;
+using Fortuitous.Tests.Json;
 
 namespace Fortuitous.Tests.Guards;
 
 /// <summary>
-/// Guards the platform commitment that shaped the whole library: Unity and Godot must be able
-/// to consume it (ARCHITECTURE.md §9).
+/// Checks that Unity and Godot can load the packages (ARCHITECTURE.md §9).
 /// </summary>
 /// <remarks>
-/// Core targets <c>netstandard2.1</c> instead of <c>net10.0</c>, and pays for it — no
-/// <c>Guid.CreateVersion7()</c>, no <c>Random.Shared</c>, no generic math, no modern BCL
-/// performance work. That price only buys something if the assemblies actually stay consumable,
-/// and nothing in a <c>net10.0</c> test suite notices when they stop.
+/// The packages a game loads target <c>netstandard2.1</c>, and nothing else in this <c>net10.0</c>
+/// suite would notice if they stopped working there.
 /// <para>
-/// The compile-time half of this lives in <c>tests/Fortuitous.Consumer.NetStandard21</c>, a
-/// <c>netstandard2.1</c> library at <c>LangVersion 8.0</c> that calls the whole public API. The
-/// test project references it, so it is built on every test run rather than only when somebody
-/// remembers. This file is the runtime half.
+/// <c>tests/Fortuitous.Consumer.NetStandard21</c> does the compile-time half. It is a
+/// <c>netstandard2.1</c> library at <c>LangVersion 8.0</c> that calls the whole public API, and
+/// this project references it, so every test run builds it. This file is the runtime half.
 /// </para>
 /// <para>
-/// Neither half runs the actual game engines — those need licensed editors and device builds.
-/// What can be checked here is every precondition they impose; <c>docs/PLATFORMS.md</c> records
-/// the manual verification that cannot be.
+/// Neither half runs a game engine, which needs an editor and a device build.
+/// <c>docs/PLATFORMS.md</c> records those checks, which are manual.
 /// </para>
 /// </remarks>
 public class PlatformConsumptionTests
@@ -44,8 +38,8 @@ public class PlatformConsumptionTests
     };
 
     /// <summary>
-    /// The floor, asserted rather than assumed. Unity 6's CoreCLR work is still landing, and a
-    /// retarget to <c>net8.0</c> would look harmless in CI while excluding the primary audience.
+    /// The packages still target the framework that Unity needs. A move to <c>net8.0</c> would pass
+    /// every other test and shut Unity out.
     /// </summary>
     [Theory]
     [MemberData(nameof(ShippedAssemblies))]
@@ -60,12 +54,11 @@ public class PlatformConsumptionTests
 
     /// <summary>
     /// A shipped assembly may reference the .NET Standard facade, its own siblings, and
-    /// <c>System.Text.Json</c> — nothing else.
+    /// <c>System.Text.Json</c>, but nothing else.
     /// </summary>
     /// <remarks>
-    /// A dependency picked up by accident is how a package stops being consumable without
-    /// anybody changing its target framework: the assembly still says <c>netstandard2.1</c>, and
-    /// it fails to load on the device.
+    /// With one more dependency, an assembly could still say <c>netstandard2.1</c> and fail to load
+    /// on a device.
     /// </remarks>
     [Theory]
     [MemberData(nameof(ShippedAssemblies))]
@@ -76,7 +69,7 @@ public class PlatformConsumptionTests
             "netstandard",
             "System.Text.Json",
 
-            // A transitive dependency of System.Text.Json on this profile, not one of ours.
+            // A transitive dependency of System.Text.Json on this profile.
             "System.Text.Encodings.Web",
             "Fortuitous",
             "Fortuitous.Economy",
@@ -95,13 +88,11 @@ public class PlatformConsumptionTests
     }
 
     /// <summary>
-    /// The compile-time smoke test is wired into the build, not merely present in the tree.
+    /// The <c>netstandard2.1</c> consumer is part of the build.
     /// </summary>
     /// <remarks>
-    /// Nearly circular by design: that this type resolves at all means the
-    /// <c>netstandard2.1</c> consumer compiled, which is the assertion that project makes. What
-    /// this adds is that removing the project reference — the one change that would silently
-    /// retire the check — fails the suite instead of passing quietly.
+    /// If this type exists, the consumer compiled. The test is here so that removing the project
+    /// reference, which would silently drop that check, fails the suite.
     /// </remarks>
     [Fact]
     public void The_netstandard21_consumer_is_built_alongside_the_tests()
@@ -116,8 +107,7 @@ public class PlatformConsumptionTests
     /// The consumer uses every public type, so "compiles against the whole public API" stays true.
     /// </summary>
     /// <remarks>
-    /// It reached 22 of 50 types when somebody first counted, while CONTRIBUTING claimed all of
-    /// them. A new public type fails here until <c>GameIntegration</c> uses it.
+    /// A new public type fails here until <c>GameIntegration</c> uses it.
     /// </remarks>
     [Fact]
     public void The_netstandard21_consumer_uses_every_public_type()
@@ -141,20 +131,16 @@ public class PlatformConsumptionTests
     }
 
     /// <summary>
-    /// Serialization resolves entirely through the source-generated context.
+    /// Serialization goes entirely through the source-generated context.
     /// </summary>
     /// <remarks>
-    /// This is the one §9 requirement whose failure is invisible until a device build: IL2CPP
-    /// and Godot's AOT export strip the metadata reflection-based serialization needs, so a
-    /// reflection fallback works in the editor and throws on the phone. M4 verified this by
-    /// inspection; inspection is a fact about the day it happened, and by M6 it had stopped
-    /// being true — <c>TypeInfoResolver = Default</c> in a static initializer read the
-    /// generator's own lazy <c>Default</c> before it existed, so the resolver was null and
-    /// <c>System.Text.Json</c> quietly substituted the reflection one. Every test passed.
+    /// A failure here would otherwise show only in a device build: IL2CPP and Godot's AOT export
+    /// strip the metadata that reflection needs, so reflection works in the editor and throws on a
+    /// phone (§9).
     /// <para>
-    /// So the check is made <b>after real work</b>, through the public entry point, against the
-    /// resolver the serializer actually settled on. Inspecting a configured options object
-    /// proves nothing: the substitution happens on first use, not at configuration.
+    /// The check runs <b>after a real read</b>, through the public entry point. If a context's
+    /// resolver is null, <c>System.Text.Json</c> switches to reflection on first use, so looking at
+    /// the options before then proves nothing.
     /// </para>
     /// </remarks>
     [Fact]
@@ -172,19 +158,17 @@ public class PlatformConsumptionTests
 
         foreach (var resolver in Resolvers(context.Options))
         {
-            // DefaultJsonTypeInfoResolver is the reflection-based one. Its presence anywhere in
-            // the chain — alone or combined — is the failure this test exists for.
+            // DefaultJsonTypeInfoResolver is the one that uses reflection. It must not appear
+            // anywhere in the chain.
             Assert.IsNotType<DefaultJsonTypeInfoResolver>(resolver);
             Assert.IsAssignableFrom<JsonSerializerContext>(resolver);
         }
 
-        // A generated context resolves itself. An empty chain would mean the serializer had
-        // nowhere to look, which cannot be true given the read above succeeded — so this
-        // guards against the assertion loop above being vacuous.
+        // Makes sure that there was at least one resolver for the loop above to check.
         Assert.NotEmpty(Resolvers(context.Options));
 
-        // The settings the loader depends on must survive the move onto the attribute: content
-        // documents are hand-authored, and both of these are why a commented one loads.
+        // People write content documents by hand, and a commented one loads only with both of these
+        // settings.
         Assert.Equal(JsonCommentHandling.Skip, context.Options.ReadCommentHandling);
         Assert.True(context.Options.AllowTrailingCommas);
         Assert.True(context.Options.WriteIndented);
@@ -194,15 +178,11 @@ public class PlatformConsumptionTests
     /// <c>Fortuitous.Json</c> builds no <c>JsonSerializerOptions</c> of its own.
     /// </summary>
     /// <remarks>
-    /// A source audit rather than a reflection check, because the reflective view cannot tell a
-    /// hand-written options object from the template the generator emits for its own use — and
-    /// it was the hand-written one that broke. Every serializer setting belongs on
-    /// <c>[JsonSourceGenerationOptions]</c>, where the generator wires the resolver itself and
-    /// no initialization order exists to get wrong.
+    /// This reads the source, because at runtime a hand-written options object looks the same as
+    /// the one the generator writes. Every serializer setting belongs on
+    /// <c>[JsonSourceGenerationOptions]</c>, where the generator sets up the resolver itself.
     /// <para>
-    /// The same posture as <see cref="SelectionPathAuditTests"/>: a rule that would otherwise be
-    /// remembered is read off the source on every build. Comments are stripped first, since this
-    /// file's own explanation names the thing it forbids.
+    /// Comments are removed first, because some of them name the type that is forbidden.
     /// </para>
     /// </remarks>
     [Fact]
@@ -255,7 +235,7 @@ public class PlatformConsumptionTests
                 && type.Name.EndsWith("Document", StringComparison.Ordinal))
             .ToList();
 
-        // If this ever finds nothing, the naming convention moved and the test stopped testing.
+        // If this finds nothing, the naming convention changed and the test is checking nothing.
         Assert.NotEmpty(schemaTypes);
 
         foreach (var type in schemaTypes)
@@ -267,7 +247,9 @@ public class PlatformConsumptionTests
         }
     }
 
-    /// <summary>Strips line and block comments, so prose about a rule is not mistaken for it.</summary>
+    /// <summary>
+    /// Strips line and block comments, so that text about a rule does not trip it.
+    /// </summary>
     private static string WithoutComments(string source)
     {
         var stripped = Regex.Replace(source, @"/\*.*?\*/", " ", RegexOptions.Singleline);

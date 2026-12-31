@@ -1,17 +1,14 @@
 <#
 .SYNOPSIS
-    Reads a Cobertura report and fails if Fortuitous, Fortuitous.Economy, Fortuitous.Json, Fortuitous.Minting or Fortuitous.Storage has slipped below its
-    coverage floor.
+    Fails if the coverage of Fortuitous, Fortuitous.Economy, Fortuitous.Json, Fortuitous.Minting
+    or Fortuitous.Storage has dropped below its minimum.
 
 .DESCRIPTION
-    A ratchet against regression, not an aspiration. See docs/COVERAGE.md for why the floors sit
-    where they do and for what these numbers cannot tell you.
+    Reads the newest Cobertura report. docs/COVERAGE.md says how the minimums were chosen and what
+    these numbers cannot tell you.
 
-    It also fails when an expected assembly is *absent* from the report. That is the failure this
-    check most needs to catch: a filter typo in coverage.runsettings, a renamed assembly, or a
-    collector that silently produced nothing would otherwise leave a report containing no rows to
-    fall below any threshold — and a green tick meaning "we measured nothing". The same argument
-    SelectionPathAuditTests makes with The_audit_actually_reads_something.
+    It also fails when an expected assembly is *missing* from the report. A typo in
+    coverage.runsettings or a renamed assembly would otherwise pass, because nothing was measured.
 
 .PARAMETER ResultsDirectory
     Directory searched recursively for coverage.cobertura.xml. Defaults to TestResults.
@@ -34,9 +31,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# The assemblies coverage is required to cover. Adding one here without adding it to
-# coverage.runsettings' Include filter makes this script fail, which is the intended direction:
-# the list of things we promise to measure should be hard to shrink by accident.
+# The assemblies that must be measured. Each one also has to be in the Include filter in
+# coverage.runsettings, or this script fails.
 $required = @('Fortuitous', 'Fortuitous.Economy', 'Fortuitous.Json', 'Fortuitous.Minting', 'Fortuitous.Storage')
 
 if (-not (Test-Path $ResultsDirectory)) {
@@ -53,7 +49,7 @@ if ($reports.Count -eq 0) {
     exit 1
 }
 
-# Newest wins: a stale report from an earlier run must never be what the gate reads.
+# Read the newest one, because a report from an earlier run may still be there.
 $report = $reports | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
 Write-Host "Reading $($report.FullName)"
 Write-Host ""
@@ -96,8 +92,8 @@ foreach ($name in $required) {
     }
 }
 
-# Anything measured that nobody asked for means the Include filter has widened silently - worth
-# saying out loud, but not worth failing over.
+# An assembly that is not on the list means that the Include filter is too wide. Report it, but do
+# not fail.
 foreach ($name in $measured.Keys) {
     if ($required -notcontains $name) {
         Write-Host ("note: '{0}' was measured but is not on the required list." -f $name) -ForegroundColor Yellow

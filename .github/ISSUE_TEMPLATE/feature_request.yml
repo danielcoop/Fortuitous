@@ -1,0 +1,25 @@
+name: Feature request
+description: Something you need that Fortuitous does not do
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Some things are left out on purpose. The [roadmap](https://github.com/danielcoop/Fortuitous/blob/main/docs/ROADMAP.md) and the [architecture](https://github.com/danielcoop/Fortuitous/blob/main/docs/ARCHITECTURE.md) say which, and why. If you need one of them, ask anyway: a real use is often what a decision is waiting for.
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: Describe the game or product, and what you cannot do today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: An example of the code or JSON you would like to write is useful. Leave this empty if you are not sure.
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What do you do now?
+      description: Any workaround you have, and what is wrong with it.

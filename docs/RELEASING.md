@@ -1,20 +1,15 @@
 # Release checklist
 
-The rules a version number must obey are in [VERSIONING.md](VERSIONING.md). This is the sequence for
-getting one out. Every step here exists because skipping it produced, or would produce, a specific
-defect — the reasons are attached rather than assumed.
+The rules a version number must obey are in [VERSIONING.md](VERSIONING.md). These are the steps for
+releasing one, with the reason for each.
 
 ---
 
 ## 1. The tree must be committed before anything is packed
 
-**This is not housekeeping; it is a correctness step.** `PublishRepositoryUrl` puts the repository
-URL *and the current commit SHA* into every package, and Source Link uses that SHA to send a
-debugger to the source. Packing a dirty tree produces a package whose nuspec claims a commit that
-does not contain the code inside it — so stepping into it lands on the wrong source, silently.
-
-For a library whose whole proposition is "same inputs, same output", shipping an artefact that
-misreports its own provenance is the worst possible first impression.
+`PublishRepositoryUrl` puts the repository URL *and the current commit SHA* into every package, and
+Source Link uses that SHA to send a debugger to the source. Packing a dirty tree produces a package that
+names a commit without the code inside it, so a debugger silently shows the wrong source.
 
 ```
 git status --short          # must be empty
@@ -39,12 +34,12 @@ pwsh ./scripts/Check-Coverage.ps1
 ```
 
 CI gates this, so a release built from a green commit has already passed it. Run it anyway before a
-release: the check also fails when an assembly is *absent* from the report, which is how a renamed
-package or a broken filter would otherwise ship as a silent green. See [COVERAGE.md](COVERAGE.md).
+release: it also fails when an assembly is *missing* from the report, which catches a renamed package or
+a broken filter. See [COVERAGE.md](COVERAGE.md).
 
 ## 3. Read the two diffs that decide the version number
 
-Neither of these is a test to fix. Each is a question to answer.
+If either diff shows a change, decide what it means before you touch the tests.
 
 ```
 git diff tests/Fortuitous.Tests/PublicApi/    # the breaking-change detector
@@ -61,8 +56,7 @@ git diff tests/Fortuitous.Tests/Golden/       # the determinism detector
 
 ## 4. Update the changelog before tagging, not after
 
-[CHANGELOG.md](../CHANGELOG.md) gets the version, the date, and — if the algorithm moved — that fact
-in its first line. Change `unreleased` to the release date.
+[CHANGELOG.md](../CHANGELOG.md) gets the version and the date. If the algorithm changed, say so in the first line. Change `unreleased` to the release date.
 
 ## 5. Rehearse
 
@@ -78,9 +72,9 @@ paths, which is what makes two builds of one commit byte-identical), and then
 `scripts/Check-Packages.ps1` confirms, for each of the six runtime packages:
 
 - the assembly and its **XML docs** under `lib/netstandard2.1/` (`lib/net10.0/`
-  for `Fortuitous.Storage`). `GenerateDocumentationFile` has
-  produced them since M6, which is not the same as shipping them
-- `README.md`, so the NuGet listing is not blank
+  for `Fortuitous.Storage`). Building
+  them is not the same as shipping them
+- `README.md` and `icon.png`, for the NuGet listing
 - a matching `.snupkg` containing the pdb
 - the version, and the commit it was built from
 
@@ -106,8 +100,8 @@ The workflow refuses a tag that does not match the version in `Directory.Build.p
 ## 7. Approve
 
 Open the run on GitHub, choose **Review deployments**, tick `nuget` and approve. The packages that
-were checked are the ones pushed, `Fortuitous` first, because the others depend on it,
-and `Minting` and `Economy` before `Storage`.
+were checked are the ones pushed, each after the ones it
+depends on: `Fortuitous` first, `Economy` before `Json`, and `Minting` and `Economy` before `Storage`.
 
 **A pushed version is permanent.** NuGet allows unlisting, never deletion or replacement. There is
 no fixing a bad package by pushing the same number again. If only some of the seven were pushed,
@@ -139,13 +133,13 @@ needs three things to exist:
 
 ## Before the prerelease becomes 1.0.0
 
-Two things block the plain `1.0.0`, and neither can be checked by CI. Both are recorded in
-[PLATFORMS.md](PLATFORMS.md):
+CI cannot check these:
 
-- **A Unity IL2CPP device build**, exercising content loading: `platforms/unity-smoke/Run-UnitySmoke.ps1`.
-  The M4-to-M6 serialization regression passed every test and every round trip on this machine, and
-  would have failed on the first device build. Passed 2026-12-14 on Windows x64; rerun it on the
-  release commit.
+- **Somebody outside this repository has used the library.** Nobody has yet.
+- **The generator loads in a Unity editor** ([CONSTANTS.md](CONSTANTS.md)). Not yet tried.
+- **The Unity example works as an IL2CPP build of the release commit:**
+  `examples/12-unity-pack-opening/Build.ps1 -Run`. It does not load JSON, which last passed in IL2CPP on
+  2026-12-14 ([PLATFORMS.md](PLATFORMS.md)). Check that again if `Fortuitous.Json` has changed how it
+  serializes.
 
-The ARM64 half of the CI matrix is a third item worth confirming has actually run green on the
-release commit rather than merely being configured.
+Also confirm that the ARM64 jobs passed on the release commit.

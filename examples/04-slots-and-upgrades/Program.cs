@@ -5,10 +5,10 @@ using Fortuitous.Packs;
 using Fortuitous.Randomness;
 
 // ---------------------------------------------------------------------------------------------
-// 04 — Slots, upgrades and bad-luck protection
+// 04: Slots, upgrades and bad-luck protection
 //
-// Covers: slots and their pools, single and MULTI-TIER upgrades, a pity rule per tier, the
-// counters a pack declares, and how provenance reports which tier produced a card.
+// Covers: slots and their pools, single and MULTI-TIER upgrades, a pity rule per tier, the counters
+// a pack declares, and how provenance reports which tier produced a card.
 // ---------------------------------------------------------------------------------------------
 
 var catalogue = new CatalogueBuilder()
@@ -24,8 +24,8 @@ var catalogue = new CatalogueBuilder()
         .AddCard(new("ember-030"), "Ignis, the First Flame", Tiers.Mythic)
         .AddCard(new("ember-031"), "Vaultwarden", Tiers.Mythic)
 
-        // A "secret" tier, deliberately off the rarity ladder: in real products it is a
-        // marketing tier rather than a rank, and nothing should reach it by comparison.
+        // A "secret" tier, off the rarity ladder: in real products it is a marketing tier and not a
+        // rank, so no comparison filter should match it.
         .AddCard(new("ember-090"), "Ignis, Unbound", Tiers.Secret)
         .AddCard(new("ember-091"), "Vaultwarden, Unsealed", Tiers.Secret))
     .Build();
@@ -41,7 +41,7 @@ var secrets = builder.Pool("secrets", emberfall.Rarity(Tiers.Secret));
 
 Section("One slot, one upgrade: the two-way branch");
 
-// "The rare slot becomes a mythic 1 in 4" — an exact integer ratio, never a float.
+// "The rare slot becomes a mythic 1 in 4", as an exact integer ratio.
 var simple = new SlotUpgrade(1, 4, mythics);
 Console.WriteLine($"  {simple}");
 Console.WriteLine($"    numerator {simple.Numerator}, denominator {simple.Denominator}, " +
@@ -49,8 +49,8 @@ Console.WriteLine($"    numerator {simple.Numerator}, denominator {simple.Denomi
 
 Section("Bad-luck protection, on the upgrade that needs guaranteeing");
 
-// The RULE is authored on the pack, because it is part of what the product promises. The
-// COUNTER is not: it lives in your storage, arrives on the context, and leaves on the result.
+// The RULE is authored on the pack, because it is part of what the product promises. The COUNTER is
+// in your storage: it arrives on the context and leaves on the result.
 var guaranteed = new SlotUpgrade(1, 4, mythics, new PityRule(Pity.Mythic, threshold: 5));
 Console.WriteLine($"  {guaranteed}");
 Console.WriteLine("    A threshold of 5 means at most four consecutive misses; the fifth attempt");
@@ -58,9 +58,8 @@ Console.WriteLine("    is forced. Thresholds count ATTEMPTS at the rule, not pac
 
 Section("Upgrades chain: rare -> mythic -> secret, a guarantee on each tier");
 
-// Each tier's odds are stated RELATIVE TO THE TIER BELOW, which is how a published odds sheet
-// reads: "1 in 3" here means one in three mythics, not one in three packs. That relativity is
-// exactly what a flat list of tiers could not express unambiguously.
+// Each tier's odds are RELATIVE TO THE TIER BELOW, as on a published odds sheet: "1 in 3" here
+// means one in three mythics, not one in three packs.
 var secretTier = new SlotUpgrade(1, 3, secrets, new PityRule(Pity.Secret, threshold: 4), null);
 var mythicTier = new SlotUpgrade(1, 4, mythics, new PityRule(Pity.Mythic, threshold: 5), secretTier);
 
@@ -85,10 +84,9 @@ for (var i = 0; i < pack.Slots.Count; i++)
 
 Section("A pack declares the counter keys it advances");
 
-// Validate these against your storage at load time. A key that does not match what you
-// persisted reads as zero misses forever — a guarantee that never arrives, which is
-// indistinguishable from bad luck. Core cannot catch it for you: an absent counter is exactly
-// what a new player looks like, so it can never be treated as an error.
+// Check these against your storage at load time. A key that does not match what you stored always
+// reads as zero misses, so the guarantee never arrives. Core cannot catch that for you, because a
+// new player has no counters either.
 Console.WriteLine($"  PityCounterKeys: {string.Join(", ", pack.PityCounterKeys)}");
 Console.WriteLine();
 Console.WriteLine("  Both tiers are listed. A chain-blind consumer check would validate half the");
@@ -96,8 +94,8 @@ Console.WriteLine("  keys and pass, while the deeper guarantee silently never fi
 
 Section("Opening a box, carrying the counters forward");
 
-// The engine keeps NOTHING between openings. Each result hands back the updated counters and
-// the next opening passes them in; ignore them and the guarantee is frozen at its first attempt.
+// The engine keeps NOTHING between openings. Each result returns the updated counters, and you pass
+// them to the next opening. If you do not, every opening counts as the first attempt.
 var counters = PityCounters.None;
 var random = new Xoshiro256StarStar(seed: 20260831);
 
@@ -134,8 +132,7 @@ Section("What provenance says about a card");
 
 var sample = PackOpener.Open(pack, OpeningContext.Empty, new Xoshiro256StarStar(seed: 7));
 
-// The first slot (nothing fired) and the rare slot (something did) are the contrast; the
-// middle three say the same thing as the first.
+// The first slot, where nothing fired, and the rare slot, where something did.
 foreach (OpenedCard opened in new[] { sample.Cards[0], sample.Cards[4] })
 {
     Console.WriteLine($"  slot {opened.SlotIndex} '{opened.SlotName}' -> pool '{opened.PoolName}'");
@@ -153,9 +150,9 @@ Console.WriteLine("  what lets a product tell a mythic pull from a secret one in
 
 Section("Rules an upgrade chain refuses to break");
 
-// Two tiers of one chain cannot share a counter: the lower tier firing zeroes it, and the tier
-// above writes it again inside the same slot resolution, so it would record neither tier's
-// misses. Knowable when the pack is built, therefore reported when the pack is built.
+// Two tiers of one chain cannot share a counter. When the lower tier fires it resets the counter,
+// and the tier above then writes it again, so it would record neither tier's misses. This is
+// reported when the pack is built.
 try
 {
     _ = new SlotUpgrade(
@@ -173,8 +170,7 @@ catch (ArgumentException error)
 
 Console.WriteLine();
 
-// Sharing a key between separate SLOTS is deliberate and stays legal: several slots may
-// advance one guarantee.
+// Separate SLOTS may share a key: several slots may advance one guarantee.
 var shared = new PityRule(Pity.AnyMythic, threshold: 6);
 var twoSlots = new PackDefinitionBuilder(catalogue, "Two chances")
     .AddSlot("rare a", rares, new SlotUpgrade(1, 4, mythics, shared))
@@ -220,7 +216,7 @@ static string Counters(PityCounters counters)
         return "(none)";
     }
 
-    // Keys come back ordinally sorted, so this line is stable across machines.
+    // Keys come back sorted ordinally, so this line is the same on every machine.
     return string.Join("  ", counters.Keys.Select(k => $"{k}={counters.MissesFor(k)}"));
 }
 

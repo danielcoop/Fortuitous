@@ -5,7 +5,7 @@ into a typed constant. You stop writing ids by hand, autocomplete lists your car
 card from the document breaks the build at every line that still mentions it.
 
 The value types on their own stop you passing a set id where a rarity belongs. They cannot stop you
-misspelling one: `new Rarity("mythc")` is a perfectly valid rarity. This is the part that does.
+misspelling one: `new Rarity("mythc")` is a valid rarity. A generated constant can.
 
 ## Setting it up
 

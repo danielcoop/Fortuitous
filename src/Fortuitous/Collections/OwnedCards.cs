@@ -1,19 +1,16 @@
-using System;
-using System.Collections.Generic;
 using Fortuitous.Cards;
 
 namespace Fortuitous.Collections
 {
     /// <summary>
-    /// The answer to one bulk ownership question: how many of these printings the player holds.
+    /// How many copies of each requested printing the player holds.
     /// </summary>
     /// <remarks>
-    /// A snapshot, not a live view. It answers only about the ids that were asked for; anything
-    /// else reads as unowned.
+    /// A snapshot. It covers only the ids that were asked for; any other id reads as unowned.
     /// <para>
-    /// The dictionary inside is for <b>lookup only</b> and is never enumerated. Selection walks
-    /// the pool's ordered entries and asks this type about each one, so no unordered iteration
-    /// reaches the determinism-critical path (§5.3).
+    /// The dictionary inside is for <b>lookup only</b> and is never enumerated. Selection walks the
+    /// pool's entries in order and looks each one up here, so dictionary order never affects a
+    /// result (§5.3).
     /// </para>
     /// </remarks>
     public sealed class OwnedCards

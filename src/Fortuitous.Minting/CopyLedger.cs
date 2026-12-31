@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Fortuitous.Cards;
 using Fortuitous.Opening;
 using Fortuitous.Randomness;
@@ -11,13 +8,13 @@ namespace Fortuitous.Minting
     /// Every numbered copy issued so far, and so which numbers are left.
     /// </summary>
     /// <remarks>
-    /// Immutable, like everything else an opening touches: <see cref="Mint"/> returns a new ledger, so
-    /// a refused opening changes nothing. To keep one between sessions, store <see cref="Copies"/> and
-    /// rebuild it with <see cref="From"/>.
+    /// Immutable: <see cref="Mint"/> returns a new ledger, so a refused opening changes nothing. To
+    /// keep one between sessions, store <see cref="Copies"/> and rebuild it with
+    /// <see cref="From"/>.
     /// <para>
-    /// <b>It can only count what it has seen.</b> One in each player's own save file means "500" per
-    /// save, not 500 in the world. For that, players must share a database: use <c>CopyStore</c> in
-    /// <c>Fortuitous.Storage</c>.
+    /// <b>It can only count what it has seen.</b> One in each player's own save file means "500"
+    /// per save, not 500 in the world. For that, players must share a database: use
+    /// <c>CopyStore</c> in <c>Fortuitous.Storage</c>.
     /// </para>
     /// </remarks>
     public sealed class CopyLedger

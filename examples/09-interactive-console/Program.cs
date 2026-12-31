@@ -7,17 +7,16 @@ var catalogue = SampleContent.BuildCatalogue();
 var packs = SampleContent.BuildPacks(catalogue);
 var collection = PlayerCollection.Instance;
 
-// Where fresh seeds come from when you do not type one. One seed source for the whole session;
-// a new generator per opening, built from the seed — never one generator reused across openings.
+// Gives a seed when you do not type one. One seed source serves the whole session, and each opening
+// gets a new generator built from its seed.
 var seeds = new SeedSource();
 
-// Off by default so 'open emberfall 12345' twice reproduces exactly. Switching it on is what
-// makes the point that the context is an input: the same seed under a different collection is
-// a different opening.
+// Off by default, so that 'open emberfall 12345' twice gives the same pack. With it on, the same
+// seed gives a different opening once the collection has changed.
 var duplicateProtection = false;
 
-// Load-time validation already ran when the catalogue was built: duplicate ids and alias
-// collisions would have thrown. Suspicions surface here rather than throwing.
+// Building the catalogue already checked it: duplicate ids and alias collisions would have thrown.
+// These are only suspicions.
 foreach (var diagnostic in catalogue.Diagnostics)
 {
     Display.Error($"content warning — {diagnostic}");
@@ -94,7 +93,7 @@ void Open(string[] parts)
         return;
     }
 
-    // The one place typed text becomes a set id. Past here it cannot be mistaken for anything else.
+    // Typed text becomes a set id here, and nowhere else.
     var setId = new SetId(parts[1].ToLowerInvariant());
 
     if (!packs.TryGetValue(setId, out var pack))
@@ -118,9 +117,8 @@ void Open(string[] parts)
         seed = seeds.Next();
     }
 
-    // State the opening reads is an explicit input, never hidden inside the opener: what the
-    // player owns, the pity counters the last opening handed back, and the policy in force.
-    // Replaying an opening means replaying the seed *and* this context.
+    // Everything the opening reads is passed in: what the player owns, the pity counters from the
+    // last opening, and the protection policy. A replay needs the seed *and* this context.
     var context = new OpeningContext(
         collection,
         collection.PityCounters,

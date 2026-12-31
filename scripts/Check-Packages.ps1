@@ -7,9 +7,8 @@
     A pushed version can never be replaced, so everything that can be wrong with a package has to
     be found while it is still a file. Run by .github/workflows/publish.yml; see docs/RELEASING.md.
 
-    The second half builds and runs a small program from the packages alone. That is what notices
-    an analyzer in the wrong folder: the package looks plausible, installs without complaint, and
-    generates nothing.
+    The second half builds and runs a small program from the packages alone. That catches
+    an analyzer in the wrong folder: the package installs without an error, and generates nothing.
 
 .PARAMETER Directory
     The folder holding the .nupkg and .snupkg files, and nothing older.

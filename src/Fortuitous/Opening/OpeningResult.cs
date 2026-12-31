@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Fortuitous.Packs;
 
 namespace Fortuitous.Opening
@@ -8,15 +6,14 @@ namespace Fortuitous.Opening
     /// The outcome of opening one pack (ARCHITECTURE.md §4.3).
     /// </summary>
     /// <remarks>
-    /// Cards are returned in <b>slot order</b>. Core takes no position on the order they should
-    /// be revealed in — building suspense is presentation, and presentation is the consumer's.
+    /// Cards are returned in <b>slot order</b>. The order you reveal them in is up to you.
     /// </remarks>
     public sealed class OpeningResult
     {
         private readonly OpenedCard[] _cards;
 
         /// <remarks>
-        /// <b>Internal</b>, for the same reason <see cref="OpenedCard"/>'s is — see there.
+        /// <b>Internal</b>, for the same reason as <see cref="OpenedCard"/>'s constructor.
         /// </remarks>
         internal OpeningResult(
             PackDefinition pack,
@@ -48,13 +45,12 @@ namespace Fortuitous.Opening
         public IReadOnlyList<OpenedCard> Cards => _cards;
 
         /// <summary>
-        /// The pity counters as they stand after this opening — incremented where an upgrade
-        /// missed, reset where one fired.
+        /// The pity counters after this opening: incremented where an upgrade missed, and reset
+        /// where one fired.
         /// </summary>
         /// <remarks>
-        /// The engine holds no state between openings, so this is how a pity rule advances:
-        /// persist these and pass them in on the next <see cref="OpeningContext"/>. Ignoring
-        /// them leaves the counter frozen and the guarantee never arrives.
+        /// Save these and pass them in on the next <see cref="OpeningContext"/>. The engine keeps
+        /// nothing between openings, so if you ignore them the guarantee never arrives.
         /// </remarks>
         public PityCounters UpdatedPityCounters { get; }
 
@@ -62,8 +58,7 @@ namespace Fortuitous.Opening
         /// What this opening read, so it can be produced again (ARCHITECTURE.md §5.4).
         /// </summary>
         /// <remarks>
-        /// Null only for a result constructed by hand rather than by
-        /// <see cref="PackOpener.Open"/> — the engine always supplies one.
+        /// <see cref="PackOpener.Open"/> always supplies one.
         /// </remarks>
         public OpeningReplayRecord? ReplayRecord { get; }
 

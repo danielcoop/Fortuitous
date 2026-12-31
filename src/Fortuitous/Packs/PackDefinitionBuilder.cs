@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Fortuitous.Cards;
 
 namespace Fortuitous.Packs
@@ -8,13 +6,12 @@ namespace Fortuitous.Packs
     /// Code-first authoring for packs and their pools (ARCHITECTURE.md §4.1).
     /// </summary>
     /// <remarks>
-    /// Pools are built from a catalogue by filtering, so pool membership is resolved once here
-    /// rather than during opening.
+    /// Pools are built by filtering a catalogue. This happens once, here, and not during an
+    /// opening.
     /// <para>
-    /// <b>Scope pools to a set.</b> A pack belongs to a product, and a catalogue holds every
-    /// set a game has ever shipped. A filter with no <see cref="CardFilter.FromSet"/> matches
-    /// across all of them, which is invisible while only one set is loaded and wrong the moment
-    /// a second arrives.
+    /// <b>Scope pools to a set.</b> A filter with no <see cref="CardFilter.FromSet"/> matches every
+    /// set in the catalogue. That looks right while there is only one set, and is wrong as soon as
+    /// you add a second.
     /// </para>
     /// </remarks>
     public sealed class PackDefinitionBuilder
@@ -66,8 +63,8 @@ namespace Fortuitous.Packs
         }
 
         /// <summary>
-        /// Starts a pool authored entry by entry — mixed weights, or <c>1 in N</c> odds with a
-        /// remainder (ARCHITECTURE.md §4.4).
+        /// Starts a pool authored entry by entry, with different weights or with <c>1 in N</c> odds
+        /// and a remainder (ARCHITECTURE.md §4.4).
         /// </summary>
         public CardPoolBuilder PoolBuilder(string name) => new CardPoolBuilder(_catalogue, name);
 

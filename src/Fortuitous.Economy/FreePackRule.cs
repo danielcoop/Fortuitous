@@ -1,5 +1,3 @@
-using System;
-
 namespace Fortuitous.Economy
 {
     /// <summary>How a supply of free packs comes back.</summary>

@@ -9,14 +9,12 @@ using Fortuitous.Scenarios;
 namespace Fortuitous.Tests.Json;
 
 /// <summary>
-/// Round-tripping content: code-first ↔ JSON ↔ code-first (ROADMAP M4).
+/// Content written to JSON and read back.
 /// </summary>
 /// <remarks>
-/// What round-tripping preserves is <b>behaviour</b>, not authoring shape. A built
-/// <c>CardPool</c> holds resolved entries and no longer knows whether a filter or a set of odds
-/// produced it, so writing normalises to the explicit form. The weights are exactly those the
-/// authored form produced, which is what matters: the normalised document opens identically for
-/// every seed.
+/// The result opens the same packs for every seed, but may not look like the original. A built
+/// <c>CardPool</c> does not remember the filter or odds it came from, so every pool is written as
+/// explicit entries.
 /// </remarks>
 public class JsonRoundTripTests
 {
@@ -64,9 +62,8 @@ public class JsonRoundTripTests
     [Fact]
     public void Normalisation_is_idempotent()
     {
-        // Writing is lossy for authoring shape, so the first write normalises. Every write after
-        // that must be byte-identical, or the output could not be used as a baseline to diff a
-        // content change against.
+        // The first write turns pools into explicit entries. Every write after that must be
+        // byte-identical, so that two versions of the content can be compared.
         var once = JsonContent.Write(JsonContent.Read(JsonContentSamples.GoldenEquivalent));
         var twice = JsonContent.Write(JsonContent.Read(once));
 
@@ -87,12 +84,11 @@ public class JsonRoundTripTests
         var original = JsonContent.Read(JsonContentSamples.GoldenEquivalent);
         var json = JsonContent.Write(original);
 
-        // The odds-authored chase pool comes back as explicit entries...
+        // The chase pool, authored with odds, comes back as explicit entries.
         Assert.DoesNotContain("\"oneIn\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"rest\"", json, StringComparison.Ordinal);
 
-        // ...carrying the integer weights the lowest-common-denominator conversion produced, so
-        // the pool still reads back as the odds that were authored.
+        // Its integer weights are the same, so the authored odds can still be read back.
         original.TryGetPack("Alpha Booster", out var pack);
         var chase = pack.Slots[4].Upgrade!.Pool;
 
@@ -114,9 +110,7 @@ public class JsonRoundTripTests
         var reloaded = JsonContent.Read(JsonContent.Write(original));
         reloaded.TryGetPack("Alpha Booster", out var reloadedPack);
 
-        // 'count' is authoring convenience the reader offers, not something the writer tries to
-        // reconstruct — collapsing runs would make the output depend on which slots happened to
-        // be adjacent. Five slots either way.
+        // The writer does not reconstruct 'count', so there are five separate slots.
         Assert.Equal(5, pack.Slots.Count);
         Assert.Equal(5, reloadedPack.Slots.Count);
         Assert.Equal(pack.Slots.Select(s => s.Name), reloadedPack.Slots.Select(s => s.Name));
@@ -128,9 +122,8 @@ public class JsonRoundTripTests
         var original = JsonContent.Read(JsonContentSamples.WithVariants);
         var reloaded = JsonContent.Read(JsonContent.Write(original));
 
-        // Generated variants are written out as the separate printings they became: the document
-        // does not try to re-derive which of them came from a 'variants' block, because nothing
-        // records that and guessing would invent structure the author never wrote.
+        // Generated variants are written as the separate printings they became, because nothing
+        // records which ones came from a 'variants' block.
         Assert.Equal(
             original.Catalogue.Cards.Select(c => c.Id.Value),
             reloaded.Catalogue.Cards.Select(c => c.Id.Value));
@@ -139,8 +132,7 @@ public class JsonRoundTripTests
         Assert.Equal("foil", foil.Variant!.Value.Value);
         Assert.Equal("ignis", foil.AbstractCard!.Value.Value);
 
-        // And the alias still redirects, which is what keeps a collection saved before a rename
-        // working.
+        // The alias still redirects, so a collection saved before a rename keeps working.
         var resolution = reloaded.Catalogue.Resolve(new CardId("ignis-old"));
         Assert.True(resolution.WasRedirected);
         Assert.Equal("ignis", resolution.CanonicalId.Value);
@@ -155,16 +147,15 @@ public class JsonRoundTripTests
             new[] { "common", "uncommon", "rare", "mythic" },
             reloaded.Catalogue.RarityLadder.Ranked.Select(r => r.Value));
 
-        // And the off-ladder tier is still unranked, so a comparison filter still cannot reach it.
+        // The off-ladder tier is still unranked, so a comparison filter still cannot match it.
         Assert.False(reloaded.Catalogue.RarityLadder.IsRanked(new Rarity("promo")));
     }
 
     [Fact]
     public void Writing_a_pack_whose_pools_share_a_name_is_refused()
     {
-        // A document addresses pools by name, so two distinct pools with one name would be
-        // silently merged on the way back in — the written document would open differently from
-        // the pack that produced it.
+        // A document refers to pools by name, so two pools with one name would be merged when it
+        // was read back.
         var catalogue = Golden.GoldenContent.Catalogue();
         var builder = new PackDefinitionBuilder(catalogue, "Ambiguous");
         var scope = CardFilter.Any.FromSet("alpha");
@@ -197,8 +188,8 @@ public class JsonRoundTripTests
 
         var json = JsonContent.Write(catalogue, new[] { pack });
 
-        // Equal-weight pools are the common case; writing "weight": 1 against every entry would
-        // triple the size of a real document and bury the weights that actually differ.
+        // Most pools have equal weights, so leaving out "weight": 1 keeps the document small and
+        // the other weights easy to see.
         Assert.DoesNotContain("\"weight\": 1,", json, StringComparison.Ordinal);
         Assert.Contains("\"weight\": 2", json, StringComparison.Ordinal);
     }

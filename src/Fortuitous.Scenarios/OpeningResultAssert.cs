@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Fortuitous.Cards;
 using Fortuitous.Opening;
 using Fortuitous.Packs;
@@ -7,11 +5,10 @@ using Fortuitous.Packs;
 namespace Fortuitous.Scenarios
 {
     /// <summary>
-    /// Assertions over opening provenance, phrased in domain terms rather than indices.
+    /// Assertions about an opening's cards and how each was obtained.
     /// </summary>
     /// <remarks>
-    /// Deliberately framework-agnostic: these throw <see cref="OpeningAssertionException"/>
-    /// rather than depending on a particular test framework's assertion type.
+    /// They throw <see cref="OpeningAssertionException"/>, so they work with any test framework.
     /// </remarks>
     public static class OpeningResultAssert
     {
@@ -102,13 +99,12 @@ namespace Fortuitous.Scenarios
         }
 
         /// <summary>
-        /// Asserts how far up its upgrade chain a slot went: 0 for no upgrade, 1 for the slot's
-        /// own upgrade, 2 for the tier nested in that.
+        /// Asserts how far up its upgrade chain a slot went: 0 for no upgrade, 1 for the slot's own
+        /// upgrade, 2 for the tier nested in that.
         /// </summary>
         /// <remarks>
-        /// The assertion a multi-tier slot needs. <see cref="Upgraded"/> only says that
-        /// <i>something</i> fired, which for a three-deep slot is the question already answered
-        /// by the card being unusual — what a test wants to pin is which tier produced it.
+        /// Use this for a slot with several tiers. <see cref="Upgraded"/> only says that one of
+        /// them fired.
         /// </remarks>
         public static void UpgradedToTier(OpeningResult result, int slotIndex, int tier)
         {
@@ -244,9 +240,8 @@ namespace Fortuitous.Scenarios
                         $"Openings differ at slot {i}: upgrade source {a.UpgradeSource} vs {b.UpgradeSource}.");
                 }
 
-                // Two openings that landed on the same pool by different routes up a chain are
-                // not the same opening, and a round-trip that lost a tier would otherwise pass
-                // here as long as the pools happened to line up.
+                // Two openings can reach the same pool by different routes up a chain, and those
+                // are not the same opening.
                 if (a.UpgradeTier != b.UpgradeTier)
                 {
                     throw new OpeningAssertionException(

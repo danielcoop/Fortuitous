@@ -1,6 +1,6 @@
-// The card art: a small, live 3D diorama per design, modelled from primitives at runtime.
-// Each card renders its scene into a texture every frame, so the art keeps moving on the card
-// and shifts with parallax as the card tilts — a window into the scene, not a picture of it.
+// The card art: a small, live 3D diorama per design, modelled from primitives at runtime. Each card
+// renders its scene into a texture every frame, so the art keeps moving on the card, and shifts
+// with parallax as the card tilts.
 import * as THREE from 'three';
 import { softDotTexture, raysTexture, canvas, canvasTexture, speckle } from './kit.js';
 
@@ -1196,7 +1196,7 @@ function tempestRoc(scene, ctx) {
     return { ticks, cam: [0, 0.4, 4.6], look: [0, 0.35, 0] };
 }
 
-/** Zephyra, shared by her regular and secret printings: a whale built as a chain of spheres. */
+/* Zephyra, shared by her regular and secret printings. The whale is a chain of spheres. */
 function whale(parent, { glowing = false } = {}) {
     const back = std('#4a6a9a', { r: 0.5, e: glowing ? '#2a5aff' : '#000000', ei: glowing ? 0.35 : 1 });
     const belly = std('#d8e4f0', { r: 0.6 });

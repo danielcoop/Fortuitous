@@ -5,8 +5,8 @@ using Fortuitous.Packs;
 namespace Fortuitous.Examples.InteractiveConsole;
 
 /// <summary>
-/// Console rendering. Presentation lives entirely here: Fortuitous returns what was drawn and
-/// how, and takes no position on how it should be shown or in what order it should be revealed.
+/// Prints to the console. Fortuitous returns what was drawn and how, and leaves it to the consumer
+/// how to show it and in what order.
 /// </summary>
 internal static class Display
 {
@@ -16,8 +16,8 @@ internal static class Display
         Console.WriteLine($"{result.Pack.Name}  (seed {seed})");
         Console.WriteLine(new string('-', 60));
 
-        // Results arrive in slot order. Reordering to build suspense would be a presentation
-        // decision, and the provenance below is what would drive it.
+        // Results arrive in slot order. A game could reorder them to build suspense, using the
+        // details below.
         foreach (var opened in result.Cards)
         {
             var marker = opened.WasUpgraded ? "*" : " ";
@@ -30,9 +30,9 @@ internal static class Display
             Console.Write($"  {name}");
             Console.WriteLine();
 
-            // A slot can be several tiers deep, so provenance says how far up it went as well as
-            // how the last tier fired. Tier 1 is the slot's own upgrade; tier 2 is the one
-            // nested in it.
+            // A slot can have several tiers, so this says how far up it went as well as how the
+            // last tier fired. Tier 1 is the slot's own upgrade, and tier 2 is the one nested in
+            // it.
             var tier = opened.UpgradeTier > 1 ? $" to tier {opened.UpgradeTier}" : string.Empty;
 
             var origin = opened.UpgradeSource switch
@@ -54,7 +54,7 @@ internal static class Display
 
             if (SampleContent.FlavourText.TryGetValue(opened.Card.Id, out var flavour))
             {
-                // Flavour text comes from the example's own side table, not from the card.
+                // Flavour text comes from the example's own table and not from the card.
                 WriteDim($"      \"{flavour}\"");
             }
         }
@@ -71,7 +71,7 @@ internal static class Display
 
         foreach (var key in result.UpdatedPityCounters.Keys)
         {
-            // The counters are handed back, not kept: storing them is the consumer's job.
+            // The counters are returned, not kept: storing them is the consumer's job.
             WriteDim($"   pity '{key}': {result.UpdatedPityCounters.MissesFor(key)} miss(es) since the last upgrade");
         }
 

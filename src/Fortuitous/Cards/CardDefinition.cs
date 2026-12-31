@@ -1,35 +1,31 @@
-using System;
-using System.Collections.Generic;
-
 namespace Fortuitous.Cards
 {
     /// <summary>
-    /// A specific card printing in a specific set — not an abstract card (ARCHITECTURE.md §2.1).
+    /// A specific printing of a card in a specific set (ARCHITECTURE.md §2.1).
     /// </summary>
     /// <remarks>
-    /// Carries only core-owned, collectible-economy fields. Consumer data (art, stats, flavour
-    /// text, game-specific fields) lives in consumer-owned side tables keyed by <see cref="CardId"/>
-    /// (§2.6), and the type stays data-shaped so gameplay remains a genuinely optional layer (§1).
+    /// Holds only what core needs to open packs. Keep your own data, such as art, stats and flavour
+    /// text, in your own tables keyed by <see cref="CardId"/> (§2.6).
     /// </remarks>
     public sealed class CardDefinition
     {
         /// <summary>Declares one printing.</summary>
         /// <param name="id">Globally unique across the catalogue. Must be initialised.</param>
         /// <param name="name">The display name. Never used for identity.</param>
-        /// <param name="set">The set this printing belongs to — membership is 1:1 (§2.1).</param>
-        /// <param name="rarity">
-        /// The rarity <i>label</i>. Ordering comes from the catalogue's ladder; pull probability
-        /// comes from pack slots (§2.5).
-        /// </param>
-        /// <param name="variant">The finish or treatment, if this printing is a variant (§2.2).</param>
-        /// <param name="abstractCard">Optional grouping key shared with other printings of the same card (§2.3).</param>
+        /// <param name="set">The set this printing belongs to. A printing belongs to exactly one
+        /// set (§2.1).</param>
+        /// <param name="rarity"> The rarity <i>label</i>. Ordering comes from the catalogue's
+        /// ladder; pull probability comes from pack slots (§2.5). </param>
+        /// <param name="variant">The finish or treatment, if this printing is a variant
+        /// (§2.2).</param>
+        /// <param name="abstractCard">Optional grouping key shared with other printings of the same
+        /// card (§2.3).</param>
         /// <param name="tags">Arbitrary tags for cycles, subsets, and chase groupings.</param>
         /// <param name="previousIds">Ids this printing was formerly known by (§3.4).</param>
-        /// <exception cref="ArgumentException">
-        /// <paramref name="id"/>, <paramref name="set"/>, <paramref name="rarity"/>,
-        /// <paramref name="variant"/>, <paramref name="abstractCard"/>, or an entry of
-        /// <paramref name="tags"/> or <paramref name="previousIds"/> is default-constructed.
-        /// </exception>
+        /// <exception cref="ArgumentException"> <paramref name="id"/>, <paramref name="set"/>,
+        /// <paramref name="rarity"/>, <paramref name="variant"/>, <paramref name="abstractCard"/>,
+        /// or an entry of <paramref name="tags"/> or <paramref name="previousIds"/> is
+        /// default-constructed. </exception>
         /// <exception cref="ArgumentNullException"><paramref name="name"/> is null.</exception>
         public CardDefinition(
             CardId id,
@@ -153,10 +149,12 @@ namespace Fortuitous.Cards
         /// <summary>The display name. Several printings of one card share it.</summary>
         public string Name { get; }
 
-        /// <summary>The set this printing belongs to. Membership is 1:1.</summary>
+        /// <summary>
+        /// The set this printing belongs to. A printing belongs to exactly one set.
+        /// </summary>
         public SetId Set { get; }
 
-        /// <summary>The rarity label. Ordering comes from the catalogue's ladder, not from here.</summary>
+        /// <summary>The rarity label. Ordering comes from the catalogue's ladder.</summary>
         public Rarity Rarity { get; }
 
         /// <summary>The finish or treatment, if this printing is a variant.</summary>
@@ -169,7 +167,7 @@ namespace Fortuitous.Cards
         public IReadOnlyList<Tag> Tags { get; }
 
         /// <summary>
-        /// Ids this printing was formerly known by, flat and without chains (ARCHITECTURE.md §3.4).
+        /// Every id this printing was formerly known by (ARCHITECTURE.md §3.4).
         /// </summary>
         public IReadOnlyList<CardId> PreviousIds { get; }
 

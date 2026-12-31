@@ -38,7 +38,7 @@ public class CatalogueTests
                 .AddCard("charizard-base", "Charizard", "rare", previousIds: new[] { "charizard" }))
             .Build();
 
-        // A persisted collection holding the old id keeps working after a rename.
+        // A stored collection holding the old id keeps working after a rename.
         Assert.True(catalogue.TryGetCard(new CardId("charizard"), out var card));
         Assert.Equal("charizard-base", card.Id.Value);
     }
@@ -73,8 +73,8 @@ public class CatalogueTests
     [Fact]
     public void An_alias_colliding_with_a_live_id_is_rejected()
     {
-        // This is the silent failure: 'charizard' retired, then reused for a different card.
-        // Without this check, persisted collections would quietly hold the wrong card (§3.4).
+        // 'charizard' was retired and then reused for a different card. Without this check, stored
+        // collections would silently hold the wrong card (§3.4).
         var builder = new CatalogueBuilder()
             .AddSet("s", "Set", set => set
                 .AddCard("charizard", "Some Other Card", "common")
@@ -99,7 +99,7 @@ public class CatalogueTests
     [Fact]
     public void Case_only_id_collisions_are_reported_as_a_diagnostic_not_an_error()
     {
-        // Ordinal comparison makes these different cards, which a human reader would not expect.
+        // Comparison is ordinal, so these are different cards, which a person would not expect.
         var catalogue = new CatalogueBuilder()
             .AddSet("s", "Set", set => set
                 .AddCard("charizard", "Charizard", "rare")
@@ -111,13 +111,12 @@ public class CatalogueTests
     }
 
     /// <summary>
-    /// ARCHITECTURE §12 Q1, resolved: abstract card ids get a diagnostic, not alias machinery.
+    /// Abstract card ids that differ only by case get a diagnostic, and have no aliases
+    /// (ARCHITECTURE §2.3).
     /// </summary>
     /// <remarks>
-    /// The hazard is identical in kind to the card-id version — ordinal comparison over a
-    /// human-written string — but the blast radius is not, which is why the answer differs. A
-    /// reused card id silently changes what a player owns; a reused abstract card id merges two
-    /// groupings in a consumer's UI, because core never consults the value at all.
+    /// A reused card id silently changes what a player owns. A reused abstract card id only merges
+    /// two groups in a consumer's UI, because core never reads it.
     /// </remarks>
     [Fact]
     public void Case_only_abstract_card_collisions_are_reported_as_a_diagnostic()
@@ -133,11 +132,10 @@ public class CatalogueTests
         Assert.Contains("differ only by case", diagnostic.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>One family legitimately spans many printings, which must stay silent.</summary>
+    /// <summary>Many printings can share one abstract id, which must not be reported.</summary>
     /// <remarks>
-    /// Generated variants inherit their base card's abstract id, so the ordinary case is many
-    /// printings sharing one spelling. A diagnostic that fired on that would fire on almost all
-    /// real content, and a diagnostic people learn to ignore protects nobody.
+    /// Generated variants inherit their base card's abstract id, so almost all real content does
+    /// this.
     /// </remarks>
     [Fact]
     public void An_abstract_card_shared_by_many_printings_is_not_a_diagnostic()
@@ -152,7 +150,7 @@ public class CatalogueTests
         Assert.Empty(catalogue.Diagnostics);
     }
 
-    /// <summary>Naming a family after its base printing is convention, not a mistake.</summary>
+    /// <summary>Naming a group after its base printing is normal.</summary>
     [Fact]
     public void An_abstract_card_matching_a_card_id_is_not_a_diagnostic()
     {
@@ -178,11 +176,11 @@ public class CatalogueTests
         Assert.Single(catalogue.Diagnostics);
     }
 
-    /// <summary>The typo that is otherwise invisible in the content and at runtime.</summary>
+    /// <summary>A misspelt rarity is reported, because nothing else would show it.</summary>
     /// <remarks>
-    /// A card authored "comon" is accepted as an unranked tier, never satisfies a comparison
-    /// filter, and is simply never drawn — no exception and no empty pool, because the real
-    /// commons are still in the catalogue. That is precisely what a load-time suspicion is for.
+    /// A card authored "comon" is accepted as an unranked tier, never matches a comparison filter,
+    /// and is never drawn. Nothing throws and no pool is empty, because the real commons are still
+    /// in the catalogue.
     /// </remarks>
     [Fact]
     public void A_rarity_absent_from_the_ladder_is_reported()
@@ -202,13 +200,11 @@ public class CatalogueTests
     }
 
     /// <summary>
-    /// One line per tier, not one per card — and the count is what tells a side tier from a typo.
+    /// Each unranked tier is reported once, with a count of its cards.
     /// </summary>
     /// <remarks>
-    /// Fifty basic lands reported fifty times would teach the reader to skip the list, which is
-    /// how a diagnostic stops protecting anyone. Reporting each distinct tier once, with how many
-    /// printings use it, keeps a legitimate side tier to a single line and makes the typo stand
-    /// out by carrying one printing where the side tier carries dozens.
+    /// Fifty basic lands reported fifty times would teach people to skip the list. The count also
+    /// helps to tell a side tier, with dozens of printings, from a typo, which usually has one.
     /// </remarks>
     [Fact]
     public void Off_ladder_rarities_are_reported_once_per_tier_with_a_count()
@@ -246,11 +242,9 @@ public class CatalogueTests
         Assert.Contains("'common'", diagnostic.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>An empty ladder means every tier is unranked by design, so nothing is suspicious.</summary>
-    /// <remarks>
-    /// Reporting every rarity in a catalogue that declared no ladder would be reporting the
-    /// configuration back to the person who chose it.
-    /// </remarks>
+    /// <summary>
+    /// With an empty ladder every tier is unranked by design, so nothing is reported.
+    /// </summary>
     [Fact]
     public void A_catalogue_with_no_ladder_reports_no_rarity_diagnostics()
     {
@@ -263,7 +257,9 @@ public class CatalogueTests
         Assert.Empty(catalogue.Diagnostics);
     }
 
-    /// <summary>The diagnostic reports; it never rejects. Unranked tiers stay legitimate.</summary>
+    /// <summary>
+    /// The diagnostic never rejects content, because an unranked tier is allowed.
+    /// </summary>
     [Fact]
     public void An_off_ladder_rarity_is_still_usable_content()
     {
@@ -295,8 +291,8 @@ public class CatalogueTests
     [Fact]
     public void Ids_compare_ordinally()
     {
-        // Culture-sensitive comparison would order pools differently by locale, breaking
-        // reproducibility (§3.1, §5.3).
+        // Culture-sensitive comparison would order pools differently in different locales (§3.1,
+        // §5.3).
         Assert.NotEqual(new CardId("charizard"), new CardId("Charizard"));
         Assert.Equal(new CardId("charizard"), new CardId("charizard"));
         Assert.True(string.CompareOrdinal("Z", "a") < 0);
@@ -317,8 +313,8 @@ public class CatalogueTests
     [Fact]
     public void Variants_are_separate_printings_linked_by_abstract_card_id()
     {
-        // Variants are separate definitions, not an orthogonal axis (§2.2), grouped by a flat
-        // abstract-card link shared with reprints (§2.3).
+        // Variants are separate definitions (§2.2), grouped by an abstract card id that reprints
+        // share too (§2.3).
         var catalogue = new CatalogueBuilder()
             .AddSet("s", "Set", set => set
                 .AddCard("charizard", "Charizard", "rare", abstractCard: "charizard")

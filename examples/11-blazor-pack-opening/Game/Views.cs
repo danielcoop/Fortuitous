@@ -1,11 +1,7 @@
-using Fortuitous.Cards;
-using Fortuitous.Opening;
-using Fortuitous.Packs;
-
 namespace Fortuitous.Examples.BlazorPackOpening.Game;
 
-// What crosses into the browser. The 3D stage never sees a Fortuitous type: it gets flat
-// records, serialised by Blazor's JS interop, and the opening itself never leaves the server.
+// What crosses into the browser. The 3D stage gets plain records, serialised by Blazor's JS
+// interop, and the opening itself never leaves the server.
 
 /// <summary>A pack as the 3D stage draws it.</summary>
 /// <param name="Slots">Slot names in slot order; the playmat draws a zone for each.</param>
@@ -32,9 +28,10 @@ public sealed record CardFace(
     string Number);
 
 /// <summary>One card out of an opening: its face, and how the engine produced it.</summary>
-/// <param name="Index">The card's slot index — results arrive in slot order.</param>
+/// <param name="Index">The card's slot index. Results arrive in slot order.</param>
 /// <param name="IsNew">Whether the player owned no copy before this pack.</param>
-/// <param name="UpgradeTier">0 when the slot did not upgrade; 1 for the first tier, 2 for the nested one.</param>
+/// <param name="UpgradeTier">0 when the slot did not upgrade; 1 for the first tier, 2 for the
+/// nested one.</param>
 /// <param name="UpgradeSource">"None", "Roll" or "Pity".</param>
 public sealed record RevealedCard(
     int Index,

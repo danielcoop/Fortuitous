@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Fortuitous.Cards;
 using Fortuitous.Packs;
 
@@ -9,10 +7,8 @@ namespace Fortuitous.Json
     /// Everything one content document produced.
     /// </summary>
     /// <remarks>
-    /// Packs travel with the catalogue rather than being loaded separately, because a pack's
-    /// pools are resolved against a catalogue and are meaningless without one. Keeping them in
-    /// one document also means a pool referring to a card that does not exist is caught at load,
-    /// not at the first opening.
+    /// Packs are loaded together with the catalogue, because their pools refer to its cards. A pool
+    /// that names a missing card is therefore caught when the document is loaded.
     /// </remarks>
     public sealed class LoadedContent
     {
@@ -36,11 +32,11 @@ namespace Fortuitous.Json
         public IReadOnlyList<PackDefinition> Packs => _packs;
 
         /// <summary>
-        /// Non-fatal suspicions raised while loading (ARCHITECTURE.md §7.1).
+        /// Things that look wrong but did not stop the content loading (ARCHITECTURE.md §7.1).
         /// </summary>
         /// <remarks>
-        /// Errors throw; suspicions surface here. Nothing reads them automatically — a consumer
-        /// that ignores them gets working content, which is the point of the distinction.
+        /// Errors throw instead. Nothing reads these for you, and the content works if you ignore
+        /// them.
         /// </remarks>
         public IReadOnlyList<CatalogueDiagnostic> Diagnostics => Catalogue.Diagnostics;
 

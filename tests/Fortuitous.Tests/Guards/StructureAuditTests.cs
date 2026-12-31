@@ -3,20 +3,16 @@ using System.Text.RegularExpressions;
 namespace Fortuitous.Tests.Guards;
 
 /// <summary>
-/// Enforces core's component structure (ARCHITECTURE §8.1) against the core source itself: each
-/// folder is one namespace, and components depend on each other in one direction only.
+/// Checks core's component structure (ARCHITECTURE §8.1) against its source: each folder is one
+/// namespace, and components depend on each other in one direction only.
 /// </summary>
 /// <remarks>
-/// The guarantee an assembly split is usually reached for, at none of its cost, and with a reason
-/// attached to the failure rather than a missing-reference error (STRUCTURE-REVIEW D6). The layout
-/// is what makes core legible to someone implementing against it; nothing but this test stops it
-/// drifting back into a tangle one <c>using</c> at a time.
+/// This gives the main benefit of splitting core into several assemblies, without doing so.
 /// <para>
-/// A dependency is a <c>using Fortuitous.X;</c> directive, a fully qualified
-/// <c>Fortuitous.X.</c> name in code, or a bare reference in code to a type another component
-/// declares. Comments and string literals are stripped first, so a doc link may point anywhere —
-/// written fully qualified, it costs the file no <c>using</c>, and the <c>using</c> block keeps
-/// telling the truth about what the code depends on.
+/// A dependency is a <c>using Fortuitous.X;</c> directive, a fully qualified <c>Fortuitous.X.</c>
+/// name in code, or the bare name of a type that another component declares. Comments and string
+/// literals are removed first, so a doc link may point anywhere. Write such a link fully qualified,
+/// so that it needs no <c>using</c>.
 /// </para>
 /// </remarks>
 public class StructureAuditTests
@@ -25,9 +21,9 @@ public class StructureAuditTests
     /// Which components each component may depend on. Everything not listed is forbidden.
     /// </summary>
     /// <remarks>
-    /// <c>Cards</c> and <c>Randomness</c> sit at the bottom and depend on nothing. <c>Packs</c>
-    /// and <c>Collections</c> are described in terms of cards. <c>Opening</c> is the engine: it
-    /// is the one component that brings the others together, and nothing depends on it.
+    /// <c>Cards</c> and <c>Randomness</c> sit at the bottom and depend on nothing. <c>Packs</c> and
+    /// <c>Collections</c> are described in terms of cards. <c>Opening</c> is the engine: it uses
+    /// all the others, and nothing depends on it.
     /// </remarks>
     private static readonly Dictionary<string, string[]> AllowedDependencies = new(StringComparer.Ordinal)
     {
@@ -52,9 +48,8 @@ public class StructureAuditTests
     /// Individual dependencies that break the direction above, each with the reason. Empty.
     /// </summary>
     /// <remarks>
-    /// Key: <c>"Folder/File.cs -> Component"</c>. An entry is a recorded decision; the alternative
-    /// — moving the type, or inverting the dependency through an interface in the lower component
-    /// — is almost always better, and should be tried first.
+    /// Key: <c>"Folder/File.cs -> Component"</c>. Before adding one, try moving the type, or
+    /// putting an interface in the lower component.
     /// </remarks>
     private static readonly Dictionary<string, string> Exceptions = new(StringComparer.Ordinal);
 
@@ -152,7 +147,7 @@ public class StructureAuditTests
     [Fact]
     public void The_audit_sees_a_dependency_in_code_but_not_in_a_comment()
     {
-        // The scan is only worth what its detection is worth: prove both halves on known input.
+        // Checks on known input that the scan finds both kinds of dependency.
         var owners = new Dictionary<string, string>(StringComparer.Ordinal) { ["PackOpener"] = "Opening" };
 
         var inCode = DependenciesIn("namespace Fortuitous.Cards { class C { object o = PackOpener.Open; } }", owners);
@@ -206,7 +201,7 @@ public class StructureAuditTests
             }
         }
 
-        // A file's own namespace declaration names its own component, which is not a dependency.
+        // A file's own namespace names its own component, which is not a dependency.
         var own = Regex.Match(code, @"^\s*namespace\s+Fortuitous\.(\w+)", RegexOptions.Multiline);
         if (own.Success)
         {

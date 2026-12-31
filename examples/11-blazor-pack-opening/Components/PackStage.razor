@@ -2,9 +2,11 @@
 @inject IJSRuntime JS
 
 @*
-    The 3D stage. Everything that moves lives in wwwroot/js; this component is the seam between
-    it and the server. The browser asks for an opening when the wrapper tears, and is handed flat
-    records — it never sees a Fortuitous type, a seed it chose, or a collection it could edit.
+
+    The 3D stage. Everything that moves lives in wwwroot/js; this component connects it to the
+    server. The browser asks for an opening when the wrapper tears, and gets plain records back. It
+    never chooses the seed or holds a collection it could edit.
+
 *@
 <div class="stage" @ref="_host">
     <div class="stage-vignette"></div>

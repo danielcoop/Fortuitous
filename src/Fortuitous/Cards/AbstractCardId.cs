@@ -1,31 +1,27 @@
-﻿using System;
-
-namespace Fortuitous.Cards
+﻿namespace Fortuitous.Cards
 {
     /// <summary>
-    /// Groups printings that are manifestations of the same abstract card — reprints across
-    /// sets and finishes of one printing alike (ARCHITECTURE.md §2.3).
+    /// Groups printings of the same abstract card, whether they are reprints in other sets or
+    /// different finishes (ARCHITECTURE.md §2.3).
     /// </summary>
     /// <remarks>
-    /// A grouping key, not a reference to an entity: there is no abstract-card definition to
-    /// dangle. Optional — content that never populates it costs nothing.
+    /// This is only a grouping key. There is no abstract-card definition behind it, so it can never
+    /// point at something missing. It is optional.
     /// <para>
-    /// <b>Stability is not guaranteed, and deliberately so (ARCHITECTURE.md §12 Q1, resolved
-    /// 2026-08-31).</b> <see cref="CardId"/> gets alias protection through
-    /// <c>previousIds</c> because a card id is the key a consumer stores a collection under, so
-    /// reusing one silently changes what a player owns. An abstract card id is never that key:
-    /// core carries it, round-trips it through <c>Fortuitous.Json</c>, and never consults it —
-    /// nothing resolves it, no <see cref="Fortuitous.Packs.CardFilter"/> axis selects on it, and
-    /// <see cref="Catalogue"/> holds no index over it. Reusing one merges two groupings in a
-    /// consumer's own UI, which is visible and fixable by correcting content.
+    /// <b>Its stability is not guaranteed (ARCHITECTURE.md §2.3).</b> A <see cref="CardId"/> is
+    /// protected by <c>previousIds</c> because collections are stored under it, so reusing one
+    /// silently changes what a player owns. Collections are never stored under an abstract card id.
+    /// Core carries it and round-trips it through <c>Fortuitous.Json</c>, but never reads it: no
+    /// <see cref="Fortuitous.Packs.CardFilter"/> axis selects on it, and <see cref="Catalogue"/>
+    /// has no index over it. Reusing one merges two groups in your own UI, where you can see it and
+    /// fix the content.
     /// </para>
     /// <para>
-    /// <b>What that means for a consumer who persists one anyway.</b> If you store abstract card
-    /// ids — for set-completion progress, say — treat them as your own data and migrate them
-    /// yourself when content changes. Fortuitous will not redirect a retired one, and will not
-    /// tell you it changed. The one thing it does report is a
-    /// <c>CaseOnlyAbstractCardCollision</c> diagnostic, because ordinal comparison makes
-    /// <c>charizard</c> and <c>Charizard</c> two families that look like one.
+    /// <b>If you store abstract card ids</b>, for example to track set completion, treat them as
+    /// your own data and migrate them when content changes. Fortuitous does not redirect a retired
+    /// one or tell you that it changed. It does report a <c>CaseOnlyAbstractCardCollision</c>
+    /// diagnostic for two that differ only by case, because <c>charizard</c> and <c>Charizard</c>
+    /// are different groups that look like one.
     /// </para>
     /// </remarks>
     public readonly struct AbstractCardId : IEquatable<AbstractCardId>, IComparable<AbstractCardId>
@@ -49,7 +45,9 @@ namespace Fortuitous.Cards
         /// <summary>False for a default-constructed value, which is never valid content.</summary>
         public bool HasValue => _value is not null;
 
-        /// <summary>Ordinal equality — never culture-sensitive (ARCHITECTURE.md §3.1, §5.3).</summary>
+        /// <summary>
+        /// Ordinal equality, never culture-sensitive (ARCHITECTURE.md §3.1, §5.3).
+        /// </summary>
         /// <param name="other">The value to compare against.</param>
         /// <returns>True when both hold the same text.</returns>
         public bool Equals(AbstractCardId other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
@@ -60,12 +58,10 @@ namespace Fortuitous.Cards
         /// <inheritdoc />
         public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Value);
 
-        /// <summary>Ordinal ordering, which is what keeps content order stable across locales.</summary>
+        /// <summary>Ordinal ordering, which keeps content order stable across locales.</summary>
         /// <param name="other">The value to compare against.</param>
-        /// <returns>
-        /// A negative number, zero, or a positive number, as
-        /// <see cref="string.CompareOrdinal(string, string)"/> would return.
-        /// </returns>
+        /// <returns> A negative number, zero, or a positive number, as
+        /// <see cref="string.CompareOrdinal(string, string)"/> would return. </returns>
         public int CompareTo(AbstractCardId other) => string.CompareOrdinal(Value, other.Value);
 
         /// <summary>Returns <see cref="Value"/> unchanged.</summary>

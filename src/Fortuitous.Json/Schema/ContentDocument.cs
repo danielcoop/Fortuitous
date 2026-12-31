@@ -1,34 +1,24 @@
-using System.Collections.Generic;
 using System.Text.Json.Serialization;
-using Fortuitous.Cards;
-using Fortuitous.Packs;
 
 namespace Fortuitous.Json
 {
     /// <summary>
-    /// The root of a Fortuitous content document (ARCHITECTURE.md §7, ROADMAP M4).
+    /// The root of a Fortuitous content document (ARCHITECTURE.md §7).
     /// </summary>
     /// <remarks>
-    /// <b>These types are internal.</b> The schema this package commits to is the JSON
-    /// document, not a set of C# classes: <see cref="JsonContent"/> takes and returns text and
-    /// domain types, and nothing in the public surface mentions a document. Exposing fifteen
-    /// mutable DTOs would freeze the schema's C# shape alongside its JSON shape — two things to
-    /// keep compatible where one was wanted (ARCHITECTURE.md §11.1).
+    /// <b>These types are internal.</b> The promise this package makes is about the JSON. Public
+    /// classes would be a second thing to keep compatible (ARCHITECTURE.md §11.1).
     /// <para>
-    /// These types are the <b>schema</b>, not the domain model. They are deliberately dumb:
-    /// nullable strings and lists that mirror the document one-to-one, with every rule applied
-    /// afterwards by <see cref="ContentReader"/> against the real types. A DTO that validated
-    /// itself would duplicate the domain invariants in a second place, and the two would drift.
+    /// They mirror the document one-to-one with nullable strings and lists, and check nothing.
+    /// <see cref="ContentReader"/> applies the rules afterwards, using the real types.
     /// </para>
     /// <para>
-    /// <b>Array order is content.</b> Sets, cards, pool entries and slots are authoring order,
-    /// and authoring order feeds selection (§5.3). Nothing in the reader or writer may sort them.
+    /// <b>Array order is content.</b> Authoring order feeds selection (§5.3), so the reader and
+    /// writer must never sort sets, cards, pool entries or slots.
     /// </para>
     /// <para>
-    /// <b>Unknown properties are rejected</b>, not ignored. A document with <c>"rarties"</c> in
-    /// it would otherwise load with every rarity silently defaulted, which is precisely the kind
-    /// of quiet wrongness §7.1 exists to prevent. The cost — a v1 loader cannot skip fields a
-    /// later schema adds — is already paid by <see cref="SchemaVersion"/> gating anyway.
+    /// <b>Unknown properties are rejected.</b> Otherwise a document with <c>"rarties"</c> in it
+    /// would load with every rarity silently missing (§7.1).
     /// </para>
     /// </remarks>
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -38,8 +28,7 @@ namespace Fortuitous.Json
         /// The schema version this document was written against. Required.
         /// </summary>
         /// <remarks>
-        /// Present so that a document outlives the code that wrote it. A document with no
-        /// version, or a version this build does not know, is refused rather than guessed at.
+        /// A document with no version, or with one this build does not know, is refused.
         /// </remarks>
         public int SchemaVersion { get; set; }
 
@@ -80,7 +69,7 @@ namespace Fortuitous.Json
 
         public List<string>? Tags { get; set; }
 
-        /// <summary>Ids this printing was formerly known by, flat and without chains (§3.4).</summary>
+        /// <summary>Ids this printing was formerly known by (§3.4).</summary>
         public List<string>? PreviousIds { get; set; }
 
         /// <summary>
@@ -89,13 +78,11 @@ namespace Fortuitous.Json
         public PrintRunDocument? PrintRun { get; set; }
 
         /// <summary>
-        /// Variants to generate from this card — the authoring-time expansion of §2.2.
+        /// Variants to generate from this card (§2.2).
         /// </summary>
         /// <remarks>
-        /// The runtime model has no Card × Variant axis, because the matrix is sparse. What it
-        /// has is separate definitions, and this is how a document avoids writing each one out
-        /// by hand. Expansion happens at load; nothing downstream knows a variant was generated
-        /// rather than declared.
+        /// This saves writing each variant out by hand. Each becomes a separate printing when the
+        /// document is loaded, and nothing afterwards knows that it was generated.
         /// </remarks>
         public List<VariantDocument>? Variants { get; set; }
     }
@@ -126,16 +113,14 @@ namespace Fortuitous.Json
         /// Ids this variant was formerly known by. <b>Never inherited</b> from the base card.
         /// </summary>
         /// <remarks>
-        /// An alias identifies one printing. Copying the base card's aliases onto every
-        /// generated variant would have two printings claim the same retired id — an alias
-        /// collision, and exactly the id-reuse §3.4 treats as the one failure mode that
-        /// corrupts persisted collections.
+        /// If a variant copied the base card's old ids, two printings would claim the same one, and
+        /// saved collections could end up with the wrong card (§3.4).
         /// </remarks>
         public List<string>? PreviousIds { get; set; }
 
         /// <summary>
-        /// This variant's own print run. <b>Never inherited</b>: a foil limited to 50 beside a base
-        /// card limited to 500 is the ordinary case. <b>Schema version 3.</b>
+        /// This variant's own print run. <b>Never inherited</b>, because a foil is usually limited
+        /// to a different number from its base card. <b>Schema version 3.</b>
         /// </summary>
         public PrintRunDocument? PrintRun { get; set; }
     }
@@ -168,17 +153,15 @@ namespace Fortuitous.Json
     }
 
     /// <summary>
-    /// A pool, authored one of three ways: an explicit entry list, a filter at a flat weight, or
-    /// exact odds with an optional remainder.
+    /// A pool, authored in one of three ways: a list of entries, a filter with one weight, or exact
+    /// odds with an optional remainder.
     /// </summary>
     /// <remarks>
     /// Exactly one of <see cref="Entries"/>, <see cref="Filter"/> and <see cref="Odds"/> may be
-    /// present. The three mirror the code-first authoring of §4.4 rather than adding a fourth
-    /// way to say the same thing.
+    /// present. They are the same three ways as in C# (§4.4).
     /// <para>
-    /// <see cref="ContentWriter"/> always emits the <see cref="Entries"/> form, because a
-    /// <c>CardPool</c> holds resolved entries and no longer knows which filter produced it.
-    /// Writing is therefore normalising: faithful to behaviour, lossy for authoring shape.
+    /// <see cref="ContentWriter"/> always writes <see cref="Entries"/>, because a <c>CardPool</c>
+    /// does not remember which filter produced it.
     /// </para>
     /// </remarks>
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -192,10 +175,12 @@ namespace Fortuitous.Json
         /// <summary>Every matching printing, each at <see cref="Weight"/>.</summary>
         public CardFilterDocument? Filter { get; set; }
 
-        /// <summary>The flat weight used with <see cref="Filter"/>. Defaults to 1.</summary>
+        /// <summary>
+        /// The weight each match gets, used with <see cref="Filter"/>. Defaults to 1.
+        /// </summary>
         public uint? Weight { get; set; }
 
-        /// <summary>Exact shares, converted to integer weights losslessly at load (§4.4).</summary>
+        /// <summary>Exact shares, converted to integer weights without rounding (§4.4).</summary>
         public List<PoolOddsDocument>? Odds { get; set; }
 
         /// <summary>
@@ -208,10 +193,9 @@ namespace Fortuitous.Json
         /// When true, one pack never draws the same printing from this pool twice.
         /// </summary>
         /// <remarks>
-        /// What a physical booster does by construction (ARCHITECTURE.md §4.1). Opt-in, because
-        /// turning it on changes results for every seed drawing from this pool. <c>false</c> is
-        /// rejected rather than read as "with replacement" — that is already the default, and
-        /// omitting the field says it.
+        /// A physical booster works this way (ARCHITECTURE.md §4.1). It is off by default, because
+        /// turning it on changes results for every seed that draws from this pool. <c>false</c> is
+        /// rejected: leave the field out instead.
         /// </remarks>
         public bool? WithoutReplacement { get; set; }
     }
@@ -260,7 +244,7 @@ namespace Fortuitous.Json
         /// <summary>Sets to draw from. Omit to span every set the catalogue holds.</summary>
         public List<string>? Sets { get; set; }
 
-        /// <summary>Rarity tiers by name — the only way to reach an unranked tier.</summary>
+        /// <summary>Rarity tiers by name. This is the only way to reach an unranked tier.</summary>
         public List<string>? Rarities { get; set; }
 
         /// <summary>"This tier or better", walking the ladder. Never matches an unranked tier.</summary>
@@ -269,23 +253,22 @@ namespace Fortuitous.Json
         /// <summary>An inclusive ladder range. Never matches an unranked tier.</summary>
         public RarityRangeDocument? RarityBetween { get; set; }
 
-        /// <summary>Variant descriptors to include — <c>"foil"</c>, <c>"alt-art"</c>.</summary>
+        /// <summary>Variants to include, such as <c>"foil"</c> or <c>"alt-art"</c>.</summary>
         /// <remarks>
-        /// Base printings carry no descriptor and are <i>not</i> matched by this; ask for them
-        /// with <see cref="WithoutVariant"/>. A generated variant inherits its base card's
-        /// rarity, so a rarity-only filter reaches the foils too.
+        /// This does <i>not</i> match base printings; ask for those with
+        /// <see cref="WithoutVariant"/>. A generated variant inherits its base card's rarity, so a
+        /// rarity-only filter reaches the foils too.
         /// </remarks>
         public List<string>? Variants { get; set; }
 
         /// <summary>
-        /// Set to <c>true</c> to include base printings — those with no variant descriptor.
+        /// Set to <c>true</c> to include base printings, which have no variant descriptor.
         /// </summary>
         /// <remarks>
         /// Combines with <see cref="Variants"/> as an alternative on the same axis: a document
         /// declaring both <c>"variants": ["foil"]</c> and <c>"withoutVariant": true</c> matches
-        /// foils and base printings, but no other treatment. <c>false</c> is rejected rather
-        /// than read as "exclude base printings" — that is the axis being left unconstrained,
-        /// which is what omitting the field already says.
+        /// foils and base printings, but no other treatment. <c>false</c> is rejected, because it
+        /// reads as "exclude base printings" but would do nothing.
         /// </remarks>
         public bool? WithoutVariant { get; set; }
 
@@ -331,14 +314,11 @@ namespace Fortuitous.Json
         /// The next tier up, attempted only when this one fires. <b>Schema version 2.</b>
         /// </summary>
         /// <remarks>
-        /// Nested rather than listed on the slot, so each tier's odds read relative to the tier
-        /// below — <c>1 in 25</c> means one in twenty-five mythics, which is how an odds sheet
-        /// writes it and what a flat list could not disambiguate (ARCHITECTURE.md §4.1).
+        /// Each tier's odds are relative to the tier below, so <c>1 in 25</c> means one in
+        /// twenty-five mythics, as on an odds sheet (ARCHITECTURE.md §4.1).
         /// <para>
-        /// A document declaring <c>schemaVersion 1</c> may not use this field. The version
-        /// number is a claim about what a reader needs to understand the document, and a
-        /// version-1 reader silently ignoring a whole tier of a pack would be exactly the quiet
-        /// wrongness the number exists to prevent.
+        /// A document declaring <c>schemaVersion 1</c> may not use this field. A build that reads
+        /// only version 1 does not understand it.
         /// </para>
         /// </remarks>
         public UpgradeDocument? Upgrade { get; set; }
@@ -348,10 +328,9 @@ namespace Fortuitous.Json
     /// Bad-luck protection for an upgrade (§4.2).
     /// </summary>
     /// <remarks>
-    /// The <see cref="CounterKey"/> is persisted content, and a key that does not match what a
-    /// consumer's storage holds reads as zero misses forever — a guarantee that never arrives,
-    /// indistinguishable from bad luck. <c>PackDefinition.PityCounterKeys</c> is what lets a
-    /// consumer check the two against each other at load time.
+    /// Players' progress is stored under the <see cref="CounterKey"/>. A key that does not match
+    /// the storage always reads as zero misses, so the guarantee never arrives. Check it at load
+    /// time with <c>PackDefinition.PityCounterKeys</c>.
     /// </remarks>
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     internal sealed class PityDocument

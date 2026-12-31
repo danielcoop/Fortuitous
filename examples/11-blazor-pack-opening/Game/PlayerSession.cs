@@ -7,18 +7,16 @@ using Fortuitous.Randomness;
 namespace Fortuitous.Examples.BlazorPackOpening.Game;
 
 /// <summary>
-/// One player: what they own, their pity counters, and their opening history. Scoped to the
-/// Blazor circuit, so each browser tab is a fresh player.
+/// One player: what they own, their pity counters, and their opening history. It belongs to the
+/// Blazor circuit, so each browser tab is a new player.
 /// </summary>
 /// <remarks>
-/// Openings run here, on the server. The browser asks for a pack and is told what was in it;
-/// it never holds a seed it chose or a collection it could edit, which is the shape a real
-/// product needs, and the replay record on every result is what lets a server verify an
-/// opening after the fact (example 06).
+/// Openings run here, on the server. The browser asks for a pack and is told what was in it, and
+/// holds no collection it could edit. A real product needs this too. The replay record on every
+/// result lets a server check an opening afterwards (example 06).
 /// <para>
-/// The opening is committed — added to the collection, counters stored — the moment it runs,
-/// before a single card is shown. Reveal order is presentation; it must never be the thing
-/// that decides what the player owns, or closing the tab mid-reveal would reroll the pack.
+/// The opening is saved to the collection and the counters as soon as it runs, before any card is
+/// shown. Otherwise a player could close the tab during the reveal to get a different pack.
 /// </para>
 /// </remarks>
 public sealed class PlayerSession : ICardCollection
@@ -37,8 +35,8 @@ public sealed class PlayerSession : ICardCollection
     public GameContent Content { get; }
 
     /// <summary>
-    /// Pity counters as of the last opening. Fortuitous keeps no state between openings: each
-    /// result hands back the updated counters, and storing them is the consumer's job.
+    /// Pity counters after the last opening. Fortuitous keeps nothing between openings: each result
+    /// returns the updated counters, and storing them is the consumer's job.
     /// </summary>
     public PityCounters PityCounters { get; private set; } = PityCounters.None;
 
@@ -71,8 +69,8 @@ public sealed class PlayerSession : ICardCollection
     }
 
     /// <summary>
-    /// Opens a pack. With a seed the opening is reproducible — as long as the context matches
-    /// too: the collection, the pity counters and the protection policy are all inputs.
+    /// Opens a pack. The same seed gives the same pack only if the collection, the pity counters
+    /// and the protection policy are the same too.
     /// </summary>
     public OpeningView Open(string setId, ulong? seed)
     {
@@ -105,7 +103,7 @@ public sealed class PlayerSession : ICardCollection
             .OrderByDescending(c => Content.PresentationRank(c.Card.Rarity))
             .First();
 
-        // Null only on a hand-built result; PackOpener.Open always supplies one.
+        // Null only on a result built by hand; PackOpener.Open always sets it.
         var record = result.ReplayRecord!;
 
         _history.Insert(0, new HistoryEntry(
@@ -166,9 +164,9 @@ public sealed class PlayerSession : ICardCollection
     }
 
     /// <summary>
-    /// Every counter the pack can advance, read straight off its upgrade chains. A tier that is
-    /// never reached never advances its counter — which is why the secret meter moves only on
-    /// packs whose rare slot already went mythic.
+    /// Every counter the pack can advance, read from its upgrade chains. A tier that is not reached
+    /// does not advance its counter, so the secret meter moves only when the rare slot has become a
+    /// mythic.
     /// </summary>
     public IReadOnlyList<PityMeter> PityMetersFor(string setId)
     {

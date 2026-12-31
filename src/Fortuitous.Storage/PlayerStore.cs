@@ -434,7 +434,7 @@ public sealed class PlayerStore
         catch (Exception)
         {
             // Some databases refuse every query once a transaction has failed. The caller's own
-            // error is then the honest one to report.
+            // error is then the one to report.
             return false;
         }
     }

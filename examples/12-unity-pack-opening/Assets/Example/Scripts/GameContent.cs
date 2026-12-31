@@ -10,16 +10,16 @@ namespace PackOpening
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Each set has sixteen designs — six commons, five uncommons, three rares and two mythics —
-    /// and every one of them is also printed as a foil. On top of that a secret-art printing of
-    /// one mythic, and for Gloomwood a promo that no pack contains.
+    /// Each set has sixteen designs (six commons, five uncommons, three rares and two mythics), and
+    /// every one of them is also printed as a foil. Each set also has a secret-art printing of one
+    /// mythic, and Gloomwood has a promo that no pack contains.
     /// </para>
     /// <para>
     /// A booster is ten cards: four commons, three uncommons and three rares, where each rare can
-    /// upgrade to a mythic, and a mythic further to a secret. At least two of the ten are foils.
-    /// The library has no pack-wide "at least N foils" rule — constraints across slots are
-    /// excluded by design — so the guarantee is built the way printed products build it: one
-    /// common slot and one uncommon slot always draw foils, and the rare slots can roll one too.
+    /// upgrade to a mythic, and a mythic to a secret. At least two of the ten are foils. The
+    /// library has no rules across slots, so there is no "at least N foils" setting. Instead, one
+    /// common slot and one uncommon slot always draw foils, as in printed products, and the rare
+    /// slots can give one too.
     /// </para>
     /// </remarks>
     public static class GameContent
@@ -38,7 +38,7 @@ namespace PackOpening
             public static readonly Rarity Rare = new("rare");
             public static readonly Rarity Mythic = new("mythic");
 
-            /// <summary>Off the ladder: a marketing tier, not a rank.</summary>
+            /// <summary>Off the ladder, because it is a marketing tier and not a rank.</summary>
             public static readonly Rarity Secret = new("secret");
 
             /// <summary>Off the ladder, and in no pack.</summary>
@@ -129,13 +129,13 @@ namespace PackOpening
             var b = new PackDefinitionBuilder(catalogue, name);
             CardFilter Of(Rarity rarity) => CardFilter.Any.FromSet(new SetId(id)).Rarity(rarity);
 
-            // Base printings, never repeated within a pack: a print sheet cannot deal the same
-            // card twice. Without-replacement reshapes the pool before the single selection roll,
-            // so it costs no extra random draws.
+            // Base printings, never repeated within a pack, because a print sheet cannot deal the
+            // same card twice. The cards already drawn are removed before the single selection
+            // roll, so it takes no extra draws.
             var commons = b.PoolBuilder($"{id}:common").AddAll(Of(Tiers.Common).WithoutVariant()).WithoutReplacement().Build();
             var uncommons = b.PoolBuilder($"{id}:uncommon").AddAll(Of(Tiers.Uncommon).WithoutVariant()).WithoutReplacement().Build();
 
-            // The two foil slots that make "at least two foils" true of every pack.
+            // The two foil slots, which give every pack at least two foils.
             var foilCommons = b.Pool($"{id}:common-foil", Of(Tiers.Common).Variant(Foil));
             var foilUncommons = b.Pool($"{id}:uncommon-foil", Of(Tiers.Uncommon).Variant(Foil));
 
@@ -154,9 +154,9 @@ namespace PackOpening
             var secrets = b.Pool($"{id}:secret", Of(Tiers.Secret));
 
             // Every rare slot can upgrade to a mythic, and a mythic to a secret. Each tier's odds
-            // are relative to the tier below — "1 in 5" secrets means one mythic in five — and
-            // the three rare slots share one counter per tier, so bad-luck protection counts rare
-            // slots across packs, not packs.
+            // are relative to the tier below, so "1 in 5" secrets means one mythic in five. The
+            // three rare slots share one counter per tier, so bad-luck protection counts rare slots
+            // and not packs.
             var secretTier = new SlotUpgrade(1, secretIn, secrets, new PityRule(new($"{id}:secret"), secretPity));
             var mythicTier = new SlotUpgrade(1, mythicIn, mythics, new PityRule(new($"{id}:mythic"), mythicPity), secretTier);
 

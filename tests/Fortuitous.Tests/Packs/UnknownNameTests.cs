@@ -5,13 +5,12 @@ using Fortuitous.Packs;
 namespace Fortuitous.Tests.Packs;
 
 /// <summary>
-/// A pool whose filter names something the catalogue has never heard of is refused, by name
-/// (ARCHITECTURE §7.1).
+/// A pool whose filter names something the catalogue does not hold is refused, and the error gives
+/// the name (ARCHITECTURE §7.1).
 /// </summary>
 /// <remarks>
-/// The case that matters is the partial one. A filter that matches nothing always failed; a filter
-/// where <i>one</i> alternative of several is misspelt still matched the others, and shipped a pack
-/// with a tier missing and nothing to say so.
+/// This matters most when <i>one</i> of several names is misspelt. The filter would still match the
+/// others, and the pack would be missing a tier.
 /// </remarks>
 public class UnknownNameTests
 {

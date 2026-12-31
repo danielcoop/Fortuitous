@@ -38,9 +38,8 @@ Shader "Fortuitous/Card"
                 float tilt = dot(v, float3(1, 0.6, 0)) - dot(n, float3(1, 0.6, 0));
 
                 float h = i.uv.x * 0.9 + i.uv.y * 0.7 + tilt * 1.6 + _Time.y * 0.04;
-                // Foil is a thin film of light over the print, never a replacement for it: a soft,
-                // half-saturated spectrum that shifts as the card tilts, strongest at the angle
-                // the light catches.
+                // The foil is a thin layer of light over the print: a soft, half-saturated spectrum
+                // that shifts as the card tilts, strongest at the angle the light catches.
                 float3 rainbow = lerp(float3(1, 1, 1), Hue(frac(h)), 0.55);
                 float holo = saturate(_Holo) * t.a;
                 float grain = 0.9 + 0.2 * Noise(i.uv * 360);

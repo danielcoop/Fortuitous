@@ -1,7 +1,4 @@
 <Solution>
-  <Folder Name="/benchmarks/">
-    <Project Path="benchmarks/Fortuitous.Benchmarks/Fortuitous.Benchmarks.csproj" />
-  </Folder>
   <Folder Name="/examples/">
     <Project Path="examples/01-hello-pack/Example01.HelloPack.csproj" />
     <Project Path="examples/02-catalogue-and-identity/Example02.CatalogueAndIdentity.csproj" />
@@ -28,6 +25,7 @@
     <Project Path="src/Fortuitous/Fortuitous.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Fortuitous.Benchmarks/Fortuitous.Benchmarks.csproj" />
     <Project Path="tests/Fortuitous.Consumer.NetStandard21/Fortuitous.Consumer.NetStandard21.csproj" />
     <Project Path="tests/Fortuitous.Tests/Fortuitous.Tests.csproj" />
   </Folder>

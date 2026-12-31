@@ -1,4 +1,3 @@
-using System;
 using System.Globalization;
 
 namespace Fortuitous.Cards
@@ -7,12 +6,12 @@ namespace Fortuitous.Cards
     /// Says that copies of a printing are told apart, and how many exist (ARCHITECTURE.md §2.4).
     /// </summary>
     /// <remarks>
-    /// Three states, on <see cref="CardDefinition.PrintRun"/>: null, where every copy is the same as
-    /// any other, as for an ordinary card; <see cref="Unlimited"/>; and <see cref="Limited"/>.
+    /// <see cref="CardDefinition.PrintRun"/> has three states: null, for an ordinary card whose
+    /// copies are all the same; <see cref="Unlimited"/>; and <see cref="Limited"/>.
     /// <para>
     /// <b>It hands out no numbers.</b> Deciding who gets <c>#47 of 500</c>, and refusing a 501st,
     /// takes shared storage, which an opening never touches. A pack can therefore produce a limited
-    /// card more often than its run allows, and stopping that is the job of whatever issues copies.
+    /// card more often than its run allows. Whatever issues the copies has to stop that.
     /// </para>
     /// </remarks>
     public readonly struct PrintRun : IEquatable<PrintRun>

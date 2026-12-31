@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Fortuitous.Cards;
 using Fortuitous.Packs;
 
@@ -9,14 +7,12 @@ namespace Fortuitous.Json
     /// Turns a parsed <see cref="ContentDocument"/> into a catalogue and its packs.
     /// </summary>
     /// <remarks>
-    /// Applies the §7.1 policy at the <i>document</i> level — missing fields, unknown
-    /// references, contradictory pool authoring — and then hands the content to the ordinary
-    /// builders, so every domain invariant is enforced by the same code that enforces it for
-    /// content authored in C#. There is no second implementation of the rules to drift.
+    /// It checks the <i>document</i> (missing fields, unknown references, pools authored two ways)
+    /// and passes the content to the ordinary builders. Those apply the same rules as for content
+    /// written in C#, so no rule is repeated here (§7.1).
     /// <para>
-    /// Document order is preserved everywhere. Sets, cards, pool entries and slots all feed
-    /// selection through authoring order (§5.3), so a reader that sorted anything for tidiness
-    /// would silently change every opening.
+    /// Nothing here may sort anything. Sets, cards, pool entries and slots stay in document order,
+    /// and changing it would silently change every opening (§5.3).
     /// </para>
     /// </remarks>
     internal static class ContentReader
@@ -28,11 +24,8 @@ namespace Fortuitous.Json
         /// The oldest schema version this build reads.
         /// </summary>
         /// <remarks>
-        /// Older versions are read unchanged rather than migrated, because versions 2 and 3 each
-        /// added one optional field and changed the meaning of none: an older document says exactly
-        /// what it always said. What the version gate still does is refuse the reverse — a
-        /// document claiming version 1 while using a version-2 field, which would otherwise load
-        /// on this build and be silently misread by the version-1 build it claims to target.
+        /// Older versions need no migration, because versions 2 and 3 each only added one optional
+        /// field. See <see cref="RequireVersion"/> for the reverse case.
         /// </remarks>
         internal const int MinimumSchemaVersion = 1;
 
@@ -76,10 +69,8 @@ namespace Fortuitous.Json
         /// Refuses a document that uses a field newer than the version it declares.
         /// </summary>
         /// <remarks>
-        /// The version number is a claim about what a reader must understand, so a document may
-        /// not quietly outrun its own claim. Without this a document written by hand at version
-        /// 1 with a nested upgrade would load correctly here and be misread — a whole tier of a
-        /// pack missing — by the version-1 build it says it targets.
+        /// Otherwise a version 1 document with a nested upgrade would load here, although a build
+        /// that reads only version 1 does not understand that field.
         /// </remarks>
         private static void RequireVersion(int declared, int required, string feature, string path)
         {
@@ -126,9 +117,9 @@ namespace Fortuitous.Json
                 builder.AddSet(id, name, s => AddCards(s, cards, path, document.SchemaVersion));
             }
 
-            // Domain invariants — duplicate ids, alias collisions, broken links — are the
-            // catalogue's own job (§7.1). Letting CatalogueValidationException through keeps
-            // JSON-authored content held to exactly the same standard as code-first content.
+            // The catalogue checks for duplicate ids, alias collisions and broken links itself
+            // (§7.1). Its CatalogueValidationException is let through, so JSON content is held to
+            // the same rules as content written in C#.
             return builder.Build();
         }
 
@@ -166,14 +157,13 @@ namespace Fortuitous.Json
         /// Expands a card's declared variants into separate printings (ARCHITECTURE.md §2.2).
         /// </summary>
         /// <remarks>
-        /// Generated printings follow their base card immediately, so document order still
-        /// determines pool order and a card's variants sit next to it in every pool they share.
+        /// Generated printings come straight after their base card, so they sit next to it in every
+        /// pool they share.
         /// <para>
-        /// Variants inherit name, rarity, tags and abstract card, and never inherit
-        /// <c>previousIds</c>: an alias identifies one printing, so copying them would have two
-        /// printings claim the same retired id — the alias collision §3.4 treats as the failure
-        /// that silently corrupts persisted collections. Nor do they inherit <c>printRun</c>,
-        /// because a foil limited to 50 beside a base card limited to 500 is the ordinary case.
+        /// Variants inherit name, rarity, tags and abstract card. They never inherit
+        /// <c>previousIds</c>, because two printings would then claim one retired id (§3.4), or
+        /// <c>printRun</c>, because a foil is usually limited to a different number from its base
+        /// card.
         /// </para>
         /// </remarks>
         private static void AddVariants(
@@ -206,8 +196,8 @@ namespace Fortuitous.Json
                         "nobody wrote down.");
                 }
 
-                // Defaulted rather than required: the derived id is deterministic and visible in
-                // the document, and making every variant restate it invites transcription errors.
+                // Has a default, because repeating the suffix for every variant would invite
+                // mistakes.
                 var suffix = variant.IdSuffix ?? "-" + descriptor.Value;
 
                 AddCard(
@@ -293,8 +283,8 @@ namespace Fortuitous.Json
             var name = Require(document.Name, $"{path}.name");
             var builder = new PackDefinitionBuilder(catalogue, name);
 
-            // Pools are addressed by name from slots, so they are resolved first. The lookup is
-            // a dictionary, but pool *contents* come from the document's ordered arrays.
+            // Slots refer to pools by name, so the pools are built first. The dictionary is only
+            // for looking them up; what is in each pool comes from the document's arrays, in order.
             var pools = new Dictionary<string, CardPool>(StringComparer.Ordinal);
             var poolDocuments = document.Pools ?? new List<PoolDocument>();
 
@@ -355,10 +345,8 @@ namespace Fortuitous.Json
         /// Reads one tier of an upgrade chain, and the tiers above it (ARCHITECTURE.md §4.1).
         /// </summary>
         /// <remarks>
-        /// Recursive, and deliberately built from the top down: a <c>SlotUpgrade</c> is
-        /// immutable and takes the tier above it at construction, so the innermost tier is the
-        /// one finished first. Depth is bounded by the document, and a chain cannot be cyclic
-        /// because JSON nesting cannot be.
+        /// Recursive, because a <c>SlotUpgrade</c> is immutable and needs the tier above it when it
+        /// is built. The most deeply nested tier is therefore finished first.
         /// </remarks>
         private static SlotUpgrade? BuildUpgrade(
             UpgradeDocument? document,
@@ -420,12 +408,11 @@ namespace Fortuitous.Json
         }
 
         /// <summary>
-        /// Runs a domain constructor, restating its complaint with the document path attached.
+        /// Runs a domain constructor, and adds the document path to any error.
         /// </summary>
         /// <remarks>
-        /// The domain types already reject nonsense — a zero denominator, a pity threshold of
-        /// one — with good messages. Re-checking those conditions here would be a second copy of
-        /// the rules; what the document layer adds is <i>where in the file</i> the mistake is.
+        /// The domain types already reject mistakes such as a zero denominator, with good messages.
+        /// All this adds is <i>where in the file</i> the mistake is.
         /// </remarks>
         private static T Build<T>(Func<T> construct, string path)
         {
@@ -454,8 +441,8 @@ namespace Fortuitous.Json
         /// Turns document text into a typed value, so malformed text is reported with its path.
         /// </summary>
         /// <remarks>
-        /// This is the one place strings become the model's types. The value types own what
-        /// counts as malformed; the document layer adds where in the file it was.
+        /// This is the only place where strings become the model's types. Those types decide what
+        /// is malformed.
         /// </remarks>
         internal static T Read<T>(string? value, Func<string, T> construct, string path)
         {

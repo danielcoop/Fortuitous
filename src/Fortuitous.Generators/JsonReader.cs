@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
@@ -22,9 +20,9 @@ namespace Fortuitous.Generators
     /// A small JSON reader: objects, arrays and strings, with everything else skipped over.
     /// </summary>
     /// <remarks>
-    /// Written out rather than referenced. An analyzer runs inside the compiler's process, where
-    /// bringing <c>System.Text.Json</c> along means shipping its whole closure and winning a version
-    /// fight with whatever the host already loaded; a content document needs a page of code.
+    /// This does not use <c>System.Text.Json</c>. An analyzer runs inside the compiler's process,
+    /// so it would have to ship every dependency and avoid clashing with the versions already
+    /// loaded there.
     /// <para>
     /// Accepts comments and trailing commas because <c>Fortuitous.Json</c> does. A document that
     /// loads at runtime must not fail here.
@@ -32,8 +30,8 @@ namespace Fortuitous.Generators
     /// </remarks>
     internal sealed class JsonReader
     {
-        // The same limit System.Text.Json applies. Recursion without one is a stack overflow, and
-        // this process is the consumer's compiler.
+        // The same limit as System.Text.Json. Without one, deep nesting could overflow the stack of
+        // the consumer's compiler.
         private const int MaximumDepth = 64;
 
         private readonly string _text;

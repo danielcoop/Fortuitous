@@ -1,13 +1,11 @@
-using System;
-
 namespace Fortuitous.Cards
 {
     /// <summary>
-    /// Shared validation for the string-backed identity types.
+    /// Shared validation for the id types that wrap a string.
     /// </summary>
     /// <remarks>
-    /// Deliberately minimal. Core rejects only genuinely malformed text (ARCHITECTURE.md §7.1);
-    /// it mandates no charset, casing, or format policy (§3.1).
+    /// Core rejects only malformed text (ARCHITECTURE.md §7.1). It has no rules about characters,
+    /// casing or format (§3.1).
     /// </remarks>
     internal static class IdText
     {

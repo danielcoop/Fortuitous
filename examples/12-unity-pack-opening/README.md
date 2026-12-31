@@ -19,8 +19,7 @@ Requirements:
 - Unity **6000.7.0f1**.
 - The .NET SDK (`dotnet` on the PATH): the editor uses it to build the library.
 - Only for IL2CPP player builds: Unity's *Windows Build Support (IL2CPP)* module and Visual Studio's
-  *Desktop development with C++* workload. [platforms/unity-smoke](../../platforms/unity-smoke/README.md)
-  says how to add them.
+  *Desktop development with C++* workload. Add the module in Unity Hub and the workload in the Visual Studio Installer.
 
 In Unity Hub: *Add > Add project from disk*, pick this folder, open it, press Play.
 

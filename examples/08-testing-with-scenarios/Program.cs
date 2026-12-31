@@ -6,10 +6,10 @@ using Fortuitous.Randomness;
 using Fortuitous.Scenarios;
 
 // ---------------------------------------------------------------------------------------------
-// 08 — Testing your content, without hunting for seeds
+// 08: Testing your content, without searching for seeds
 //
 // Covers all of Fortuitous.Scenarios: scripted and extreme random sources, the provenance
-// assertions, and the recording collection that is the only way to see an N+1 regression.
+// assertions, and the collection that counts how often the engine asks it.
 //
 // Everything below is written the way a real xUnit test would be, minus the attributes.
 // ---------------------------------------------------------------------------------------------
@@ -48,8 +48,8 @@ var pack = builder
 
 Section("Force a mechanic without caring which card results");
 
-// A test that hard-codes "seed 48291 produces a mythic" is unreadable, and breaks the moment
-// anybody adds a card. State the OUTCOME you want instead.
+// A test that says "seed 48291 produces a mythic" is hard to read, and breaks as soon as anybody
+// adds a card. State the OUTCOME you want instead.
 Test("the upgrade fires when every roll comes in lowest", () =>
 {
     var result = PackOpener.Open(pack, OpeningContext.Empty, RandomSources.AlwaysLowest);
@@ -94,8 +94,8 @@ Test("a scripted opening produces exactly the pack the script describes", () =>
 
 Test("a missed first tier means the second is never rolled", () =>
 {
-    // Only three draws for the last slot's worth of work: the tier-1 roll misses, so there is
-    // no tier-2 roll at all, and the slot takes its selection from its own pool.
+    // The last slot takes only two draws: the tier-1 roll misses, so there is no tier-2 roll, and
+    // the slot selects from its own pool.
     var script = new ScriptedRandomSource(0, 0, 0, 7, 1);
     var result = PackOpener.Open(pack, OpeningContext.Empty, script);
 
@@ -105,8 +105,7 @@ Test("a missed first tier means the second is never rolled", () =>
 
 Test("a script out of step with the engine fails LOUDLY", () =>
 {
-    // Two values where the engine needs five. A silent zero-fill would quietly test something
-    // else, and would keep passing after a change to the draw order.
+    // Two values where the engine needs five. Filling in zeroes would silently test something else.
     var script = new ScriptedRandomSource(0, 0);
 
     try
@@ -122,7 +121,7 @@ Test("a script out of step with the engine fails LOUDLY", () =>
 
 Test("an out-of-range scripted value fails LOUDLY too", () =>
 {
-    // 9 is not a legal answer to a 1-in-8 roll, so the script has drifted.
+    // 9 is not a possible answer to a 1-in-8 roll, so the script does not match the draw order.
     var script = new ScriptedRandomSource(0, 0, 0, 9, 0);
 
     try
@@ -140,8 +139,8 @@ Section("Assertions phrased in domain terms, not indices");
 
 Test("bad-luck protection pays out on the fourth attempt", () =>
 {
-    // Three misses stand; the threshold is four. AlwaysHighest guarantees the roll misses, so
-    // the only thing that can produce an upgrade here is the guarantee.
+    // The player has missed three times and the threshold is four. AlwaysHighest makes the roll
+    // miss, so an upgrade here can only come from the guarantee.
     var context = new OpeningContext(CardCollections.Empty, PityCounters.From((Pity.Mythic, 3u)));
     var result = PackOpener.Open(pack, context, RandomSources.AlwaysHighest);
 
@@ -169,8 +168,8 @@ Test("two openings from the same inputs match on cards AND provenance", () =>
         PityCounters.From((Pity.Mythic, 2u)),
         DuplicateProtection.PreferNew(3));
 
-    // Matches compares the cards, the pool each came from, the upgrade source and the tier —
-    // so two openings that reached the same pool by different routes are NOT equal.
+    // Matches compares the cards, the pool each came from, the upgrade source and the tier, so two
+    // openings that reached the same pool by different routes are NOT equal.
     OpeningResultAssert.Matches(
         PackOpener.Open(pack, context, new Xoshiro256StarStar(99)),
         PackOpener.Open(pack, context, new Xoshiro256StarStar(99)));
@@ -192,15 +191,14 @@ Test("an assertion that does not hold explains itself", () =>
 
 Section("Measuring a rate over many openings");
 
-// The check worth running against a published odds sheet: open a lot of packs and compare.
+// To check content against a published odds sheet, open a lot of packs and compare.
 var results = new List<OpeningResult>();
 var random = new Xoshiro256StarStar(seed: 20260831);
 var upgrades = 0;
 var deepUpgrades = 0;
 
-// Carry the counters forward, exactly as a product would. Measuring with OpeningContext.Empty
-// would restart every guarantee at zero misses and report the roll's rate alone — a simulation
-// that quietly answers a different question than the one asked.
+// Pass the counters on, as a product would. With OpeningContext.Empty every guarantee would start
+// again at zero misses, and this would measure the roll alone.
 var running = PityCounters.None;
 
 for (var i = 0; i < 20000; i++)
@@ -220,9 +218,7 @@ for (var i = 0; i < 20000; i++)
     }
 }
 
-// Authored as 1 in 8, but a pity rule at 4 makes the observed rate HIGHER than the roll alone
-// — which is exactly what a guarantee is for, and exactly the sort of thing worth measuring
-// rather than assuming.
+// Authored as 1 in 8, but the pity rule at 4 makes the real rate HIGHER.
 Console.WriteLine($"  tier 1 or better : {upgrades,6} / 20000  = 1 in {20000.0 / upgrades:F2}");
 Console.WriteLine("                     authored as 1 in 8, but guaranteed by the 4th attempt —");
 Console.WriteLine("                     so the guarantee, not the roll, sets the observed rate.");
@@ -245,9 +241,8 @@ foreach (var card in catalogue.Cards)
 
 Section("RecordingCardCollection: seeing an N+1 that no result would reveal");
 
-// The engine must ask a collection about a POOL, once, rather than about each candidate card.
-// Nothing in an OpeningResult would ever show the difference — but against a real database it
-// is the difference between one query and hundreds per pack.
+// The engine must ask a collection about a whole POOL at once. An OpeningResult cannot show whether
+// it did, but with a real database it is the difference between one query and hundreds per pack.
 var recording = new RecordingCardCollection(new CardId("ember-001"), new CardId("ember-020"));
 recording.Add(new CardId("ember-002"), count: 3);
 
@@ -263,7 +258,7 @@ Console.WriteLine("  selection loop — a run of 1s here would be the N+1 this e
 
 recording.ResetCalls();
 
-// AddOpening grows the collection with what a pack dealt, which is the loop a real product runs.
+// AddOpening adds a pack's cards to the collection, as a real product would.
 var box = new RecordingCardCollection();
 
 for (var i = 0; i < 5; i++)
@@ -311,8 +306,7 @@ void Test(string name, Action body)
     }
 }
 
-// Buffered rather than written straight out, so the verdict for a test always precedes
-// whatever that test wanted to show.
+// Notes are held back, so that a test's result is always printed before them.
 static void Note(string text) => Notes.Add(text);
 
 static void Section(string title)

@@ -4,9 +4,8 @@ namespace Fortuitous.Packs
     /// An exact non-negative rational, always held in lowest terms.
     /// </summary>
     /// <remarks>
-    /// Used only while converting authored <see cref="Odds"/> into integer pool weights. It
-    /// never reaches the selection path: by the time a pool exists, every share has become an
-    /// integer weight.
+    /// Used only to convert authored <see cref="Odds"/> into integer pool weights. Selection never
+    /// sees one.
     /// </remarks>
     internal readonly struct Rational
     {

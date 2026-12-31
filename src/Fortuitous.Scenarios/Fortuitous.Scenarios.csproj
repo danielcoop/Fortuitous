@@ -2,11 +2,9 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <!-- On for the shipped packages only. It publishes the XML docs alongside the assembly,
-         and — the reason it was turned on in M6 — makes the compiler validate every
-         <see cref> target. This codebase leans hard on its XML docs, and an unvalidated cref
-         rots silently the first time something is renamed. It also makes CS1591 an error under
-         TreatWarningsAsErrors, so the whole public surface stays documented. -->
+    <!-- Publishes the XML docs with the assembly, for the shipped packages only. It also makes
+         the compiler check every <see cref> target, and report an undocumented public member as
+         an error (CS1591, under TreatWarningsAsErrors). -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>Fortuitous.Scenarios</PackageId>
     <Description>Drive a Fortuitous opening under stated conditions and assert what it did: scripted randomness, forced outcomes, recording collections, and provenance assertions. State the outcome you want instead of hunting for a seed that produces it.</Description>
@@ -17,9 +15,9 @@
     <ProjectReference Include="..\Fortuitous\Fortuitous.csproj" />
   </ItemGroup>
 
-  <!-- The README travels inside the package, so the NuGet listing is not blank. All three
-       packages carry the repository README rather than three thin ones: a reader who lands on
-       Fortuitous.Json wants to know what Fortuitous is before they want the loader's details. -->
+  <!-- The README is packed so that the NuGet listing is not blank. Every package carries the
+       repository README, because someone who finds Fortuitous.Json first needs to know what
+       Fortuitous is. -->
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>

@@ -8,14 +8,12 @@ namespace Fortuitous.Tests;
 /// Lets a test name a card in a word: <c>.AddCard("mewtwo", "Mewtwo", "mythic")</c>.
 /// </summary>
 /// <remarks>
-/// <b>Test shorthand, and deliberately not something the library offers.</b> The shipped authoring
-/// API takes typed values only (ARCHITECTURE §13, 2026-12-25), because in a game a repeated string
-/// is a typo waiting to happen. A test is the opposite case: its three-card catalogue is used
-/// once, a few lines away, and wrapping every name would bury what is being tested.
+/// <b>For tests only.</b> The library's own API takes typed values (ARCHITECTURE §3.1), because a
+/// game repeats its names and could misspell one. A test uses a tiny catalogue once, and wrapping
+/// every name would make it harder to read.
 /// <para>
-/// These are extension methods, so they can only fill a gap: the compiler prefers the library's own
-/// method whenever one accepts the arguments. Each one constructs the typed value and calls the
-/// real method, so no test exercises a path a consumer cannot reach.
+/// Each of these extension methods builds the typed value and calls the real method. The compiler
+/// prefers the library's own method whenever one accepts the arguments.
 /// </para>
 /// </remarks>
 internal static class StringAuthoring

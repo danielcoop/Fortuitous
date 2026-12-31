@@ -4,16 +4,11 @@ using System.Text;
 namespace Fortuitous.Tests.PublicApi;
 
 /// <summary>
-/// Renders an assembly's public surface as stable, sorted text.
+/// Renders an assembly's public API as stable, sorted text.
 /// </summary>
 /// <remarks>
-/// The output is deliberately shallow — signatures only, no bodies, no attributes beyond what
-/// changes the contract — because the file exists to be <i>read in a diff</i>. A listing nobody
-/// reviews is a listing that gets regenerated on sight.
-/// <para>
-/// Ordering is ordinal and total, so the file never churns on member reordering in source or on
-/// whatever order reflection happens to hand things back.
-/// </para>
+/// It has signatures only, so that a diff of it is easy to read. It is sorted ordinally, so
+/// reordering members in the source does not change it.
 /// </remarks>
 internal static class PublicApiSurface
 {
@@ -90,8 +85,7 @@ internal static class PublicApiSurface
             bases.Add(Name(baseType));
         }
 
-        // Only interfaces this type declares itself; inherited ones would make every subclass
-        // restate its base's contract.
+        // Lists only the interfaces the type declares itself, and not those of its base.
         var inherited = type.BaseType?.GetInterfaces() ?? Type.EmptyTypes;
 
         foreach (var contract in type.GetInterfaces().Where(i => !inherited.Contains(i)).OrderBy(Name, StringComparer.Ordinal))
@@ -105,14 +99,13 @@ internal static class PublicApiSurface
 
     private static string? RenderMember(Type type, MemberInfo member) => member switch
     {
-        // Accessors and operators surface through their property or as named methods; rendering
-        // both would double every property.
+        // Accessors appear through their property, so listing them would show every property twice.
         MethodInfo { IsSpecialName: true } method when method.Name.StartsWith("get_", StringComparison.Ordinal)
             || method.Name.StartsWith("set_", StringComparison.Ordinal)
             || method.Name.StartsWith("add_", StringComparison.Ordinal)
             || method.Name.StartsWith("remove_", StringComparison.Ordinal) => null,
 
-        // An enum's backing `value__` field is public and instance; only the literals are API.
+        // An enum's `value__` field is public, but only the named values are API.
         FieldInfo { IsLiteral: false } when type.IsEnum => null,
         FieldInfo field when type.IsEnum => $"{field.Name} = {Convert.ToInt64(field.GetRawConstantValue())}",
         FieldInfo field => $"field {Name(field.FieldType)} {field.Name}{(field.IsStatic ? " (static)" : string.Empty)}",
