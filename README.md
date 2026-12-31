@@ -185,6 +185,8 @@ See the [examples](examples/README.md) for fifteen programs, including a web app
 
 ## Documentation
 
+Read the guides and the API reference on the [documentation website](https://danielcoop.github.io/Fortuitous/), or here:
+
 - [Getting started](docs/GETTING-STARTED.md): modelling a real product, step by step
 - [Glossary](docs/GLOSSARY.md): the terms used by the library
 - [Determinism](docs/DETERMINISM.md): what is guaranteed, and how to replay an opening

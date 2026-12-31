@@ -122,7 +122,7 @@ Save(ledger.Copies);                                    // however your game sav
 - **Save every copy.** One left out looks as if it was never issued, and its number may come up again.
 - **It throws `PrintRunSoldOutException` or `OpeningAlreadyMintedException`.** Keep the ledger you had, and nothing has happened.
 - **An opening with no numbered card is not remembered,** so sending that one twice is not noticed.
-- **It has been compiled for Unity's profile, not run in Unity.**
+- **It has been run in Unity,** in the editor and in a Windows IL2CPP build ([PLATFORMS.md](PLATFORMS.md)).
 
 ## Things to know
 

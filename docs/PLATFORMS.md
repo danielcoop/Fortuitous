@@ -74,7 +74,7 @@ either editor. The checks below are manual.
 > **A phone has not been run.** Android and iOS share the IL2CPP conversion from C# to C++, but not the
 > CPU or OS.
 
-[Example 12](../examples/12-unity-pack-opening/README.md) is the quickest check: it builds an IL2CPP player
+[Example 12](https://github.com/danielcoop/Fortuitous/tree/main/examples/12-unity-pack-opening) is the quickest check: it builds an IL2CPP player
 that opens packs with this commit's DLLs.
 
 ```powershell

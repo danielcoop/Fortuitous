@@ -1,0 +1,28 @@
+- name: Getting started
+  href: ../../docs/GETTING-STARTED.md
+- name: Glossary
+  href: ../../docs/GLOSSARY.md
+- name: Optional packages
+  items:
+    - name: Typed constants
+      href: ../../docs/CONSTANTS.md
+    - name: Prices and free packs
+      href: ../../docs/ECONOMY.md
+    - name: Numbered copies
+      href: ../../docs/MINTING.md
+    - name: Saving players
+      href: ../../docs/STORAGE.md
+- name: Reference
+  items:
+    - name: The determinism guarantee
+      href: ../../docs/DETERMINISM.md
+    - name: Unity and Godot
+      href: ../../docs/PLATFORMS.md
+    - name: Versioning
+      href: ../../docs/VERSIONING.md
+    - name: Architecture
+      href: ../../docs/ARCHITECTURE.md
+    - name: Benchmarks
+      href: ../../docs/BENCHMARKS.md
+    - name: Validation against a real product
+      href: ../../docs/REAL-PRODUCT-VALIDATION.md

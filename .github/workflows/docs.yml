@@ -1,0 +1,64 @@
+name: Docs
+
+# Builds the website from docs/ and the XML comments in src/. Pull requests only build it, to catch
+# broken links. A change to main also publishes it to https://danielcoop.github.io/Fortuitous/.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: website
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install DocFX
+        working-directory: website
+        run: dotnet tool restore
+
+      - name: Read the XML comments
+        # On Linux this warns about references between the projects. The pages come out the same.
+        working-directory: website
+        run: dotnet docfx metadata docfx.json
+
+      - name: Build
+        # A broken link is a warning, so warnings fail the build.
+        working-directory: website
+        run: dotnet docfx build docfx.json --warningsAsErrors
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: website/_site
+
+  deploy:
+    name: publish website
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    # One at a time, so that an older build cannot replace a newer one.
+    concurrency: pages
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    permissions:
+      pages: write
+      id-token: write
+
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

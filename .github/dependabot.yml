@@ -9,8 +9,8 @@ updates:
       actions:
         patterns: ['*']
 
-  # Only the tests and examples that use packages. The projects in src/ ask for the oldest version
-  # they work with, so that a consumer can choose a newer one.
+  # Only the tests, the examples that use packages, and the website's DocFX tool. The projects in
+  # src/ ask for the oldest version they work with, so that a consumer can choose a newer one.
   - package-ecosystem: nuget
     directories:
       - /tests/Fortuitous.Tests
@@ -18,6 +18,7 @@ updates:
       - /examples/13-saving-a-player
       - /examples/14-numbered-copies
       - /examples/15-paying-for-packs
+      - /website
     schedule:
       interval: monthly
     groups:

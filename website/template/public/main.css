@@ -1,0 +1,5 @@
+/* The icon has no size of its own, and covers the menu without this. */
+#logo {
+  width: 40px;
+  height: 40px;
+}

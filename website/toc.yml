@@ -1,0 +1,9 @@
+- name: Guides
+  href: guides/
+  topicHref: ../docs/GETTING-STARTED.md
+- name: API reference
+  href: api/
+- name: Changelog
+  href: ../CHANGELOG.md
+- name: GitHub
+  href: https://github.com/danielcoop/Fortuitous
