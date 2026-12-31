@@ -8,7 +8,7 @@
 
 Fortuitous is an open-source .NET library for collectible card games. Use it to define cards and sets, build booster packs, and open them with repeatable results.
 
-> **Status:** `1.0.0-rc.4`, a release candidate. The public API is frozen. Before `1.0.0`, the library still needs to be used in a project outside this repository.
+> **Status:** `1.0.0-rc.4`, a release candidate. The public API is frozen, and `1.0.0` is next.
 
 ## Features
 

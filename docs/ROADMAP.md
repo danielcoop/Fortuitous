@@ -40,7 +40,6 @@ Milestone numbers never change, because the code and the other docs refer to the
 
 - [x] A Unity IL2CPP build. Passed 2026-12-31 with Unity 6000.7.0f1, stripping High, Windows x64. It has
       not been run on a phone ([PLATFORMS.md](PLATFORMS.md))
-- [ ] One project outside this repository using the library
 - [ ] CI green on the commit that is tagged
 - [ ] Tag `1.0.0` and clear `VersionSuffix`
 

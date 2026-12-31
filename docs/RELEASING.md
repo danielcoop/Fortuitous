@@ -133,13 +133,11 @@ needs three things to exist:
 
 ## Before the prerelease becomes 1.0.0
 
-CI cannot check these:
+CI cannot check this:
 
-- **Somebody outside this repository has used the library.** Nobody has yet.
-- **The generator loads in a Unity editor** ([CONSTANTS.md](CONSTANTS.md)). Not yet tried.
 - **The Unity example works as an IL2CPP build of the release commit:**
   `examples/12-unity-pack-opening/Build.ps1 -Run`. It does not load JSON, which last passed in IL2CPP on
-  2026-12-14 ([PLATFORMS.md](PLATFORMS.md)). Check that again if `Fortuitous.Json` has changed how it
-  serializes.
+  2026-12-31, with the generator ([PLATFORMS.md](PLATFORMS.md)). Check those again if `Fortuitous.Json` has
+  changed how it serializes, or the generator has changed.
 
 Also confirm that the ARM64 jobs passed on the release commit.

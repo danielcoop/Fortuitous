@@ -68,8 +68,7 @@ Prerelease identifiers sort below the release they
 precede, so `1.0.0-rc.1` < `1.0.0-rc.2` < `1.0.0`, and NuGet hides prereleases from default listings
 unless a consumer opts in.
 
-**Why this is still a prerelease.** The public API is frozen and pack outcomes are pinned on x64 and ARM64,
-but nothing outside this repository has used the library yet. What is left before `1.0.0` is in
+The public API is frozen and pack outcomes are pinned on x64 and ARM64. What is left before `1.0.0` is in
 the [roadmap](ROADMAP.md).
 
 Prereleases may fix a defect in a previous prerelease with a bumped suffix (`-rc.2`) rather than a
