@@ -118,9 +118,8 @@ mistake.
 - **The same result after you change your content.** Adding a card to a pool changes the pool's total weight, and
   so every draw from it. To replay openings from before a content release, keep the old version of the
   content.
-- **Anything about `System.Random`.** Fortuitous does not use it, and you should not either if you want to
-  replay. Microsoft does not guarantee that a *seeded* `Random` gives the same sequence in every .NET version.
-  Seeded instances have kept the old algorithm so far, but that could change (ARCHITECTURE §5.2).
+- **Anything about `System.Random`.** Fortuitous does not use it. Microsoft does not guarantee that a *seeded*
+  `Random` gives the same sequence in every .NET version. Seeded instances have kept the old algorithm so far, but that could change (ARCHITECTURE §5.2).
 - **The JSON schema staying the same between versions.** Each document has a `schemaVersion`, and an unknown version is
   refused.
 
