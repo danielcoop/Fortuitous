@@ -94,7 +94,7 @@ The workflow refuses a tag that does not match the version in `Directory.Build.p
 
 Open the run on GitHub, choose **Review deployments**, tick `nuget` and approve. The workflow
 publishes the packages it checked, each after the ones it depends on: `Fortuitous` first, `Economy` before `Json`, and
-`Minting` and `Economy` before `Storage`.
+`Minting` and `Economy` before `Storage`. It then creates the GitHub release from the changelog entry.
 
 **A published version is permanent.** On NuGet you can unlist a version, but you cannot delete it or replace it. If only
 some of the seven packages were published, **Re-run failed jobs** sends the rest.
@@ -104,7 +104,7 @@ some of the seven packages were published, **Re-run failed jobs** sends the rest
 - Check that all seven pages on nuget.org show the README, the license and the repository link.
 - Run `dotnet add package Fortuitous` on a machine that has never had this repository. Add `--prerelease` for
   a prerelease.
-- Create a GitHub release for the tag, with the changelog entry as its text.
+- Check that the tag has a GitHub release, with the changelog entry as its text.
 - Set the next version in `Directory.Build.props`. A prerelease also needs a `VersionSuffix`.
 
 ## Extra checks for a stable release

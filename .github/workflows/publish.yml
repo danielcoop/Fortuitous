@@ -3,7 +3,7 @@ name: Publish
 # Two ways in, and only one of them publishes.
 #
 #   Run by hand      A rehearsal: test, pack, check the packages, attach them to the run.
-#   Push a v* tag    The same, then a pause for approval, then nuget.org.
+#   Push a v* tag    The same, then a pause for approval, then nuget.org, then a GitHub release.
 #
 # There is no NuGet API key. nuget.org trusts this file, by name, in this repository
 # (Trusted Publishing), and trades GitHub's identity token for a key that lasts an hour. Renaming
@@ -76,6 +76,21 @@ jobs:
           path: artifacts/release
           if-no-files-found: error
 
+      - name: Write the release notes
+        # Before anything is published, so that a changelog they cannot be made from stops it here. A
+        # rehearsal may come before the entry is written, so there it only warns.
+        shell: pwsh
+        continue-on-error: ${{ github.event_name != 'push' }}
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./scripts/Write-ReleaseNotes.ps1 -Version $env:VERSION -Path artifacts/release-notes.md
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: artifacts/release-notes.md
+          if-no-files-found: warn
+
   publish:
     name: publish
     needs: pack
@@ -121,3 +136,32 @@ jobs:
               --api-key "$NUGET_API_KEY" \
               --skip-duplicate
           done
+
+  release:
+    name: release
+    # Only once every package is on nuget.org. It is a job of its own so that the one holding the
+    # publishing credential cannot also write to the repository.
+    needs: publish
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+
+      - name: Create the GitHub release
+        # Leaving an existing release alone is what makes "Re-run all jobs" safe.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "There is already a release for $GITHUB_REF_NAME."
+            exit 0
+          fi
+          options=(--verify-tag --title "Fortuitous ${GITHUB_REF_NAME#v}" --notes-file release-notes.md)
+          case "$GITHUB_REF_NAME" in *-*) options+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" "${options[@]}"
