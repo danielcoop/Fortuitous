@@ -105,6 +105,9 @@ some of the seven packages were published, **Re-run failed jobs** sends the rest
 - Run `dotnet add package Fortuitous` on a machine that has never had this repository. Add `--prerelease` for
   a prerelease.
 - Check that the tag has a GitHub release, with the changelog entry as its text.
+- Check that the website shows the new version's guides. A prerelease does not update it. To correct the
+  website between releases, run `gh workflow run docs.yml`. That publishes everything on `main`, including
+  guides to features that are not released yet.
 - Set the next version in `Directory.Build.props`. A prerelease also needs a `VersionSuffix`.
 
 ## Extra checks for a stable release
@@ -129,6 +132,8 @@ There is no API key. nuget.org trusts the workflow itself
 - **On GitHub**, an environment named `nuget` with a **required reviewer**. That is what makes the workflow wait
   in step 8. Without a reviewer, pushing a tag publishes straight away. The environment accepts only
   `v*` tags, so a workflow run on a branch cannot publish.
+- **On GitHub**, the environment `github-pages` accepts `main` and `v*` tags, so that a release can publish
+  the website.
 - **On GitHub**, a tag ruleset that stops `v*` tags being moved or deleted. A tag pushed by mistake stays,
   so check the version before pushing it.
 - **On GitHub**, a repository variable `NUGET_USER` holding the nuget.org username, not the email
