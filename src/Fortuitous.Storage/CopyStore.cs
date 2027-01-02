@@ -162,6 +162,7 @@ public sealed class CopyStore
     }
 
     /// <summary>Finds the numbers an earlier opening was given.</summary>
+    /// <remarks>A copy traded since then names the player who has it now.</remarks>
     /// <param name="openingId">The id it was minted with.</param>
     /// <param name="cancellationToken">Cancels the query.</param>
     /// <returns>
@@ -190,7 +191,7 @@ public sealed class CopyStore
         return copies.OrderBy(copy => copy.Position).ToArray();
     }
 
-    /// <summary>Lists every numbered copy issued to a player.</summary>
+    /// <summary>Lists every numbered copy a player has, pulled or traded for.</summary>
     /// <param name="playerId">The player.</param>
     /// <param name="cancellationToken">Cancels the query.</param>
     /// <returns>Their copies, by card id and then number.</returns>

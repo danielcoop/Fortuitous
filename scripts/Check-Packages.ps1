@@ -40,6 +40,7 @@ $frameworks = [ordered]@{
     'Fortuitous.Minting'   = 'netstandard2.1'
     'Fortuitous.Scenarios' = 'netstandard2.1'
     'Fortuitous.Storage'   = 'net10.0'
+    'Fortuitous.Trading'   = 'netstandard2.1'
 }
 $runtime = @($frameworks.Keys)
 $generator = 'Fortuitous.Generators'
@@ -144,6 +145,7 @@ New-Item -ItemType Directory $probe | Out-Null
     <PackageReference Include="Fortuitous.Minting" Version="[$Version]" />
     <PackageReference Include="Fortuitous.Scenarios" Version="[$Version]" />
     <PackageReference Include="Fortuitous.Storage" Version="[$Version]" />
+    <PackageReference Include="Fortuitous.Trading" Version="[$Version]" />
     <PackageReference Include="Fortuitous.Generators" Version="[$Version]" PrivateAssets="all" />
     <AdditionalFiles Include="content.json" />
   </ItemGroup>
@@ -174,6 +176,7 @@ using Fortuitous.Opening;
 using Fortuitous.Randomness;
 using Fortuitous.Scenarios;
 using Fortuitous.Storage;
+using Fortuitous.Trading;
 using Microsoft.EntityFrameworkCore;
 
 var loaded = JsonContent.Read(File.ReadAllText(args[0]));
@@ -184,6 +187,7 @@ Console.WriteLine($"Opened {result.Cards[0].Card.Name} from the packages.");
 Console.WriteLine($"Economy: {typeof(Purse).Assembly.GetName().Name}");
 Console.WriteLine($"Minting: {typeof(CopyLedger).Assembly.GetName().Name}");
 Console.WriteLine($"Storage: {typeof(PlayerStore).Assembly.GetName().Name}, {typeof(GameDb).BaseType}");
+Console.WriteLine($"Trading: {typeof(Trade).Assembly.GetName().Name}");
 
 [FortuitousContent("content.json")]
 internal static partial class Content { }
@@ -191,7 +195,7 @@ internal static partial class Content { }
 internal sealed class GameDb : DbContext
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-        modelBuilder.AddFortuitousStorage().AddFortuitousMinting().AddFortuitousEconomy();
+        modelBuilder.AddFortuitousStorage().AddFortuitousMinting().AddFortuitousEconomy().AddFortuitousTrading();
 }
 '@ | Set-Content (Join-Path $probe 'Program.cs') -Encoding UTF8
 

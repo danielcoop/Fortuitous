@@ -11,7 +11,8 @@
             "Fortuitous.Json/*.csproj",
             "Fortuitous.Minting/*.csproj",
             "Fortuitous.Scenarios/*.csproj",
-            "Fortuitous.Storage/*.csproj"
+            "Fortuitous.Storage/*.csproj",
+            "Fortuitous.Trading/*.csproj"
           ]
         }
       ],

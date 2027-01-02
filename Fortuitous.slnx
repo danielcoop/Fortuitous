@@ -14,6 +14,7 @@
     <Project Path="examples/13-saving-a-player/Example13.SavingAPlayer.csproj" />
     <Project Path="examples/14-numbered-copies/Example14.NumberedCopies.csproj" />
     <Project Path="examples/15-paying-for-packs/Example15.PayingForPacks.csproj" />
+    <Project Path="examples/16-trading-cards/Example16.TradingCards.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Fortuitous.Economy/Fortuitous.Economy.csproj" />
@@ -22,6 +23,7 @@
     <Project Path="src/Fortuitous.Scenarios/Fortuitous.Scenarios.csproj" />
     <Project Path="src/Fortuitous.Minting/Fortuitous.Minting.csproj" />
     <Project Path="src/Fortuitous.Storage/Fortuitous.Storage.csproj" />
+    <Project Path="src/Fortuitous.Trading/Fortuitous.Trading.csproj" />
     <Project Path="src/Fortuitous/Fortuitous.csproj" />
   </Folder>
   <Folder Name="/tests/">

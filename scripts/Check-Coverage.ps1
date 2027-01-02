@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    Fails if the coverage of Fortuitous, Fortuitous.Economy, Fortuitous.Json, Fortuitous.Minting
-    or Fortuitous.Storage has dropped below its minimum.
+    Fails if the coverage of Fortuitous, Fortuitous.Economy, Fortuitous.Json, Fortuitous.Minting,
+    Fortuitous.Storage or Fortuitous.Trading has dropped below its minimum.
 
 .DESCRIPTION
     Reads the newest Cobertura report. docs/COVERAGE.md says how the minimums were chosen and what
@@ -33,7 +33,7 @@ $ErrorActionPreference = 'Stop'
 
 # The assemblies that must be measured. Each one also has to be in the Include filter in
 # coverage.runsettings, or this script fails.
-$required = @('Fortuitous', 'Fortuitous.Economy', 'Fortuitous.Json', 'Fortuitous.Minting', 'Fortuitous.Storage')
+$required = @('Fortuitous', 'Fortuitous.Economy', 'Fortuitous.Json', 'Fortuitous.Minting', 'Fortuitous.Storage', 'Fortuitous.Trading')
 
 if (-not (Test-Path $ResultsDirectory)) {
     Write-Host "No coverage results at '$ResultsDirectory'." -ForegroundColor Red

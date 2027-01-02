@@ -26,6 +26,7 @@ Before you save a seed anywhere, read [the determinism guarantee](DETERMINISM.md
 | `Fortuitous.Economy` | Pack and bundle prices in your own currencies, and free packs on a timer ([guide](ECONOMY.md)) |
 | `Fortuitous.Storage` | Saves players, currency and numbered copies in your EF Core database. Servers and desktop only ([guide](STORAGE.md)) |
 | `Fortuitous.Minting` | Numbers the copies of limited cards, such as #47 of 500, with no database ([guide](MINTING.md)) |
+| `Fortuitous.Trading` | Describes and checks a trade between two players ([guide](TRADING.md)) |
 | `Fortuitous.Generators` | Compile-time constants from a JSON content document ([guide](CONSTANTS.md)) |
 
 The core package has one namespace per component, so the `using` lines at the top of a file show which
@@ -438,7 +439,8 @@ many have been pulled. Numbering is a second step. `Fortuitous.Minting` does it 
 
 ### Collections
 
-A collection is a count per printing. It does not say which copies a player holds.
+A collection is a count per printing. It does not say which copies a player holds. Two players can swap cards
+with [`Fortuitous.Trading`](TRADING.md).
 
 ### Your game's own data
 

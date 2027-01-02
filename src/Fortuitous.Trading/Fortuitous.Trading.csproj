@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- No database here, so a game can use it. The EF Core half is TradeStore, in
+         Fortuitous.Storage (ARCHITECTURE §8). -->
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <PackageId>Fortuitous.Trading</PackageId>
+    <Description>Describes a trade of Fortuitous cards between two players, ordinary copies and numbered ones such as #47 of 500, and checks that both can give what they offer. Use it to show an offer in a game, and Fortuitous.Storage to carry the trade out in a database, both sides or neither.</Description>
+    <PackageTags>collectible;card-game;tcg;fortuitous;trading;trade;gamedev</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fortuitous\Fortuitous.csproj" />
+    <ProjectReference Include="..\Fortuitous.Minting\Fortuitous.Minting.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>

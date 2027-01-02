@@ -17,7 +17,8 @@ Fortuitous is a .NET library for building **collectible card experiences**: auth
 | Excluded | Why | Where it can live |
 |---|---|---|
 | Gameplay (decks, zones, turns, rules) | It would make the library many times larger, and cards would need behaviour as well as data | A future `Fortuitous.Play`, possible because a card stays plain data |
-| Trading and marketplaces | It needs to own changes and transactions | A future `Fortuitous.Trading` |
+| Trading | It needs to own changes and transactions | `Fortuitous.Trading` and `Fortuitous.Storage` |
+| Marketplaces | They also need saved offers, locked cards and currency | Your game, until somebody asks |
 | Numbering copies (`#47 of 500`) | It needs a saved counter that many players use at once | `Fortuitous.Minting` and `Fortuitous.Storage` |
 | Which individual copies a player owns (§2.4) | Every collection query would have to handle two shapes at once | `Fortuitous.Minting` and `Fortuitous.Storage` keep them beside the counts |
 | Persistence | Core only defines the question it asks about a collection | `Fortuitous.Storage` |
@@ -320,10 +321,11 @@ An id that changed without being declared shows only when two versions of the co
 | `Fortuitous.Economy` | `netstandard2.1` | Pack prices in the game's own currencies, and free packs on a timer ([Prices and free packs](ECONOMY.md)) |
 | `Fortuitous.Minting` | `netstandard2.1` | Numbers copies, `#47 of 500`, with no database ([Numbering copies](MINTING.md)) |
 | `Fortuitous.Scenarios` | `netstandard2.1` | Scripted randomness, forced outcomes, and assertions over provenance |
-| `Fortuitous.Storage` | `net10.0` | Saves players, currency, free packs and numbered copies with EF Core ([Saving players](STORAGE.md)) |
+| `Fortuitous.Storage` | `net10.0` | Saves players, currency, free packs and numbered copies with EF Core, and carries out trades ([Saving players](STORAGE.md)) |
+| `Fortuitous.Trading` | `netstandard2.1` | Describes a trade between two players and checks it, with no database ([Trading](TRADING.md)) |
 | `Fortuitous.Generators` | `netstandard2.0` analyzer | Typed constants from a content document ([Typed constants](CONSTANTS.md)). Never deployed |
 
-Possible later packages are in the roadmap: verifiable openings, `Fortuitous.Trading` and `Fortuitous.Play`.
+Possible later packages are in the roadmap: verifiable openings and `Fortuitous.Play`.
 
 **Anything a game must run targets `netstandard2.1`.** A game has to load its content, so `Fortuitous.Json` does. A game does not run EF Core, so `Fortuitous.Storage` can need .NET 10, the oldest version its EF Core supports.
 
@@ -364,6 +366,15 @@ It references none of the other packages. It repeats one rule from the loader, t
 - **`ShortenWait` and `SkipWait` charge nothing.** What a shorter wait costs is the game's decision.
 - **Prices in JSON are a separate document** with its own version, because they change more often than cards.
 - **History is off unless asked for**, because it only grows.
+
+### `Fortuitous.Trading`
+
+- **A trade is a value, and completing it is a separate step.** A game client can show and check one without a database. Only Storage moves anything, because two save files cannot agree on who owns a card.
+- **Both players are saved in one `SaveChanges`, each under their own version.** Everything that takes a card away from a player moves their version on, so an unchanged version proves that the cards and numbered copies read a moment earlier are still theirs.
+- **Offers are the game's, and lock nothing.** Who may accept, and for how long, differs in every game. Ownership is checked when the trade is completed, so a stale offer is refused and never wrong.
+- **A numbered copy must be named.** Moving "one of them" would leave a player with more numbers than cards, or move a number nobody agreed to give.
+- **The caller's trade id makes a retry safe**, as an opening id does.
+- **Currency is not in a trade yet.** It can be added without breaking anything.
 
 ### 8.1 Namespaces
 
@@ -443,7 +454,9 @@ The decisions in force, newest first, with the date each was made. Replace a row
 
 | Date | Decision | Section |
 |---|---|---|
+| 2027-01-02 | `Fortuitous.Trading`: a swap between two players, with no saved offers, locks or currency | §8 |
 | 2027-01-02 | The content manifest compares set, name and variant, and is optional | §7.2 |
+| 2027-01-02 | Coverage is gated for core, Economy, Json, Minting, Storage and Trading | [Code coverage](COVERAGE.md) |
 | 2026-12-30 | `Fortuitous.Economy`: prices in the game's currencies and free packs, never real money | §8 |
 | 2026-12-30 | Copies can be numbered in order or shuffled; in order is the default | §8 |
 | 2026-12-30 | Numbering rules live in `Fortuitous.Minting`; the EF Core version lives in `Fortuitous.Storage` | §8 |
@@ -451,7 +464,6 @@ The decisions in force, newest first, with the date each was made. Replace a row
 | 2026-12-30 | A printing can declare its print run; generated variants do not inherit it | §2.2, §2.4 |
 | 2026-12-30 | A limited printing is never a duplicate while its pool holds something new | §4.2 |
 | 2026-12-30 | `Fortuitous.Storage` on EF Core and `net10.0` | §8 |
-| 2026-12-30 | Coverage is gated for core, Economy, Json, Minting and Storage | [Code coverage](COVERAGE.md) |
 | 2026-12-25 | The authoring surface is typed only | §3.1 |
 | 2026-12-25 | A pool may not name what the catalogue does not hold | §7.1 |
 | 2026-12-25 | `Fortuitous.Generators`: typed constants from a content document | §8 |

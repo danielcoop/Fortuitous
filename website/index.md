@@ -22,4 +22,5 @@ dotnet add package Fortuitous
 | `Fortuitous.Economy` | [Pack prices, bundles and free packs](../docs/ECONOMY.md) in your game's own currencies |
 | `Fortuitous.Minting` | [Numbered copies](../docs/MINTING.md) of limited cards, such as #47 of 500 |
 | `Fortuitous.Storage` | [Saves players](../docs/STORAGE.md), their currency and numbered copies with EF Core |
+| `Fortuitous.Trading` | [Trades](../docs/TRADING.md) between two players, numbered copies included |
 | `Fortuitous.Scenarios` | Scripted randomness and assertions for your tests |

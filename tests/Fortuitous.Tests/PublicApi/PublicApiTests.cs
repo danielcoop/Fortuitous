@@ -25,6 +25,7 @@ public class PublicApiTests
         "Fortuitous.Minting",
         "Fortuitous.Scenarios",
         "Fortuitous.Storage",
+        "Fortuitous.Trading",
 
         // This covers only a small part of what the package promises, because the compiler loads
         // it. ContentConstantsGeneratorTests pins what it writes into a consumer's project.

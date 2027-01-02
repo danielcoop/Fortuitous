@@ -38,6 +38,7 @@ body:
         - Fortuitous.Minting
         - Fortuitous.Scenarios
         - Fortuitous.Storage
+        - Fortuitous.Trading
     validations:
       required: true
   - type: input

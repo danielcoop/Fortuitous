@@ -27,7 +27,7 @@ the [changelog](../CHANGELOG.md).
 | M15 | Verifiable openings | ⏸ Waiting on a content hash |
 | M16 | Cheaper pool reshaping | ⏸ Waiting on a measurement |
 | M17 | `Fortuitous.Minting` | ✅ Done |
-| M18 | `Fortuitous.Trading` | ⏸ Waiting on somebody asking |
+| M18 | `Fortuitous.Trading` ([guide](TRADING.md)) | ✅ Done |
 | M19 | `Fortuitous.Play` | ⏸ Not scheduled |
 | M20 | `Fortuitous.Economy` | ✅ Done |
 
@@ -47,18 +47,14 @@ An opening with duplicate protection costs about 25 times one without, which is 
 each reshaped pool once. Pools without replacement cost more, because they are rebuilt for each slot. It is waiting for a
 measurement that shows it matters.
 
-### M18: `Fortuitous.Trading`
-
-Moving copies between players, a marketplace, and locked copies. It would be a package, because core does
-not own changes to a collection. If ownership ever lives on a blockchain, the engine must still be handed a
-fixed snapshot: a live answer can change during an opening and break replay.
-
 ### M19: `Fortuitous.Play`
 
 Gameplay, such as decks and turns. It is only possible while a card stays plain data.
 
 ## Not planned
 
+- **A marketplace, or trades that include currency.** They would build on `Fortuitous.Trading`, and a marketplace
+  also needs saved offers and locked cards. Waiting on somebody asking.
 - **Turning duplicate protection off for one slot.** Protection describes the player, not the pack. It could
   be added later without breaking anyone, if a product needs it (ARCHITECTURE §4.2).
 - **A faster opening path with less detail.** An ordinary opening takes about 690 ns and 1.6 KB, so there is

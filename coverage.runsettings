@@ -5,8 +5,8 @@
     Settings for the XPlat Code Coverage collector. docs/COVERAGE.md has the command, and says what
     the numbers can and cannot tell you.
 
-    It measures only Fortuitous, Fortuitous.Economy, Fortuitous.Json, Fortuitous.Minting and
-    Fortuitous.Storage.
+    It measures only Fortuitous, Fortuitous.Economy, Fortuitous.Json, Fortuitous.Minting,
+    Fortuitous.Storage and Fortuitous.Trading.
 
       - Fortuitous.Scenarios is excluded. Its uncovered members are assertion helpers that this
         repository does not call, which says nothing about whether the engine is tested.
@@ -21,7 +21,7 @@
         <Configuration>
           <Format>cobertura</Format>
 
-          <Include>[Fortuitous]*,[Fortuitous.Economy]*,[Fortuitous.Json]*,[Fortuitous.Minting]*,[Fortuitous.Storage]*</Include>
+          <Include>[Fortuitous]*,[Fortuitous.Economy]*,[Fortuitous.Json]*,[Fortuitous.Minting]*,[Fortuitous.Storage]*,[Fortuitous.Trading]*</Include>
 
           <!--
             Generated code is excluded. The System.Text.Json generator writes thousands of lines for

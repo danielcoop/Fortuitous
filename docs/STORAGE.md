@@ -87,3 +87,4 @@ commit.
 - **`PlayerStore` keeps a count per printing, for limited cards too.** Which copy is #47, and stopping
   at 500, is `CopyStore`, in this package ([Numbering copies](MINTING.md)). It has tables of its own, which you
   get only by calling `AddFortuitousMinting`.
+- **Trades between players** are `TradeStore`, also in this package ([Trading](TRADING.md)).

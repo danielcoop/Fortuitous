@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\src\Fortuitous.Economy\Fortuitous.Economy.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Json\Fortuitous.Json.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Minting\Fortuitous.Minting.csproj" />
+    <ProjectReference Include="..\..\src\Fortuitous.Trading\Fortuitous.Trading.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Scenarios\Fortuitous.Scenarios.csproj" />
   </ItemGroup>
 

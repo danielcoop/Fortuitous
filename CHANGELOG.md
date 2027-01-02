@@ -20,6 +20,15 @@ The generator is still `xoshiro256**/1`. No existing seed opens a different pack
 - **`ContentManifest` checks that released card ids still mean the same cards.** Keep the file it writes beside
   your content, and compare the two in a test. It finds ids that were lost, changed or reused, before players
   lose cards. It is optional, and is in `Fortuitous.Json` ([guide](docs/MANIFEST.md)).
+- **`Fortuitous.Trading` is a new package: two players swap cards, or one gives the other a gift.** A numbered
+  copy keeps its number. `TradeStore`, in `Fortuitous.Storage`, moves both sides or neither, and a trade sent
+  twice happens once. It needs `AddFortuitousTrading` and a migration, and only if you use it
+  ([guide](docs/TRADING.md)).
+
+### Changed
+
+- **`MintedCopy.PlayerId` is the player who has the copy**, which a trade can change. Without trades it is still
+  the player who pulled it.
 
 ---
 

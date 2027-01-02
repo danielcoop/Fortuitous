@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Fortuitous.Examples.TradingCards</RootNamespace>
+    <AssemblyName>Example16.TradingCards</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Fortuitous\Fortuitous.csproj" />
+    <ProjectReference Include="..\..\src\Fortuitous.Minting\Fortuitous.Minting.csproj" />
+    <ProjectReference Include="..\..\src\Fortuitous.Trading\Fortuitous.Trading.csproj" />
+    <ProjectReference Include="..\..\src\Fortuitous.Storage\Fortuitous.Storage.csproj" />
+  </ItemGroup>
+
+</Project>
