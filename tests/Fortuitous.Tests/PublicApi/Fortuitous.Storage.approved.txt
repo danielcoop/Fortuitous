@@ -8,6 +8,10 @@ enum Fortuitous.Storage.NumberOrder
     Ascending = 0
     Shuffled = 1
 
+sealed class Fortuitous.Storage.CompletedTrade
+    property Fortuitous.Storage.PlayerSnapshot FirstPlayer { get; }
+    property Fortuitous.Storage.PlayerSnapshot SecondPlayer { get; }
+
 sealed class Fortuitous.Storage.CopyStore
     .ctor(Microsoft.EntityFrameworkCore.DbContext context, Fortuitous.Cards.Catalogue catalogue, Fortuitous.Storage.NumberOrder order = default)
     Task<IReadOnlyList<Fortuitous.Minting.MintedCopy>> FindOpeningAsync(string openingId, CancellationToken cancellationToken = default)
@@ -57,7 +61,7 @@ sealed class Fortuitous.Storage.TradeAlreadyCompletedException : Exception
 
 sealed class Fortuitous.Storage.TradeStore
     .ctor(Microsoft.EntityFrameworkCore.DbContext context, Fortuitous.Cards.Catalogue catalogue)
-    Task CompleteAsync(string tradeId, Fortuitous.Trading.Trade trade, CancellationToken cancellationToken = default)
+    Task<Fortuitous.Storage.CompletedTrade> CompleteAsync(string tradeId, Fortuitous.Trading.Trade trade, CancellationToken cancellationToken = default)
     Task<bool> WasCompletedAsync(string tradeId, CancellationToken cancellationToken = default)
 
 static class Fortuitous.Storage.FortuitousEconomyModelBuilderExtensions

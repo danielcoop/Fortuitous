@@ -111,6 +111,24 @@ public sealed class TradeStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task The_players_it_returns_are_as_saved_and_can_be_saved_again()
+    {
+        await Pull("ada", Common, 2);
+        await using var context = NewContext();
+        var store = new PlayerStore(context, Content);
+
+        var done = await new TradeStore(context, Content).CompleteAsync("one", Trade.Between("ada", "ben").Gives("ada", Common, 2).Build());
+
+        Assert.Equal(("ada", 0), (done.FirstPlayer.PlayerId, done.FirstPlayer.Cards.Count));
+        Assert.Equal(("ben", 2), (done.SecondPlayer.PlayerId, Assert.Single(done.SecondPlayer.Cards).Value));
+
+        await store.SaveAsync(done.FirstPlayer.Apply(Open(Content, Common, 1)));
+        await store.SaveAsync(done.SecondPlayer.Apply(Open(Content, Common, 1)));
+        Assert.Equal("1 common", await Holds("ada"));
+        Assert.Equal("3 common", await Holds("ben"));
+    }
+
+    [Fact]
     public async Task A_trade_sent_twice_happens_once()
     {
         await Pull("ada", Common, 2);

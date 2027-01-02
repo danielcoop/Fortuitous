@@ -30,7 +30,7 @@ var trade = Trade.Between("ada", "ben")
     .GivesCopy("ben", Ignis, 47)        // exactly #47 of 500
     .Build();
 
-await new TradeStore(db, catalogue).CompleteAsync(tradeId, trade);
+var done = await new TradeStore(db, catalogue).CompleteAsync(tradeId, trade);
 ```
 
 - **`tradeId` is your own id for this trade.** Choose it when the offer is made, and send the same one when a
@@ -39,6 +39,8 @@ await new TradeStore(db, catalogue).CompleteAsync(tradeId, trade);
 - **One side can be empty**, which makes it a gift.
 - **`CompleteAsync` reads both players itself and calls `SaveChangesAsync`,** so it also saves whatever else is
   waiting in the context, in one transaction.
+- **It returns both players as they are now**, in `done.FirstPlayer` and `done.SecondPlayer`, so you need not
+  load them again. In a transaction of your own, that is only true once you commit.
 - **Pity counters, currency and free packs do not move.**
 
 ## What can go wrong
