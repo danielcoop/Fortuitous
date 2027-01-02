@@ -1,0 +1,42 @@
+# Public API of Fortuitous.Trading
+#
+# Everything listed here is a permanent v1 commitment. A line removed or
+# changed is a breaking change; a line added is a new commitment.
+# Regenerate with FORTUITOUS_REGENERATE_PUBLIC_API=1 once the change is intended.
+
+enum Fortuitous.Trading.TradeProblemKind
+    CopyNotHeld = 2
+    NotEnoughCopies = 0
+    NumberNeeded = 1
+
+sealed class Fortuitous.Trading.Trade
+    IReadOnlyList<Fortuitous.Trading.TradeItem> GivenBy(string playerId)
+    IReadOnlyList<Fortuitous.Trading.TradeProblem> FindProblems(string playerId, Fortuitous.Collections.ICardCollection collection, IEnumerable<Fortuitous.Minting.MintedCopy> copies = default)
+    property IReadOnlyList<Fortuitous.Trading.TradeItem> Items { get; }
+    property string FirstPlayerId { get; }
+    property string SecondPlayerId { get; }
+    static Fortuitous.Trading.TradeBuilder Between(string firstPlayerId, string secondPlayerId)
+    string ToString()
+
+sealed class Fortuitous.Trading.TradeBuilder
+    Fortuitous.Trading.Trade Build()
+    Fortuitous.Trading.TradeBuilder Gives(string playerId, Fortuitous.Cards.CardId card, int count = default)
+    Fortuitous.Trading.TradeBuilder GivesCopy(string playerId, Fortuitous.Cards.CardId card, uint number)
+
+sealed class Fortuitous.Trading.TradeItem
+    property Fortuitous.Cards.CardId Card { get; }
+    property int Count { get; }
+    property string PlayerId { get; }
+    property uint? Number { get; }
+    string ToString()
+
+sealed class Fortuitous.Trading.TradeProblem
+    property Fortuitous.Cards.CardId Card { get; }
+    property Fortuitous.Trading.TradeProblemKind Kind { get; }
+    property string PlayerId { get; }
+    property uint? Number { get; }
+    string ToString()
+
+sealed class Fortuitous.Trading.TradeRefusedException : Exception
+    .ctor(IReadOnlyList<Fortuitous.Trading.TradeProblem> problems)
+    property IReadOnlyList<Fortuitous.Trading.TradeProblem> Problems { get; }

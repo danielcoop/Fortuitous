@@ -1,6 +1,6 @@
 # Examples
 
-There are fifteen example programs, numbered in the order we suggest reading them. Each folder is named after
+There are sixteen example programs, numbered in the order we suggest reading them. Each folder is named after
 what it teaches and has its own content, so you can read any of them without the others. Most are a single
 `Program.cs`.
 
@@ -25,8 +25,9 @@ dotnet run --project examples/01-hello-pack
 | 13 | [`13-saving-a-player`](13-saving-a-player) | `Fortuitous.Storage`: a player in a database, and two requests at once |
 | 14 | [`14-numbered-copies`](14-numbered-copies) | Ignis #1 of 3: selling out, a request sent twice, and numbering without a database |
 | 15 | [`15-paying-for-packs`](15-paying-for-packs) | `Fortuitous.Economy`: free packs on a timer, two currencies, bundles, prices in JSON, and a history |
+| 16 | [`16-trading-cards`](16-trading-cards) | `Fortuitous.Trading`: a swap, a gift, a stale offer, and a request sent twice |
 
-Examples 01–08 and 13–15 print their results and exit. 09 is interactive, 10 runs a simulation that takes a
+Examples 01–08 and 13–16 print their results and exit. 09 is interactive, 10 runs a simulation that takes a
 few seconds, and 11 is a web app. 12 is a Unity project, so it needs the Unity editor and is not in the
 solution.
 
@@ -79,6 +80,7 @@ Every public type in the runtime packages appears in at least one example.
 | `ContentManifest`, `ManifestProblem`: card ids that changed between releases | 07 |
 | `CopyStore`, `NumberOrder` (`Fortuitous.Storage`) | 14 |
 | `CopyLedger`, `MintedCopy` and the two exceptions (`Fortuitous.Minting`) | 14 |
+| `Trade`, `TradeProblem` and the rest of `Fortuitous.Trading`; `TradeStore` (`Fortuitous.Storage`) | 16 |
 | Consumer data in side tables (art, flavour text) | 09 |
 | Measuring pull rates against a published odds sheet | 08, 10 |
 

@@ -13,7 +13,7 @@ namespace Fortuitous.Minting
         /// <param name="card">The printing.</param>
         /// <param name="number">Its number, from 1.</param>
         /// <param name="runSize">How many can ever exist, or null when there is no limit.</param>
-        /// <param name="playerId">The player it was issued to.</param>
+        /// <param name="playerId">The player who has it.</param>
         /// <param name="openingId">The opening it came from.</param>
         /// <param name="position">Which card of that opening it was, from zero.</param>
         /// <exception cref="ArgumentException">The card or an id is blank.</exception>
@@ -53,7 +53,7 @@ namespace Fortuitous.Minting
         /// <summary>How many copies can ever exist, or null for <see cref="PrintRun.Unlimited"/>.</summary>
         public uint? RunSize { get; }
 
-        /// <summary>The player it was issued to.</summary>
+        /// <summary>The player who has it: the one it was issued to, until it is traded.</summary>
         public string PlayerId { get; }
 
         /// <summary>The opening it came from.</summary>

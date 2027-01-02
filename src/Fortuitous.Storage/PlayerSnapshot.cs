@@ -3,6 +3,7 @@ using Fortuitous.Collections;
 using Fortuitous.Economy;
 using Fortuitous.Opening;
 using Fortuitous.Packs;
+using Fortuitous.Trading;
 
 namespace Fortuitous.Storage;
 
@@ -21,8 +22,11 @@ public sealed class PlayerSnapshot
     private readonly IReadOnlyDictionary<string, int> _cardRows;
     private readonly IReadOnlyDictionary<string, uint> _counterRows;
 
-    // Drawn since loading, by current id.
-    private readonly IReadOnlyDictionary<CardId, int> _drawn;
+    // The same rows as a save would leave them. One at zero goes.
+    private readonly IReadOnlyDictionary<string, int> _newCardRows;
+
+    // Every stored id that is not its card's current one, by the current one.
+    private readonly ILookup<CardId, string> _retiredIds;
 
     private PlayerSnapshot(
         string playerId,
@@ -31,7 +35,8 @@ public sealed class PlayerSnapshot
         IReadOnlyDictionary<string, uint> counterRows,
         IReadOnlyList<KeyValuePair<CardId, int>> cards,
         PityCounters pityCounters,
-        IReadOnlyDictionary<CardId, int> drawn,
+        IReadOnlyDictionary<string, int> newCardRows,
+        ILookup<CardId, string> retiredIds,
         Purse storedPurse,
         Purse purse,
         IReadOnlyList<PurseChange> purseChanges)
@@ -43,7 +48,8 @@ public sealed class PlayerSnapshot
         Cards = cards;
         Collection = CardCollections.FromCounts(cards);
         PityCounters = pityCounters;
-        _drawn = drawn;
+        _newCardRows = newCardRows;
+        _retiredIds = retiredIds;
         StoredPurse = storedPurse;
         Purse = purse;
         PurseChanges = purseChanges;
@@ -89,11 +95,18 @@ public sealed class PlayerSnapshot
         Catalogue catalogue)
     {
         var counts = new Dictionary<CardId, int>();
+        var retired = new List<(CardId Current, string Stored)>();
 
         foreach (var row in cardRows)
         {
             var id = new CardId(row.Key);
-            Add(counts, catalogue.TryGetCard(id, out var card) ? card.Id : id, row.Value);
+            var current = catalogue.TryGetCard(id, out var card) ? card.Id : id;
+            Add(counts, current, row.Value);
+
+            if (current != id)
+            {
+                retired.Add((current, row.Key));
+            }
         }
 
         return new PlayerSnapshot(
@@ -103,7 +116,8 @@ public sealed class PlayerSnapshot
             counterRows,
             Ordered(counts),
             PityCounters.From(counterRows.Select(row => (new PityCounterKey(row.Key), row.Value)).ToArray()),
-            new Dictionary<CardId, int>(),
+            cardRows,
+            retired.OrderBy(row => row.Stored, StringComparer.Ordinal).ToLookup(row => row.Current, row => row.Stored),
             purse,
             purse,
             []);
@@ -221,12 +235,12 @@ public sealed class PlayerSnapshot
         }
 
         var counts = new Dictionary<CardId, int>(Cards);
-        var drawn = new Dictionary<CardId, int>(_drawn);
+        var rows = new Dictionary<string, int>(_newCardRows, StringComparer.Ordinal);
 
         foreach (var opened in result.Cards)
         {
             Add(counts, opened.Card.Id, 1);
-            Add(drawn, opened.Card.Id, 1);
+            Add(rows, opened.Card.Id.Value, 1);
         }
 
         return new PlayerSnapshot(
@@ -236,21 +250,61 @@ public sealed class PlayerSnapshot
             _counterRows,
             Ordered(counts),
             PityCounters.From(misses.Where(entry => entry.Value > 0).Select(entry => (entry.Key, entry.Value)).ToArray()),
-            drawn,
+            rows,
+            _retiredIds,
             StoredPurse,
             Purse,
             PurseChanges);
     }
 
-    /// <summary>The card rows a save has to write, with whether each one already exists.</summary>
+    /// <summary>
+    /// Takes away this player's side of a trade and adds the other's. The caller has checked that they
+    /// have it, and that the trade uses current card ids.
+    /// </summary>
+    internal PlayerSnapshot Exchange(Trade trade)
+    {
+        var counts = new Dictionary<CardId, int>(Cards);
+        var rows = new Dictionary<string, int>(_newCardRows, StringComparer.Ordinal);
+
+        foreach (var item in trade.GivenBy(PlayerId))
+        {
+            Add(counts, item.Card, -item.Count);
+            var left = item.Count;
+
+            // The copies may be spread over a retired id's row as well.
+            foreach (var id in _retiredIds[item.Card].Prepend(item.Card.Value))
+            {
+                var taken = Math.Min(left, rows.GetValueOrDefault(id));
+
+                if (taken > 0)
+                {
+                    rows[id] -= taken;
+                    left -= taken;
+                }
+            }
+        }
+
+        foreach (var item in trade.Items.Where(item => item.PlayerId != PlayerId))
+        {
+            Add(counts, item.Card, item.Count);
+            Add(rows, item.Card.Value, item.Count);
+        }
+
+        return new PlayerSnapshot(
+            PlayerId, Version, _cardRows, _counterRows, Ordered(counts), PityCounters, rows, _retiredIds, StoredPurse, Purse, PurseChanges);
+    }
+
+    /// <summary>The card rows a save has to write, with whether each one already exists. Zero means the row goes.</summary>
     internal IEnumerable<(string CardId, int Count, bool Exists)> ChangedCards()
     {
-        foreach (var (id, copies) in _drawn)
+        foreach (var (id, count) in _newCardRows)
         {
-            // Added to the row for the current id only. Copies under a retired id stay in their own
-            // row, and loading adds the two together.
-            var exists = _cardRows.TryGetValue(id.Value, out var stored);
-            yield return (id.Value, checked(stored + copies), exists);
+            var exists = _cardRows.TryGetValue(id, out var stored);
+
+            if (count != stored)
+            {
+                yield return (id, count, exists);
+            }
         }
     }
 
@@ -301,12 +355,7 @@ public sealed class PlayerSnapshot
     /// <summary>This player as they stand once <see cref="ChangedCards"/> and the rest are stored.</summary>
     internal PlayerSnapshot AsSaved()
     {
-        var cardRows = new Dictionary<string, int>(_cardRows, StringComparer.Ordinal);
-
-        foreach (var (id, count, _) in ChangedCards())
-        {
-            cardRows[id] = count;
-        }
+        var cardRows = _newCardRows.Where(row => row.Value > 0).ToDictionary(StringComparer.Ordinal);
 
         return new PlayerSnapshot(
             PlayerId,
@@ -315,7 +364,8 @@ public sealed class PlayerSnapshot
             PityCounters.Keys.ToDictionary(key => key.Value, key => PityCounters.MissesFor(key), StringComparer.Ordinal),
             Cards,
             PityCounters,
-            new Dictionary<CardId, int>(),
+            cardRows,
+            _retiredIds,
             Purse,
             Purse,
             []);
@@ -326,7 +376,7 @@ public sealed class PlayerSnapshot
     public override string ToString() => $"player '{PlayerId}': {Cards.Count} printing(s), {PityCounters}";
 
     private PlayerSnapshot With(Purse purse, IEnumerable<PurseChange> changes) =>
-        new(PlayerId, Version, _cardRows, _counterRows, Cards, PityCounters, _drawn, StoredPurse, purse, [.. PurseChanges, .. changes]);
+        new(PlayerId, Version, _cardRows, _counterRows, Cards, PityCounters, _newCardRows, _retiredIds, StoredPurse, purse, [.. PurseChanges, .. changes]);
 
     private static IEnumerable<PurseChange> Changes(Purse before, Purse after, string? reason) =>
         before.Balances.Concat(after.Balances)
@@ -336,7 +386,8 @@ public sealed class PlayerSnapshot
             .Where(id => after.BalanceOf(id) != before.BalanceOf(id))
             .Select(id => new PurseChange(false, id.Value, after.BalanceOf(id) - before.BalanceOf(id), after.BalanceOf(id), reason));
 
-    private static void Add(Dictionary<CardId, int> counts, CardId id, int copies)
+    private static void Add<TId>(Dictionary<TId, int> counts, TId id, int copies)
+        where TId : notnull
     {
         counts.TryGetValue(id, out var current);
         counts[id] = checked(current + copies);

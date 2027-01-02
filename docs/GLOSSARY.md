@@ -103,3 +103,12 @@ as a problem with the design.
 | **Ledger** | Every copy issued so far, for a game that keeps its own save file | `CopyLedger` |
 | **Number order** | Whether numbers are given out in order or shuffled | `NumberOrder` |
 | **Opening id** | The caller's own id for one opening, so that a request sent twice counts once | `string` |
+
+## Trading: `Fortuitous.Trading` and `Fortuitous.Storage`
+
+| Term | Meaning | Type |
+|---|---|---|
+| **Trade** | What two players have agreed to give each other. Only a description until it is completed | `Trade`, `TradeItem` |
+| **Offer** | A trade still waiting for an answer. Your game keeps these | |
+| **Complete** | To carry a trade out: both sides move, or neither | `TradeStore.CompleteAsync` |
+| **Trade id** | The caller's own id for one trade, so that a request sent twice counts once | `string` |

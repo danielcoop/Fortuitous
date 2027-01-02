@@ -243,108 +243,13 @@ public sealed class PlayerStore
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
-        var cards = snapshot.ChangedCards().ToList();
-        var counters = snapshot.ChangedCounters().ToList();
-        var balances = snapshot.ChangedBalances().ToList();
-        var freePacks = snapshot.ChangedFreePacks().ToList();
-
-        if (!_hasEconomy && balances.Count + freePacks.Count > 0)
-        {
-            throw new InvalidOperationException(
-                $"{_context.GetType().Name} has nowhere to save the player's purse. Call " +
-                $"modelBuilder.{nameof(FortuitousEconomyModelBuilderExtensions.AddFortuitousEconomy)}() in OnModelCreating.");
-        }
-
-        foreach (var card in cards)
-        {
-            RequireFits(card.CardId, "Card id", nameof(snapshot));
-        }
-
-        foreach (var counter in counters)
-        {
-            RequireFits(counter.CounterKey, "Pity counter key", nameof(snapshot));
-        }
-
-        foreach (var balance in balances)
-        {
-            RequireFits(balance.CurrencyId, "Currency id", nameof(snapshot));
-        }
-
-        // One that came and went in the same save changes no balance, and still has a line.
-        foreach (var change in snapshot.PurseChanges)
-        {
-            RequireFits(change.ItemId, change.IsFreePack ? "Free pack id" : "Currency id", nameof(snapshot));
-        }
-
-        foreach (var (supply, _) in freePacks)
-        {
-            RequireFits(supply.Id.Value, "Free pack id", nameof(snapshot));
-        }
+        RequireStorable(snapshot, nameof(snapshot));
 
         var rows = new List<EntityEntry>();
 
         try
         {
-            var player = _context.Entry(new StoredPlayer { PlayerId = snapshot.PlayerId, Version = snapshot.Version + 1 });
-            Track(player, snapshot.Version == 0 ? EntityState.Added : EntityState.Modified);
-
-            // What the update looks for. Without a match nothing is written.
-            player.Property(row => row.Version).OriginalValue = snapshot.Version;
-
-            foreach (var (cardId, count, exists) in cards)
-            {
-                Track(
-                    _context.Entry(new StoredCard { PlayerId = snapshot.PlayerId, CardId = cardId, Count = count }),
-                    exists ? EntityState.Modified : EntityState.Added);
-            }
-
-            foreach (var (key, misses, exists) in counters)
-            {
-                Track(
-                    _context.Entry(new StoredPityCounter { PlayerId = snapshot.PlayerId, CounterKey = key, Misses = misses }),
-                    misses == 0 ? EntityState.Deleted : exists ? EntityState.Modified : EntityState.Added);
-            }
-
-            foreach (var (id, amount, exists) in balances)
-            {
-                Track(
-                    _context.Entry(new StoredBalance { PlayerId = snapshot.PlayerId, CurrencyId = id, Amount = amount }),
-                    amount == 0 ? EntityState.Deleted : exists ? EntityState.Modified : EntityState.Added);
-            }
-
-            foreach (var (supply, exists) in freePacks)
-            {
-                var row = new StoredFreePacks
-                {
-                    PlayerId = snapshot.PlayerId,
-                    FreePackId = supply.Id.Value,
-                    Count = supply.Count,
-                    AsOfTicks = supply.AsOf.UtcTicks,
-                };
-
-                Track(_context.Entry(row), exists ? EntityState.Modified : EntityState.Added);
-            }
-
-            for (var line = 0; _keepsHistory && line < snapshot.PurseChanges.Count; line++)
-            {
-                var change = snapshot.PurseChanges[line];
-
-                Track(
-                    _context.Entry(new StoredPurseChange
-                    {
-                        PlayerId = snapshot.PlayerId,
-                        Version = snapshot.Version + 1,
-                        Line = line,
-                        IsFreePack = change.IsFreePack,
-                        ItemId = change.ItemId,
-                        Change = change.Change,
-                        Balance = change.Balance,
-                        Reason = change.Reason,
-                        OpeningId = opening?.OpeningId,
-                        AtTicks = _clock.GetUtcNow().UtcTicks,
-                    }),
-                    EntityState.Added);
-            }
+            Write(snapshot, opening?.OpeningId, Track);
 
             if (opening is not null)
             {
@@ -362,10 +267,7 @@ public sealed class PlayerStore
                 throw new OpeningAlreadySavedException(opening.OpeningId, error);
             }
 
-            var isOurs = error is DbUpdateConcurrencyException
-                && error.Entries.Any(entry => rows.Any(row => ReferenceEquals(row.Entity, entry.Entity)));
-
-            if (isOurs || WasCancelledByTheDatabase(error.InnerException) || await WasSavedSinceAsync(snapshot, cancellationToken).ConfigureAwait(false))
+            if (IsAbout(error, rows) || WasCancelledByTheDatabase(error.InnerException) || await WasSavedSinceAsync(snapshot, cancellationToken).ConfigureAwait(false))
             {
                 throw new PlayerConflictException(snapshot.PlayerId, error);
             }
@@ -390,6 +292,118 @@ public sealed class PlayerStore
         }
     }
 
+    /// <summary>Refuses a snapshot this model has no room for, before anything is tracked.</summary>
+    internal void RequireStorable(PlayerSnapshot snapshot, string parameter)
+    {
+        var cards = snapshot.ChangedCards().ToList();
+        var counters = snapshot.ChangedCounters().ToList();
+        var balances = snapshot.ChangedBalances().ToList();
+        var freePacks = snapshot.ChangedFreePacks().ToList();
+
+        if (!_hasEconomy && balances.Count + freePacks.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"{_context.GetType().Name} has nowhere to save the player's purse. Call " +
+                $"modelBuilder.{nameof(FortuitousEconomyModelBuilderExtensions.AddFortuitousEconomy)}() in OnModelCreating.");
+        }
+
+        foreach (var card in cards)
+        {
+            RequireFits(card.CardId, "Card id", parameter);
+        }
+
+        foreach (var counter in counters)
+        {
+            RequireFits(counter.CounterKey, "Pity counter key", parameter);
+        }
+
+        foreach (var balance in balances)
+        {
+            RequireFits(balance.CurrencyId, "Currency id", parameter);
+        }
+
+        // One that came and went in the same save changes no balance, and still has a line.
+        foreach (var change in snapshot.PurseChanges)
+        {
+            RequireFits(change.ItemId, change.IsFreePack ? "Free pack id" : "Currency id", parameter);
+        }
+
+        foreach (var (supply, _) in freePacks)
+        {
+            RequireFits(supply.Id.Value, "Free pack id", parameter);
+        }
+    }
+
+    /// <summary>Hands over every row that changed, for the caller to save and then let go of.</summary>
+    internal void Write(PlayerSnapshot snapshot, string? openingId, Action<EntityEntry, EntityState> track)
+    {
+        var player = _context.Entry(new StoredPlayer { PlayerId = snapshot.PlayerId, Version = snapshot.Version + 1 });
+        track(player, snapshot.Version == 0 ? EntityState.Added : EntityState.Modified);
+
+        // What the update looks for. Without a match nothing is written.
+        player.Property(row => row.Version).OriginalValue = snapshot.Version;
+
+        foreach (var (cardId, count, exists) in snapshot.ChangedCards())
+        {
+            track(
+                _context.Entry(new StoredCard { PlayerId = snapshot.PlayerId, CardId = cardId, Count = count }),
+                count == 0 ? EntityState.Deleted : exists ? EntityState.Modified : EntityState.Added);
+        }
+
+        foreach (var (key, misses, exists) in snapshot.ChangedCounters())
+        {
+            track(
+                _context.Entry(new StoredPityCounter { PlayerId = snapshot.PlayerId, CounterKey = key, Misses = misses }),
+                misses == 0 ? EntityState.Deleted : exists ? EntityState.Modified : EntityState.Added);
+        }
+
+        foreach (var (id, amount, exists) in snapshot.ChangedBalances())
+        {
+            track(
+                _context.Entry(new StoredBalance { PlayerId = snapshot.PlayerId, CurrencyId = id, Amount = amount }),
+                amount == 0 ? EntityState.Deleted : exists ? EntityState.Modified : EntityState.Added);
+        }
+
+        foreach (var (supply, exists) in snapshot.ChangedFreePacks())
+        {
+            var row = new StoredFreePacks
+            {
+                PlayerId = snapshot.PlayerId,
+                FreePackId = supply.Id.Value,
+                Count = supply.Count,
+                AsOfTicks = supply.AsOf.UtcTicks,
+            };
+
+            track(_context.Entry(row), exists ? EntityState.Modified : EntityState.Added);
+        }
+
+        for (var line = 0; _keepsHistory && line < snapshot.PurseChanges.Count; line++)
+        {
+            var change = snapshot.PurseChanges[line];
+
+            track(
+                _context.Entry(new StoredPurseChange
+                {
+                    PlayerId = snapshot.PlayerId,
+                    Version = snapshot.Version + 1,
+                    Line = line,
+                    IsFreePack = change.IsFreePack,
+                    ItemId = change.ItemId,
+                    Change = change.Change,
+                    Balance = change.Balance,
+                    Reason = change.Reason,
+                    OpeningId = openingId,
+                    AtTicks = _clock.GetUtcNow().UtcTicks,
+                }),
+                EntityState.Added);
+        }
+    }
+
+    /// <summary>Whether a save failed because one of these rows was not as expected.</summary>
+    internal static bool IsAbout(DbUpdateException error, IReadOnlyList<EntityEntry> rows) =>
+        error is DbUpdateConcurrencyException
+        && error.Entries.Any(entry => rows.Any(row => ReferenceEquals(row.Entity, entry.Entity)));
+
     /// <summary>
     /// Whether the database chose this transaction as the one to give up, as in a deadlock.
     /// </summary>
@@ -399,7 +413,7 @@ public sealed class PlayerStore
     /// yet, so it cannot tell. SQLSTATE class 40 is the standard's "transaction rollback": nothing
     /// was saved. All but 40003, which means the database does not know.
     /// </remarks>
-    private static bool WasCancelledByTheDatabase(Exception? error) =>
+    internal static bool WasCancelledByTheDatabase(Exception? error) =>
         error is DbException { SqlState: { } state }
         && state.StartsWith("40", StringComparison.Ordinal)
         && state != "40003";
@@ -408,7 +422,7 @@ public sealed class PlayerStore
     /// Two saves that both insert a row fail on the key before the version is ever compared, so a
     /// conflict can arrive as an ordinary update error. The version tells them apart.
     /// </summary>
-    private async Task<bool> WasSavedSinceAsync(PlayerSnapshot snapshot, CancellationToken cancellationToken)
+    internal async Task<bool> WasSavedSinceAsync(PlayerSnapshot snapshot, CancellationToken cancellationToken)
     {
         try
         {
@@ -496,7 +510,7 @@ public sealed class PlayerStore
         return player?.Version ?? 0;
     }
 
-    private static void RequireExact(string what, string asked, string answered)
+    internal static void RequireExact(string what, string asked, string answered)
     {
         if (!string.Equals(asked, answered, StringComparison.Ordinal))
         {
@@ -507,7 +521,7 @@ public sealed class PlayerStore
         }
     }
 
-    private static void RequireFits(string text, string what, string parameter)
+    internal static void RequireFits(string text, string what, string parameter)
     {
         if (text.Length > FortuitousStorageModelBuilderExtensions.MaximumKeyLength)
         {

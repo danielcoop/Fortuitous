@@ -139,4 +139,4 @@ In a database:
   them. Cards saved before you added these tables have a count and no number.
 - **`FortuitousOpenings` grows by one row per pack**, numbered cards or not. That row is what notices
   a request sent twice.
-- **Moving a copy to another player is not supported** (ROADMAP M18).
+- **A copy can move to another player** and keeps its number ([Trading](TRADING.md)).

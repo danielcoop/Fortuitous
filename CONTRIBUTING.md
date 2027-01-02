@@ -127,6 +127,7 @@ Randomness/  the seed source
 Json/        the versioned content schema
 Economy/     prices, free packs, the purse
 Minting/     numbered copies
+Trading/     trades between two players
 Storage/     saving players and copies in a database
 Generators/  the constants generator
 
@@ -139,7 +140,7 @@ Guards/      determinism, the source audits, platform consumption, the README ex
 
 ### Coverage
 
-CI measures `Fortuitous`, `Fortuitous.Economy`, `Fortuitous.Json`, `Fortuitous.Minting` and `Fortuitous.Storage`, and fails if any of them drops below 84% of lines or 73% of branches:
+CI measures `Fortuitous`, `Fortuitous.Economy`, `Fortuitous.Json`, `Fortuitous.Minting`, `Fortuitous.Storage` and `Fortuitous.Trading`, and fails if any of them drops below 84% of lines or 73% of branches:
 
 ```
 dotnet test --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory TestResults

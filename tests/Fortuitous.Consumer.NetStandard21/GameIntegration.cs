@@ -9,6 +9,7 @@ using Fortuitous.Opening;
 using Fortuitous.Packs;
 using Fortuitous.Randomness;
 using Fortuitous.Scenarios;
+using Fortuitous.Trading;
 
 namespace Fortuitous.Consumer
 {
@@ -398,6 +399,33 @@ namespace Fortuitous.Consumer
             }
 
             return ledger;
+        }
+
+        /// <summary>Shows an offer, and whether this player could give their side of it.</summary>
+        public bool CanGive(string playerId, ICardCollection collection, CopyLedger ledger, CardId common, CardId limited)
+        {
+            TradeBuilder offer = Trade.Between(playerId, "other").Gives(playerId, common, 2).GivesCopy("other", limited, 47);
+            Trade trade = offer.Build();
+
+            foreach (TradeItem item in trade.GivenBy(playerId))
+            {
+                Console.WriteLine(item.Count + " " + item.Card + " " + item.Number);
+            }
+
+            try
+            {
+                var problems = trade.FindProblems(playerId, collection, ledger.Copies);
+                return problems.Count == 0 ? true : throw new TradeRefusedException(problems);
+            }
+            catch (TradeRefusedException refused)
+            {
+                foreach (TradeProblem problem in refused.Problems)
+                {
+                    Console.WriteLine(problem.Kind == TradeProblemKind.NumberNeeded ? "Which " + problem.Card + "?" : problem.ToString());
+                }
+
+                return false;
+            }
         }
 
         /// <summary>A game's own generator, such as one a console platform requires.</summary>

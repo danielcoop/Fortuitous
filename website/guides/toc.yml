@@ -14,6 +14,8 @@
       href: ../../docs/MINTING.md
     - name: Saving players
       href: ../../docs/STORAGE.md
+    - name: Trading
+      href: ../../docs/TRADING.md
 - name: Reference
   items:
     - name: The determinism guarantee

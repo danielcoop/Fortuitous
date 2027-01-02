@@ -36,6 +36,7 @@ Add the other packages as you need them:
 | `Fortuitous.Economy` | [Pack prices, bundles and free packs](docs/ECONOMY.md) in your game's own currencies |
 | `Fortuitous.Minting` | [Numbered copies](docs/MINTING.md) of limited cards, such as #47 of 500 |
 | `Fortuitous.Storage` | [Saves players](docs/STORAGE.md), their currency and numbered copies with EF Core |
+| `Fortuitous.Trading` | [Trades](docs/TRADING.md) between two players, numbered copies included |
 | `Fortuitous.Scenarios` | Scripted randomness and assertions for your tests |
 
 `Fortuitous.Storage` needs .NET 10. The other runtime libraries target `netstandard2.1`, which Unity and Godot can use. A Windows IL2CPP build has been tested in Unity; Godot has not been tested. See [Unity and Godot](docs/PLATFORMS.md).
@@ -181,7 +182,7 @@ OpeningResultAssert.Upgraded(result, slotIndex: 4);
 
 ## Examples
 
-See the [examples](examples/README.md) for fifteen programs, including a web app and a Unity game.
+See the [examples](examples/README.md) for sixteen programs, including a web app and a Unity game.
 
 ## Documentation
 

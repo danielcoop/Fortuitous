@@ -31,6 +31,7 @@
     <ProjectReference Include="..\..\src\Fortuitous.Json\Fortuitous.Json.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Scenarios\Fortuitous.Scenarios.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Minting\Fortuitous.Minting.csproj" />
+    <ProjectReference Include="..\..\src\Fortuitous.Trading\Fortuitous.Trading.csproj" />
     <ProjectReference Include="..\..\src\Fortuitous.Storage\Fortuitous.Storage.csproj" />
 
     <!-- Referenced so that every `dotnet test` builds it, which is the netstandard2.1 check.

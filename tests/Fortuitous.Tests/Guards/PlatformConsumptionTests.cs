@@ -35,6 +35,7 @@ public class PlatformConsumptionTests
         "Fortuitous.Json",
         "Fortuitous.Minting",
         "Fortuitous.Scenarios",
+        "Fortuitous.Trading",
     };
 
     /// <summary>
@@ -76,6 +77,7 @@ public class PlatformConsumptionTests
             "Fortuitous.Json",
             "Fortuitous.Minting",
             "Fortuitous.Scenarios",
+            "Fortuitous.Trading",
         };
 
         var references = Assembly.Load(assemblyName)
@@ -121,7 +123,7 @@ public class PlatformConsumptionTests
             .Select(type => $"{metadata.GetString(type.Namespace)}.{metadata.GetString(type.Name)}")
             .ToHashSet(StringComparer.Ordinal);
 
-        var unused = new[] { "Fortuitous", "Fortuitous.Economy", "Fortuitous.Json", "Fortuitous.Minting", "Fortuitous.Scenarios" }
+        var unused = new[] { "Fortuitous", "Fortuitous.Economy", "Fortuitous.Json", "Fortuitous.Minting", "Fortuitous.Scenarios", "Fortuitous.Trading" }
             .SelectMany(name => Assembly.Load(name).GetExportedTypes())
             .Select(type => type.FullName!)
             .Where(name => !used.Contains(name))

@@ -63,7 +63,7 @@ gh workflow run publish.yml
 ```
 
 It runs all of CI, then packs with `ContinuousIntegrationBuild`, which makes two builds of one commit
-byte-identical. `scripts/Check-Packages.ps1` then checks that each of the six runtime packages has:
+byte-identical. `scripts/Check-Packages.ps1` then checks that each of the seven runtime packages has:
 
 - the assembly and its **XML docs** under `lib/netstandard2.1/` (`lib/net10.0/`
   for `Fortuitous.Storage`)
@@ -75,7 +75,7 @@ byte-identical. `scripts/Check-Packages.ps1` then checks that each of the six ru
 `analyzers/dotnet/cs/FortuitousGenerators.dll`, there is **no** `lib/` folder and no `.snupkg`, and the
 nuspec declares no dependencies. With a `lib/` folder, the generator would ship inside every game.
 
-Finally, it builds and runs a new project that uses only the seven packages. You can download the packages from
+Finally, it builds and runs a new project that uses only the eight packages. You can download the packages from
 the run.
 
 ## 7. Push the tag
@@ -94,14 +94,14 @@ The workflow refuses a tag that does not match the version in `Directory.Build.p
 
 Open the run on GitHub, choose **Review deployments**, tick `nuget` and approve. The workflow
 publishes the packages it checked, each after the ones it depends on: `Fortuitous` first, `Economy` before `Json`, and
-`Minting` and `Economy` before `Storage`. It then creates the GitHub release from the changelog entry.
+`Minting` before `Trading`, and all of those before `Storage`. It then creates the GitHub release from the changelog entry.
 
 **A published version is permanent.** On NuGet you can unlist a version, but you cannot delete it or replace it. If only
-some of the seven packages were published, **Re-run failed jobs** sends the rest.
+some of the eight packages were published, **Re-run failed jobs** sends the rest.
 
 ## 9. Check the release
 
-- Check that all seven pages on nuget.org show the README, the license and the repository link.
+- Check that all eight pages on nuget.org show the README, the license and the repository link.
 - Run `dotnet add package Fortuitous` on a machine that has never had this repository. Add `--prerelease` for
   a prerelease.
 - Check that the tag has a GitHub release, with the changelog entry as its text.
