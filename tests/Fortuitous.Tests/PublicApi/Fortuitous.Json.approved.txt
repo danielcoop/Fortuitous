@@ -4,6 +4,20 @@
 # changed is a breaking change; a line added is a new commitment.
 # Regenerate with FORTUITOUS_REGENERATE_PUBLIC_API=1 once the change is intended.
 
+enum Fortuitous.Json.ManifestProblemKind
+    ChangedCard = 1
+    LostId = 0
+    ReusedRetiredId = 2
+
+sealed class Fortuitous.Json.ContentManifest
+    Fortuitous.Json.ContentManifest Update(Fortuitous.Cards.Catalogue catalogue)
+    IReadOnlyList<Fortuitous.Json.ManifestProblem> Compare(Fortuitous.Cards.Catalogue catalogue)
+    property int SchemaVersion { get; } (static)
+    static Fortuitous.Json.ContentManifest Create(Fortuitous.Cards.Catalogue catalogue)
+    static Fortuitous.Json.ContentManifest Read(string json)
+    string ToString()
+    string Write()
+
 sealed class Fortuitous.Json.JsonContentException : Exception
     .ctor(string message)
     .ctor(string message, Exception innerException)
@@ -13,6 +27,14 @@ sealed class Fortuitous.Json.LoadedContent
     property Fortuitous.Cards.Catalogue Catalogue { get; }
     property IReadOnlyList<Fortuitous.Cards.CatalogueDiagnostic> Diagnostics { get; }
     property IReadOnlyList<Fortuitous.Packs.PackDefinition> Packs { get; }
+    string ToString()
+
+sealed class Fortuitous.Json.ManifestProblem
+    property Fortuitous.Cards.CardId Id { get; }
+    property Fortuitous.Json.ManifestProblemKind Kind { get; }
+    property IReadOnlyList<Fortuitous.Cards.CardId> LikelyMatches { get; }
+    property bool IsError { get; }
+    property string Message { get; }
     string ToString()
 
 static class Fortuitous.Json.JsonContent

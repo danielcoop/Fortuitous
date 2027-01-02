@@ -22,9 +22,9 @@ the [changelog](../CHANGELOG.md).
 | M10 | Release `1.0.0` | ✅ Done |
 | M11 | Multi-tier upgrade slots | ✅ Done |
 | M12 | Print runs: cards limited to a number of copies | ✅ Done |
-| M13 | Content manifest tooling | ⏸ Waiting |
+| M13 | Content manifest ([guide](MANIFEST.md)) | ✅ Done |
 | M14 | `Fortuitous.Storage` | ✅ Done |
-| M15 | Verifiable openings | ⏸ Blocked on M13 |
+| M15 | Verifiable openings | ⏸ Waiting on a content hash |
 | M16 | Cheaper pool reshaping | ⏸ Waiting on a measurement |
 | M17 | `Fortuitous.Minting` | ✅ Done |
 | M18 | `Fortuitous.Trading` | ⏸ Waiting on somebody asking |
@@ -35,16 +35,11 @@ Milestone numbers never change, because the code and the other docs refer to the
 
 ## Later
 
-### M13: Content manifest tooling
-
-Compare two versions of a game's content and report undeclared changes, such as ids that were regenerated
-without recording the old ones. `OpeningContext.WithContentId` already records which content an opening
-used. Fingerprint scope is still undecided (ARCHITECTURE §12).
-
 ### M15: Verifiable openings
 
 Publish a hash of the seed before an opening and reveal the seed afterwards, so that anyone can check the
-result. Needs M13's content hash, and an agreed format for saving a replay record.
+result. Needs a hash of everything that affects an opening, which the content manifest is not, and an agreed
+format for saving a replay record.
 
 ### M16: Cheaper pool reshaping
 

@@ -6,6 +6,8 @@
   items:
     - name: Typed constants
       href: ../../docs/CONSTANTS.md
+    - name: Checking card ids
+      href: ../../docs/MANIFEST.md
     - name: Prices and free packs
       href: ../../docs/ECONOMY.md
     - name: Numbered copies

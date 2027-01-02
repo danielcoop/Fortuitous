@@ -31,7 +31,7 @@ Add the other packages as you need them:
 | Package | What it adds |
 |---|---|
 | `Fortuitous` | Cards, sets, packs and the opening engine |
-| `Fortuitous.Json` | Loads and writes content as JSON, and reads price lists |
+| `Fortuitous.Json` | Loads and writes content as JSON, reads price lists, and [checks card ids](docs/MANIFEST.md) between releases |
 | `Fortuitous.Generators` | Generates [typed constants](docs/CONSTANTS.md) from a JSON content file |
 | `Fortuitous.Economy` | [Pack prices, bundles and free packs](docs/ECONOMY.md) in your game's own currencies |
 | `Fortuitous.Minting` | [Numbered copies](docs/MINTING.md) of limited cards, such as #47 of 500 |

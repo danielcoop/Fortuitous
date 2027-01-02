@@ -300,15 +300,16 @@ Each rule is therefore in one place. If the loader repeated the checks, the two 
 - **The schema is at version 3.** Version 2 added nested upgrades and version 3 added `printRun`. Older versions are still read, and a document may not use a field newer than the version it declares.
 - **Writing turns every pool into explicit entries**, because a built pool no longer knows whether a filter or odds produced it. The written document opens the same packs.
 
-### 7.2 Content manifest (not built)
+### 7.2 Content manifest
 
-To find an id that changed without being declared, you have to compare two versions of the content. The plan is a checked-in manifest that maps each id to a fingerprint and is compared in CI:
+An id that changed without being declared shows only when two versions of the content are compared. `ContentManifest` is the older version: a checked-in list of every released id, compared with the new content in the consumer's own test ([Checking card ids](MANIFEST.md)). It is optional, and nothing else reads it.
 
-- **Removed id:** fails the build.
-- **Same fingerprint, new id:** a rename that was not declared, or a generator that issued fresh ids.
-- **Same id, very different fingerprint:** probably reuse.
-
-Aliases (§3.4) already cover declared renames and reuse within one catalogue, so this can wait (ROADMAP M13). What a fingerprint should cover is open (§12).
+- **An id is compared by set, name and variant.** Name alone collides across reprints. The whole definition would raise so many alarms that people stop reading them, and rarity or tags do not change which card a player owns.
+- **The three are not a unique key.** A set can hold several printings that share them, so a match is only ever a suggestion.
+- **One difference is a warning and two are an error.** A corrected spelling changes one. An id that now means another card usually changes more, or the old card is found under a new id.
+- **A previous id is taken at its word**, because somebody wrote it on purpose.
+- **Removed ids are kept as retired.** Aliases (§3.4) catch reuse only while a card still lists the old id.
+- **It is not a content hash.** It leaves out everything that affects an opening but not ownership, so it cannot serve as the content id of a replay (§5.4).
 
 ## 8. Packaging
 
@@ -322,7 +323,7 @@ Aliases (§3.4) already cover declared renames and reuse within one catalogue, s
 | `Fortuitous.Storage` | `net10.0` | Saves players, currency, free packs and numbered copies with EF Core ([Saving players](STORAGE.md)) |
 | `Fortuitous.Generators` | `netstandard2.0` analyzer | Typed constants from a content document ([Typed constants](CONSTANTS.md)). Never deployed |
 
-Possible later packages are in the roadmap: content manifest tooling, verifiable openings, `Fortuitous.Trading` and `Fortuitous.Play`.
+Possible later packages are in the roadmap: verifiable openings, `Fortuitous.Trading` and `Fortuitous.Play`.
 
 **Anything a game must run targets `netstandard2.1`.** A game has to load its content, so `Fortuitous.Json` does. A game does not run EF Core, so `Fortuitous.Storage` can need .NET 10, the oldest version its EF Core supports.
 
@@ -434,11 +435,7 @@ Because of this target:
 
 ## 12. Open questions
 
-Each open question says what would settle it.
-
-| Question | Leading answer | Settled when |
-|---|---|---|
-| What should a manifest fingerprint cover (§7.2)? | Set, name and variant, used to group likely matches and not as a unique key. Name alone collides across reprints, and the whole definition would raise so many alarms that people stop reading them | The manifest is built (ROADMAP M13) |
+None. An open question is listed here with what would settle it.
 
 ## 13. Decision index
 
@@ -446,6 +443,7 @@ The decisions in force, newest first, with the date each was made. Replace a row
 
 | Date | Decision | Section |
 |---|---|---|
+| 2027-01-02 | The content manifest compares set, name and variant, and is optional | §7.2 |
 | 2026-12-30 | `Fortuitous.Economy`: prices in the game's currencies and free packs, never real money | §8 |
 | 2026-12-30 | Copies can be numbered in order or shuffled; in order is the default | §8 |
 | 2026-12-30 | Numbering rules live in `Fortuitous.Minting`; the EF Core version lives in `Fortuitous.Storage` | §8 |

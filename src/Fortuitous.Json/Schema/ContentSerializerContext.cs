@@ -35,6 +35,7 @@ namespace Fortuitous.Json
         AllowTrailingCommas = true)]
     [JsonSerializable(typeof(ContentDocument))]
     [JsonSerializable(typeof(PricesDocument))]
+    [JsonSerializable(typeof(ManifestDocument))]
     internal sealed partial class ContentSerializerContext : JsonSerializerContext
     {
         /// <summary>
@@ -47,5 +48,8 @@ namespace Fortuitous.Json
 
         /// <summary>The generated contract for a price document, used as <see cref="Document"/> is.</summary>
         internal static JsonTypeInfo<PricesDocument> Prices => Default.PricesDocument;
+
+        /// <summary>The generated contract for a manifest document, used as <see cref="Document"/> is.</summary>
+        internal static JsonTypeInfo<ManifestDocument> Manifest => Default.ManifestDocument;
     }
 }
