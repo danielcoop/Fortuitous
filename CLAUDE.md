@@ -40,8 +40,8 @@ FORTUITOUS_TEST_DATABASE=postgres FORTUITOUS_TEST_CONNECTION="Host=...;Username=
 dotnet run -c Release --project tests/Fortuitous.Benchmarks -- --filter "*"
 ```
 
-The website is `website/` (DocFX), built from `docs/` and the XML comments and published from `main` by
-`.github/workflows/docs.yml`. A new page in `docs/` needs a line in `website/guides/toc.yml` to appear in the menu.
+The website is `website/` (DocFX), built from `docs/` and the XML comments. A release publishes it, through
+`.github/workflows/docs.yml`; a merge only builds it. A new page in `docs/` needs a line in `website/guides/toc.yml` to appear in the menu.
 A link from `docs/` to a file outside it, other than `CHANGELOG.md` and `CONTRIBUTING.md`, must be a full GitHub URL.
 To build it: `dotnet tool restore`, then `dotnet docfx docfx.json --serve`, both in `website/`.
 

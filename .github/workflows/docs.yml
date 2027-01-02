@@ -1,13 +1,19 @@
 name: Docs
 
-# Builds the website from docs/ and the XML comments in src/. Pull requests only build it, to catch
-# broken links. A change to main also publishes it to https://danielcoop.github.io/Fortuitous/.
+# Builds the website from docs/ and the XML comments in src/. Pull requests and main only build it, to
+# catch broken links.
+#
+# A release publishes it, through publish.yml, to https://danielcoop.github.io/Fortuitous/. That way it
+# never describes what nuget.org does not have yet. Running this by hand publishes it too, from the
+# branch or tag you choose, with everything that is there.
 
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # publish.yml runs this file after a release.
+  workflow_call:
 
 permissions:
   contents: read
@@ -45,7 +51,7 @@ jobs:
   deploy:
     name: publish website
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
 
     # One at a time, so that an older build cannot replace a newer one.

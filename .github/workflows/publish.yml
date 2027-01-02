@@ -3,7 +3,8 @@ name: Publish
 # Two ways in, and only one of them publishes.
 #
 #   Run by hand      A rehearsal: test, pack, check the packages, attach them to the run.
-#   Push a v* tag    The same, then a pause for approval, then nuget.org, then a GitHub release.
+#   Push a v* tag    The same, then a pause for approval, then nuget.org, then a GitHub release
+#                    and the website.
 #
 # There is no NuGet API key. nuget.org trusts this file, by name, in this repository
 # (Trusted Publishing), and trades GitHub's identity token for a key that lasts an hour. Renaming
@@ -165,3 +166,16 @@ jobs:
           options=(--verify-tag --title "Fortuitous ${GITHUB_REF_NAME#v}" --notes-file release-notes.md)
           case "$GITHUB_REF_NAME" in *-*) options+=(--prerelease) ;; esac
           gh release create "$GITHUB_REF_NAME" "${options[@]}"
+
+  website:
+    name: website
+    # Last, so that it only ever describes what people can install. A prerelease leaves it alone: most
+    # readers have the stable version.
+    needs: release
+    if: ${{ !contains(github.ref_name, '-') }}
+    uses: ./.github/workflows/docs.yml
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
