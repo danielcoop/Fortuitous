@@ -11,7 +11,7 @@ Changelog](https://keepachangelog.com/en/1.1.0/), and the versioning rules are i
 
 ---
 
-## [Unreleased]
+## [1.0.1] — 2027-01-02
 
 The generator is still `xoshiro256**/1`. No existing seed opens a different pack.
 

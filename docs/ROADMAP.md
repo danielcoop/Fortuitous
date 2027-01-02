@@ -1,6 +1,6 @@
 # Roadmap
 
-The engine is complete, the public API is frozen, and the version is `1.0.0`. Nothing below is scheduled.
+The engine is complete, the public API is frozen, and the version is `1.0.1`. Nothing below is scheduled.
 
 Decisions and their reasons are in [Architecture](ARCHITECTURE.md). What each release changed is in
 the [changelog](../CHANGELOG.md).
