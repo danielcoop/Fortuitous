@@ -11,6 +11,20 @@ Changelog](https://keepachangelog.com/en/1.1.0/), and the versioning rules are i
 
 ---
 
+## [Unreleased]
+
+The generator is still `xoshiro256**/1`. No existing seed opens a different pack.
+
+### Fixed
+
+- **The replay record left out pity counters in packs that have more than one.** Only the first counter a
+  pack read was sure to be in `OpeningReplayRecord.PityCountersRead`; a later one with misses against it was
+  missing. `PlayerSnapshot.Apply` then refused the opening with an `ArgumentException`, and a replay from the
+  record could give different cards. The cards drawn and `UpdatedPityCounters` were always right. Records
+  saved by earlier versions still lack those counters.
+
+---
+
 ## [1.0.0] — 2026-12-31
 
 The first stable release. The generator is still `xoshiro256**/1`, and no existing seed opens a different

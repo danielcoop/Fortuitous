@@ -33,7 +33,7 @@ pack 1
   [4] slot=rare           pool=alpha:secret       card=alpha-p1       upgrade=Roll@2  dup=NotApplied
   counters-after: (none)
   replay-algorithm: xoshiro256**/1
-  replay-counters:  alpha:mythic=3
+  replay-counters:  alpha:mythic=3 alpha:secret=1
   replay-ownership: alpha:common{alpha-c2x1,alpha-c3x1,alpha-c4x1} alpha:uncommon{alpha-u2x1} alpha:secret{}
 
 pack 2
@@ -66,7 +66,7 @@ pack 4
   [4] slot=rare           pool=alpha:mythic       card=alpha-m1       upgrade=Roll    dup=Exhausted
   counters-after: alpha:secret=2
   replay-algorithm: xoshiro256**/1
-  replay-counters:  (none)
+  replay-counters:  alpha:secret=1
   replay-ownership: alpha:common{alpha-c1x5,alpha-c2x3,alpha-c3x3,alpha-c4x1} alpha:uncommon{alpha-u1x1,alpha-u2x3} alpha:mythic{alpha-m1x1}
 
 pack 5
@@ -110,7 +110,7 @@ pack 8
   [4] slot=rare           pool=alpha:secret       card=alpha-p1       upgrade=Pity@2  dup=Exhausted
   counters-after: (none)
   replay-algorithm: xoshiro256**/1
-  replay-counters:  alpha:mythic=3
+  replay-counters:  alpha:mythic=3 alpha:secret=2
   replay-ownership: alpha:common{alpha-c1x7,alpha-c2x4,alpha-c3x6,alpha-c4x7} alpha:uncommon{alpha-u1x4,alpha-u2x4} alpha:secret{alpha-p1x2}
 
 pack 9

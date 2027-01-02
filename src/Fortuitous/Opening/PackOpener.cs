@@ -85,7 +85,8 @@ namespace Fortuitous.Opening
             Dictionary<CardPool, List<CardId>>? takenByPool = null;
 
             // The replay record (§5.4). The lists are appended to as the opening reads things, so
-            // they keep the order in which the engine asked.
+            // they keep the order in which the engine asked. countersRead also says which counters have
+            // been read, so it holds the ones at zero too. PityCounters.From leaves those out.
             var ownership = new List<PoolOwnership>();
             var countersRead = new List<(PityCounterKey CounterKey, uint Misses)>();
 
@@ -206,15 +207,14 @@ namespace Fortuitous.Opening
             }
 
             var pity = upgrade.Pity;
-            var firstReadOfThisKey = pityUpdates is null || !pityUpdates.ContainsKey(pity.CounterKey);
             pityUpdates ??= context.PityCounters.ToMutable();
 
             pityUpdates.TryGetValue(pity.CounterKey, out var misses);
 
-            if (firstReadOfThisKey && misses > 0)
+            // Only the first read of a key is the value before this opening changed it (§5.4).
+            // pityUpdates cannot say which read is the first: it starts with all the player's counters.
+            if (!WasRead(pity.CounterKey, countersRead))
             {
-                // The value before this opening changed it. Zeroes are left out, because MissesFor
-                // treats a missing key as zero (§5.4).
                 countersRead.Add((pity.CounterKey, misses));
             }
 
@@ -227,6 +227,19 @@ namespace Fortuitous.Opening
             pityUpdates[pity.CounterKey] = fired ? 0 : misses + 1;
 
             return source;
+        }
+
+        private static bool WasRead(PityCounterKey key, List<(PityCounterKey CounterKey, uint Misses)> countersRead)
+        {
+            for (var i = 0; i < countersRead.Count; i++)
+            {
+                if (countersRead[i].CounterKey == key)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
