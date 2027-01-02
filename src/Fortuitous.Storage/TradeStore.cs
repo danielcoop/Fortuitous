@@ -60,7 +60,7 @@ public sealed class TradeStore
     /// </param>
     /// <param name="trade">The trade.</param>
     /// <param name="cancellationToken">Cancels the work.</param>
-    /// <returns>A task that ends when the trade is saved.</returns>
+    /// <returns>Both players as saved.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="trade"/> is null.</exception>
     /// <exception cref="ArgumentException">
     /// An id is blank or too long, or the trade names one copy twice, by its current id and a retired one.
@@ -75,7 +75,7 @@ public sealed class TradeStore
     /// The trade names a numbered copy and the model has no minting tables, or the database does not
     /// compare ids exactly.
     /// </exception>
-    public async Task CompleteAsync(string tradeId, Trade trade, CancellationToken cancellationToken = default)
+    public async Task<CompletedTrade> CompleteAsync(string tradeId, Trade trade, CancellationToken cancellationToken = default)
     {
         RequireId(tradeId);
         ArgumentNullException.ThrowIfNull(trade);
@@ -118,11 +118,15 @@ public sealed class TradeStore
             .Select(copy => (Row: copy.Value, To: copy.Key.PlayerId == first.PlayerId ? second.PlayerId : first.PlayerId))
             .ToList();
 
+        PlayerSnapshot[] players = [first.Exchange(trade), second.Exchange(trade)];
+
         await SaveAsync(
             new StoredTrade { TradeId = tradeId, FirstPlayerId = first.PlayerId, SecondPlayerId = second.PlayerId },
-            [first.Exchange(trade), second.Exchange(trade)],
+            players,
             moved,
             cancellationToken).ConfigureAwait(false);
+
+        return new CompletedTrade(players[0].AsSaved(), players[1].AsSaved());
     }
 
     /// <summary>Whether a trade id has been carried out before.</summary>

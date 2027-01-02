@@ -6,7 +6,7 @@
 //
 // Covers all of Fortuitous.Trading (Trade, TradeBuilder, TradeItem, TradeProblem, TradeProblemKind and
 // TradeRefusedException) and the half of Fortuitous.Storage that carries trades out (TradeStore,
-// TradeAlreadyCompletedException and AddFortuitousTrading).
+// CompletedTrade, TradeAlreadyCompletedException and AddFortuitousTrading).
 //
 //     dotnet run --project examples/16-trading-cards
 
@@ -90,8 +90,9 @@ async Task Complete(string tradeId, Trade trade)
 
         try
         {
-            await new TradeStore(db, catalogue).CompleteAsync(tradeId, trade);
-            Console.WriteLine($"  {tradeId}: done");
+            // Both players as they are now, so there is no need to load them again.
+            var done = await new TradeStore(db, catalogue).CompleteAsync(tradeId, trade);
+            Console.WriteLine($"  {tradeId}: done. {Count(done.FirstPlayer)}, {Count(done.SecondPlayer)}");
             return;
         }
         catch (TradeAlreadyCompletedException)
@@ -114,6 +115,8 @@ async Task Complete(string tradeId, Trade trade)
         }
     }
 }
+
+static string Count(PlayerSnapshot player) => $"{player.PlayerId} has {player.Cards.Sum(card => card.Value)} card(s)";
 
 string Explain(TradeProblem problem)
 {
