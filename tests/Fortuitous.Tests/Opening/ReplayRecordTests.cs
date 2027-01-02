@@ -154,6 +154,37 @@ public class ReplayRecordTests
     }
 
     [Fact]
+    public void Every_counter_the_pack_read_is_recorded()
+    {
+        var pack = TwoGuarantees(Key("first"), Key("second"));
+        var context = new OpeningContext(pityCounters: PityCounters.From((Key("first"), 1u), (Key("second"), 3u)));
+
+        // The second slot's guarantee is due, so a replay that lost its counter gives another card.
+        var result = PackOpener.Open(pack, context, new Xoshiro256StarStar(seed: 1));
+        var read = result.ReplayRecord!.PityCountersRead;
+        var replay = PackOpener.Open(pack, new OpeningContext(pityCounters: read), new Xoshiro256StarStar(seed: 1));
+
+        Assert.Equal(1u, read.MissesFor(Key("first")));
+        Assert.Equal(3u, read.MissesFor(Key("second")));
+        Assert.Equal(UpgradeSource.Pity, result.Cards[1].UpgradeSource);
+        Assert.Equal(result.Cards.Select(c => c.Card.Id), replay.Cards.Select(c => c.Card.Id));
+    }
+
+    [Fact]
+    public void A_counter_two_slots_share_is_recorded_as_it_stood_before_the_pack()
+    {
+        var pack = TwoGuarantees(Key(CounterKey), Key(CounterKey));
+        var standing = new OpeningContext(pityCounters: PityCounters.From((Key(CounterKey), 1u)));
+
+        var fromOne = PackOpener.Open(pack, standing, RandomSources.AlwaysHighest).ReplayRecord!;
+        var fromZero = PackOpener.Open(pack, OpeningContext.Empty, RandomSources.AlwaysHighest).ReplayRecord!;
+
+        // The second slot sees the miss the first one added. That is not what the player arrived with.
+        Assert.Equal(1u, fromOne.PityCountersRead.MissesFor(Key(CounterKey)));
+        Assert.Empty(fromZero.PityCountersRead.Keys);
+    }
+
+    [Fact]
     public void A_pack_declares_the_counter_keys_it_advances()
     {
         var pack = ProtectedBooster();
@@ -214,6 +245,20 @@ public class ReplayRecordTests
         var unknown = pack.PityCounterKeys.Where(k => !stored.Keys.Contains(k)).ToArray();
 
         Assert.Equal(new[] { Key("mythic") }, unknown);
+    }
+
+    /// <summary>Two slots, each with a guarantee on the fourth attempt.</summary>
+    private static PackDefinition TwoGuarantees(PityCounterKey first, PityCounterKey second)
+    {
+        var builder = new PackDefinitionBuilder(TestContent.Catalogue(), "Two Guarantees");
+        var scope = CardFilter.Any.FromSet(TestContent.SetId);
+        var rares = builder.Pool("rare", scope.Rarity("rare"));
+        var mythics = builder.Pool("mythic", scope.Rarity("mythic"));
+
+        return builder
+            .AddSlot("one", rares, new SlotUpgrade(1, 1000, mythics, new PityRule(first, threshold: 4)))
+            .AddSlot("two", rares, new SlotUpgrade(1, 1000, mythics, new PityRule(second, threshold: 4)))
+            .Build();
     }
 
     private static PackDefinition ProtectedBooster()

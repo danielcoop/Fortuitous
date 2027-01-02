@@ -449,6 +449,11 @@ public sealed class PlayerStoreTests : IDisposable
         player = player.Apply(PackOpener.Open(pack, player.CreateContext(), new ScriptedRandomSource(7, 0)));
         Assert.Equal(1u, player.PityCounters.MissesFor(secret));
         Assert.Equal(1u, player.PityCounters.MissesFor(Mythic));
+
+        // Then both are asked, with a miss standing against each.
+        player = player.Apply(PackOpener.Open(pack, player.CreateContext(), new ScriptedRandomSource(0, 7, 0)));
+        Assert.Equal(2u, player.PityCounters.MissesFor(secret));
+        Assert.Equal(0u, player.PityCounters.MissesFor(Mythic));
     }
 
     [Fact]

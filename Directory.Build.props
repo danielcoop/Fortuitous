@@ -20,7 +20,7 @@
        Xoshiro256StarStar.AlgorithmId is always a major version: everything still compiles, but
        every saved seed is invalidated. -->
   <PropertyGroup>
-    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionPrefix>1.0.1</VersionPrefix>
   </PropertyGroup>
 
   <PropertyGroup>
