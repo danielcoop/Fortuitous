@@ -11,6 +11,18 @@ Changelog](https://keepachangelog.com/en/1.1.0/), and the versioning rules are i
 
 ---
 
+## [1.1.0] — unreleased
+
+The generator is still `xoshiro256**/1`. No existing seed opens a different pack.
+
+### Added
+
+- **`ContentManifest` checks that released card ids still mean the same cards.** Keep the file it writes beside
+  your content, and compare the two in a test. It finds ids that were lost, changed or reused, before players
+  lose cards. It is optional, and is in `Fortuitous.Json` ([guide](docs/MANIFEST.md)).
+
+---
+
 ## [1.0.1] — 2027-01-02
 
 The generator is still `xoshiro256**/1`. No existing seed opens a different pack.

@@ -16,7 +16,7 @@ dotnet run --project examples/01-hello-pack
 | 04 | [`04-slots-and-upgrades`](04-slots-and-upgrades) | Slots, **multi-tier upgrade chains**, a pity rule per tier, provenance |
 | 05 | [`05-collections-and-duplicates`](05-collections-and-duplicates) | `ICardCollection`, owned cards, the three duplicate-protection policies |
 | 06 | [`06-determinism-and-replay`](06-determinism-and-replay) | The four terms of the contract, the replay record, server-side verification, your own PRNG |
-| 07 | [`07-json-content`](07-json-content) | The whole document schema, generated constants, error paths, round-tripping, schema versions |
+| 07 | [`07-json-content`](07-json-content) | The whole document schema, generated constants, error paths, round-tripping, schema versions, checking ids between releases |
 | 08 | [`08-testing-with-scenarios`](08-testing-with-scenarios) | `Fortuitous.Scenarios`: scripted draws, provenance assertions, N+1 detection |
 | 09 | [`09-interactive-console`](09-interactive-console) | An app you control: open packs, and see the player's collection change the result |
 | 10 | [`10-real-product-validation`](10-real-product-validation) | A real product, checked against its published odds |
@@ -76,6 +76,7 @@ Every public type in the runtime packages appears in at least one example.
 | `Purse`, `PriceList`, `FreePackRule` and the rest of `Fortuitous.Economy` | 15 |
 | `OpeningAlreadySavedException`, `PlayerStore.WasSavedAsync`, `PurseHistoryEntry` | 15 |
 | `JsonPrices` | 15 |
+| `ContentManifest`, `ManifestProblem`: card ids that changed between releases | 07 |
 | `CopyStore`, `NumberOrder` (`Fortuitous.Storage`) | 14 |
 | `CopyLedger`, `MintedCopy` and the two exceptions (`Fortuitous.Minting`) | 14 |
 | Consumer data in side tables (art, flavour text) | 09 |

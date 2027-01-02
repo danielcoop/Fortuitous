@@ -358,6 +358,24 @@ namespace Fortuitous.Consumer
                 .SkipWait(prices, _booster, now);
         }
 
+        /// <summary>Checks new content against the last manifest, and returns the next one to keep.</summary>
+        public string CheckContent(string manifestJson, Catalogue catalogue)
+        {
+            ContentManifest manifest = manifestJson.Length == 0
+                ? ContentManifest.Create(catalogue)
+                : ContentManifest.Read(manifestJson);
+
+            foreach (ManifestProblem problem in manifest.Compare(catalogue))
+            {
+                if (problem.IsError && problem.Kind != ManifestProblemKind.LostId)
+                {
+                    throw new InvalidOperationException($"{problem.Id}, now {problem.LikelyMatches.Count} others: {problem.Message}");
+                }
+            }
+
+            return manifest.Update(catalogue).Write();
+        }
+
         /// <summary>Numbers an opening's limited cards, keeping the ledger in the game's own save file.</summary>
         public CopyLedger Number(CopyLedger ledger, string openingId, OpeningResult result)
         {

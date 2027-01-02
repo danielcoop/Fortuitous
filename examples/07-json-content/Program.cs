@@ -11,7 +11,7 @@ using Fortuitous.Randomness;
 //
 // Covers: the whole document schema, loading, the difference between a DOCUMENT error and a CONTENT
 // error, generated variants, multi-tier upgrades (schema version 2), print runs (3), typed
-// constants generated from the document, and what writing normalises.
+// constants generated from the document, what writing normalises, and checking ids between releases.
 // ---------------------------------------------------------------------------------------------
 
 Section($"A complete document — schema version {JsonContent.SchemaVersion}");
@@ -186,6 +186,26 @@ Console.WriteLine();
 
 var extract = written.Split("\"name\": \"mythics\"")[1].Split(']')[0];
 Console.WriteLine($"    \"name\": \"mythics\"{extract}]");
+
+Section("Card ids between releases");
+
+// A manifest lists every id you have released. Keep it beside your content, and compare the two in a
+// test. Here the next release renames one id without declaring it, and corrects the spelling of another card.
+var manifest = ContentManifest.Create(loaded.Catalogue);
+var nextRelease = JsonContent.Read(Document
+    .Replace("\"id\": \"ember-090\"", "\"id\": \"ember-099\"")
+    .Replace("Cinder Vole", "Cinder Voles")).Catalogue;
+
+foreach (ManifestProblem problem in manifest.Compare(nextRelease))
+{
+    Console.WriteLine($"  {problem.Kind} ({(problem.IsError ? "error" : "check it")})");
+    Console.WriteLine($"    {Wrap(problem.Message)}");
+}
+
+// Saying that the changes are right gives the manifest to check in. The lost id stays in it as retired.
+Console.WriteLine();
+Console.WriteLine($"  before: {manifest}");
+Console.WriteLine($"  after:  {manifest.Update(nextRelease)}");
 
 Console.WriteLine();
 Console.WriteLine("Next: 08-testing-with-scenarios.");

@@ -228,7 +228,8 @@ would refuse to build.
 
 You choose the ids. Within one catalogue, the library refuses duplicates, malformed ids and **alias
 collisions**, and warns about ids that differ only by case. It cannot see your previous release. If you
-reuse an id that meant a different card in a player's saved collection, nothing will tell you.
+reuse an id that meant a different card in a player's saved collection, nothing will tell you, unless you keep
+a [content manifest](MANIFEST.md).
 
 When you rename an id, declare the old one:
 
